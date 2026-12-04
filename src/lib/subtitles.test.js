@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { parseSrt, serializeSrt, serializeVtt, serializeVttChapters, serializeYouTubeChapters } from "./subtitles.js";
+import { MAX_IMPORTED_CHAPTERS, parseChapters, parseSrt, serializeSrt, serializeVtt, serializeVttChapters, serializeYouTubeChapters } from "./subtitles.js";
 
 const times = (captions) => captions.map(({ start, end }) => [start, end]);
 
@@ -153,4 +153,61 @@ test("chapter serializers skip chapters at the media end and keep the later of t
   assert.equal(serializeYouTubeChapters(crowded, 30), "00:10 Final\n00:20 Same time, last\n");
   assert.equal(serializeVttChapters(markers, 0), "");
   assert.equal(serializeYouTubeChapters([{ id: "x", type: "marker", time: 1, title: "Not a chapter" }], 60), "");
+});
+
+test("parseChapters reads timestamp lines from a YouTube description", () => {
+  const description = [
+    "\uFEFFThanks for watching!",
+    "Chapters:",
+    "0:00 Intro",
+    "1:15 - Setup  and   install",
+    "(12:30) Results",
+    "• 15:00: Q&A | live",
+    "Wrap up 1:02:05",
+    "Bonus:1:23",
+    "Recorded at 10:30 in the morning.",
+    "[2:00:00]",
+  ].join("\r\n");
+  assert.deepEqual(parseChapters(description), [
+    { time: 0, title: "Intro" },
+    { time: 75, title: "Setup and install" },
+    { time: 83, title: "Bonus" },
+    { time: 750, title: "Results" },
+    { time: 900, title: "Q&A | live" },
+    { time: 3725, title: "Wrap up" },
+    { time: 7200, title: "" },
+  ]);
+});
+
+test("parseChapters skips impossible times and cue timing lines", () => {
+  assert.deepEqual(parseChapters([
+    "1:75 Too many seconds",
+    "1:60:00 Too many minutes",
+    "25:00:01 Past 24 hours",
+    "12:345 Not a time",
+    "00:00:01.000 --> broken cue",
+    "0:00 Intro --> basics",
+  ].join("\n")), [{ time: 0, title: "Intro --> basics" }]);
+  assert.deepEqual(parseChapters("No chapters here"), []);
+  assert.deepEqual(parseChapters(undefined), []);
+  const many = Array.from({ length: MAX_IMPORTED_CHAPTERS + 5 }, (_, index) => `${Math.floor(index / 60)}:${String(index % 60).padStart(2, "0")} Part ${index}`);
+  assert.equal(parseChapters(many.join("\n")).length, MAX_IMPORTED_CHAPTERS);
+});
+
+test("exported chapter files read back through parseChapters", () => {
+  assert.deepEqual(parseChapters(serializeYouTubeChapters(markers, 3800)), [
+    { time: 0, title: "Intro" },
+    { time: 75, title: "Chapter" },
+    { time: 3725, title: "Wrap up & <questions>" },
+  ]);
+  assert.deepEqual(parseChapters(serializeVttChapters(markers, 3800)), [
+    { time: 0, title: "Intro" },
+    { time: 75.25, title: "Chapter" },
+    { time: 3725.5, title: "Wrap up & <questions>" },
+  ]);
+  // SRT chapter lists and multi-line cue titles work too.
+  assert.deepEqual(parseChapters("2\r\n00:01:00,000 --> 00:02:00,000\r\nPart\r\ntwo\r\n\r\n1\r\n00:00:00,000 --> 00:01:00,000\r\nPart one\r\n"), [
+    { time: 0, title: "Part one" },
+    { time: 60, title: "Part two" },
+  ]);
 });

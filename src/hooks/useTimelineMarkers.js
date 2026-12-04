@@ -25,6 +25,18 @@ export function useTimelineMarkers({ timelineMarkers, setTimelineMarkers, curren
   const update = useCallback((id, patch) => {
     setTimelineMarkers((items) => normalizeTimelineMarkers(items.map((item) => item.id === id ? { ...item, ...patch, id } : item)));
   }, [setTimelineMarkers]);
+  // Imported chapters are added as chapter markers. Replacing removes only the
+  // existing chapters; markers, ranges and notes stay.
+  const importChapters = useCallback((chapters, replace = false) => {
+    const imported = normalizeTimelineMarkers(chapters.map((chapter) => ({
+      id: `marker-${crypto.randomUUID()}`, type: "chapter", time: chapter.time,
+      title: chapter.title, notes: "", color: TYPE_COLORS.chapter,
+    })));
+    if (!imported.length) return;
+    setTimelineMarkers((items) => [...(replace ? items.filter((item) => item.type !== "chapter") : items), ...imported]);
+    setSelectedId(imported[0].id);
+    notify(t("markersImportChaptersDone").replace("{count}", imported.length));
+  }, [notify, setTimelineMarkers, t]);
   const remove = useCallback((id) => {
     setTimelineMarkers((items) => items.filter((item) => item.id !== id));
   }, [setTimelineMarkers]);
@@ -56,5 +68,5 @@ export function useTimelineMarkers({ timelineMarkers, setTimelineMarkers, curren
     window.addEventListener("keydown", handleShortcut);
     return () => window.removeEventListener("keydown", handleShortcut);
   }, [add, currentTime]);
-  return { markers, open, setOpen, railExpanded, setRailExpanded, selectedId, anchorRef, add, update, remove, select, close };
+  return { markers, open, setOpen, railExpanded, setRailExpanded, selectedId, anchorRef, add, importChapters, update, remove, select, close };
 }

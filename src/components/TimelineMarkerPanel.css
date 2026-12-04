@@ -591,6 +591,53 @@
   color: #072b2b;
 }
 
+.timeline-marker-panel-export .timeline-marker-panel-import-text {
+  display: block;
+  flex: 0 0 auto;
+  min-height: 118px;
+  resize: vertical;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 12px;
+  line-height: 1.55;
+}
+
+.timeline-marker-panel-import-file {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+}
+
+.timeline-marker-panel-import-file > button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 30px;
+  padding: 5px 10px;
+  border: 1px solid rgba(133, 174, 185, 0.16);
+  border-radius: 7px;
+  background: transparent;
+  color: #c5d8de;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.timeline-marker-panel-import-file > button:hover {
+  border-color: var(--desktop-hover-border, rgba(76, 238, 222, 0.34));
+  color: #e1fffc;
+}
+
+.timeline-marker-panel-import-file > span {
+  flex: 1 1 140px;
+  color: #9cabb5;
+  font-size: 12px;
+  text-align: right;
+}
+
+.timeline-marker-panel-import-file > .timeline-marker-panel-error {
+  color: #ef98a6;
+}
+
 @media (max-width: 760px) {
   .timeline-marker-panel {
     top: auto !important;

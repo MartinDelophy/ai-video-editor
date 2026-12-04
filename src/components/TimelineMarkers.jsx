@@ -36,7 +36,7 @@ export function TimelineMarkerToolbar({ controller, t, currentTime, mediaDuratio
     </div>
     {controller.open && <TimelineMarkerPanel
       t={t} markers={controller.markers} selectedId={controller.selectedId}
-      onSelect={controller.select} onAdd={controller.add} onUpdate={controller.update}
+      onSelect={controller.select} onAdd={controller.add} onImportChapters={controller.importChapters} onUpdate={controller.update}
       onDelete={controller.remove} onClose={controller.close} currentTime={currentTime} mediaDuration={mediaDuration} anchorRef={controller.anchorRef}
     />}
   </>;

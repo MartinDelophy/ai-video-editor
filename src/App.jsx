@@ -797,7 +797,7 @@ export function App({ hostSession = null }) {
 
   const {
     alignAudioCaptions, alignCaptionToAudio, commitCaptionSegments, deleteCaptionSegment, handleCaptionPositionChange,
-    linkAllCaptionAudio, linkAudioToCaption, linkCaptionAudio,
+    linkAllCaptionAudio, linkAudioToCaption, linkCaptionAudio, replaceAllCaptionText,
     startCaptionDrag, syncCaptionPositions, toggleCaptionSegmentHidden,
     unlinkAllCaptionAudio, unlinkAudioCaptions, unlinkCaptionAudio, updateCaptionSegmentText, updateScript,
   } = createCaptionEditingActions({
@@ -2352,6 +2352,7 @@ export function App({ hostSession = null }) {
           currentSegmentIndex={currentSegmentIndex}
           captionTargetDuration={captionTargetDuration}
           updateCaptionSegmentText={updateCaptionSegmentText}
+          replaceAllCaptionText={replaceAllCaptionText}
           alignCaptionToAudio={alignCaptionToAudio}
           linkCaptionAudio={linkCaptionAudio}
           unlinkCaptionAudio={unlinkCaptionAudio}

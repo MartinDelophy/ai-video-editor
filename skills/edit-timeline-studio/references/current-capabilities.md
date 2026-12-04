@@ -3,7 +3,7 @@
 ## Available in the editor
 
 - Editable main Visuals sequence plus timed picture-in-picture overlays
-- Captions, stickers, voiceover, separated source audio, and music tracks
+- Captions, stickers, voiceover, separated source audio, and music tracks; the caption list imports and exports SRT/WebVTT and can find and replace text across every caption
 - Persistent markers, chapters, ranges, and notes; compact ruler flags by default, expandable titles/ranges, UI snapping with Alt bypass, and chapter export as YouTube timestamps or WebVTT from the markers panel
 - Visual transforms, property keyframes, masks, filters, effects, constant speed, and editable source-time speed curves with up to eight nodes and optional smooth joins
 - Keyframeable Color Wheels for shadows, midtones, highlights, and global offset, plus temperature, tint, and saturation controls

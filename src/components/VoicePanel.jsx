@@ -2,6 +2,7 @@ import { LineArtPanel } from "./LineArtPanel.jsx";
 import { normalizeCaptionHighlightRanges, getCaptionKeywordRanges } from "../lib/captionKeywords.js";
 import { getCaptionKeywordCopy, getCaptionSelectionHighlightCopy, getCaptionVisualLinkCopy } from "../i18nCaptionEditing.js";
 import { CaptionGroupingControl } from "./CaptionGroupingControl.jsx";
+import { CaptionFindReplace, CaptionMatchText } from "./CaptionFindReplace.jsx";
 import { AudioInspectorTabs } from "./AudioInspectorTabs.jsx";
 import { AudioProcessingPanel } from "./AudioProcessingPanel.jsx";
 import { getAudioProcessingCopy } from "../i18nAudioProcessing.js";
@@ -94,6 +95,7 @@ import {
   updateVectorPart,
 } from "../lib/vectorDocument.js";
 import { MAX_SRT_FILE_BYTES, parseSrt, serializeSrt, serializeVtt } from "../lib/subtitles.js";
+import { findCaptionTextMatches, replaceCaptionText } from "../lib/captionFindReplace.js";
 import { AI_MUSIC_COPY, AiMusicGenerator, FavoriteVoicesPanel, HistoryPanel, MyVoicesPanel, VisualEffectsPanel, VoiceSynthesisPanel } from "./panels.jsx";
 import { SmartFramePanel } from "./SmartFramePanel.jsx";
 import { ClickRippleInspector, SubjectEffectsInspector } from "./SubjectEffectsPanel.jsx";
@@ -577,6 +579,7 @@ function CaptionContextPanel({
   currentSegmentIndex,
   captionTargetDuration,
   updateCaptionSegmentText,
+  replaceAllCaptionText,
   toggleCaptionSegmentHidden,
   deleteCaptionSegment,
   seekTo,
@@ -624,6 +627,19 @@ function CaptionContextPanel({
   const focusNewCaptionRef = useRef(false);
   const [pendingSrt, setPendingSrt] = useState(null);
   const [isCaptionExportOpen, setIsCaptionExportOpen] = useState(false);
+  const [find, setFind] = useState({ query: "", replacement: "", matchCase: false });
+  const isSearching = Boolean(find.query) && captionSegments.length > 0;
+  const findMatches = useMemo(() => (isSearching
+    ? captionSegments.map((segment) => findCaptionTextMatches(segment.text, find.query, { matchCase: find.matchCase }))
+    : null), [captionSegments, find.matchCase, find.query, isSearching]);
+  const findSummary = useMemo(() => ({
+    matchCount: findMatches?.reduce((total, matches) => total + matches.length, 0) ?? 0,
+    captionCount: findMatches?.filter((matches) => matches.length).length ?? 0,
+  }), [findMatches]);
+  const canReplaceCaptions = useMemo(() => (
+    findSummary.matchCount > 0
+    && replaceCaptionText(captionSegments, find.query, find.replacement, { matchCase: find.matchCase }).captionCount > 0
+  ), [captionSegments, find, findSummary.matchCount]);
   const selectedIndex = Math.max(
     0,
     captionSegments.findIndex((segment) => segment.id === selectedCaptionSegment?.id),
@@ -926,9 +942,20 @@ function CaptionContextPanel({
           </section>
         </div>, document.body,
       ) : null}
-      <div className="caption-context-list">
+      {captionSegments.length ? (
+        <CaptionFindReplace
+          t={t}
+          value={find}
+          onChange={(patch) => setFind((current) => ({ ...current, ...patch }))}
+          summary={findSummary}
+          canReplace={canReplaceCaptions}
+          locked={highlightDisabled}
+          onReplaceAll={() => replaceAllCaptionText(find.query, find.replacement, { matchCase: find.matchCase })}
+        />
+      ) : null}
+      <div className={`caption-context-list${isSearching ? " is-searching" : ""}`}>
         {captionSegments.length ? (
-          captionSegments.map((segment, index) => (
+          captionSegments.map((segment, index) => (findMatches && !findMatches[index].length ? null : (
             <button
               type="button"
               className={`${index === currentSegmentIndex ? "is-current" : ""} ${
@@ -940,12 +967,12 @@ function CaptionContextPanel({
                 seekTo(getSegmentStartTime(captionSegments, index, captionTargetDuration));
               }}
             >
-              <span>{segment.text}<small>{countCaptionSegmentOverrides(segment)
+              <span>{findMatches ? <CaptionMatchText text={segment.text} matches={findMatches[index]} /> : segment.text}<small>{countCaptionSegmentOverrides(segment)
                 ? t("captionAdjustedItems").replace("{count}", countCaptionSegmentOverrides(segment))
                 : t("captionFollowsDefaultStyle")}</small></span>
               <em>{formatTime(getSegmentStartTime(captionSegments, index, captionTargetDuration))}</em>
             </button>
-          ))
+          )))
         ) : (
           <div className="empty-state">{t("noCaptionSegments")}</div>
         )}
@@ -1521,6 +1548,7 @@ export function VoicePanel({
   currentSegmentIndex,
   captionTargetDuration,
   updateCaptionSegmentText,
+  replaceAllCaptionText,
   toggleCaptionSegmentHidden,
   deleteCaptionSegment,
   importCaptionSegments,
@@ -1929,6 +1957,7 @@ export function VoicePanel({
             currentSegmentIndex={currentSegmentIndex}
             captionTargetDuration={captionTargetDuration}
             updateCaptionSegmentText={updateCaptionSegmentText}
+            replaceAllCaptionText={replaceAllCaptionText}
             toggleCaptionSegmentHidden={toggleCaptionSegmentHidden}
             deleteCaptionSegment={deleteCaptionSegment}
             importCaptionSegments={importCaptionSegments}

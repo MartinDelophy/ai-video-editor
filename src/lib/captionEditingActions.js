@@ -1,4 +1,5 @@
 import { remapCaptionHighlights } from "./captionKeywords.js";
+import { replaceCaptionText } from "./captionFindReplace.js";
 import { getCaptionScript } from "./timeline.js";
 
 export function setCaptionSegmentPlacement(segments, segmentId, placement) {
@@ -58,6 +59,18 @@ export function createCaptionEditingActions(d) {
       d.setScript(getCaptionScript(nextSegments));
       return nextSegments;
     });
+  }
+
+  function replaceAllCaptionText(query, replacement, options) {
+    if (d.trackLocks.caption) {
+      d.notify(t("captionReplaceLocked"));
+      return;
+    }
+    const result = replaceCaptionText(d.captionSegments, query, replacement, options);
+    if (!result.captionCount) return;
+    d.setCaptionSegments(result.captions);
+    d.setScript(getCaptionScript(result.captions));
+    d.notify(t("captionReplaceComplete").replace("{count}", result.matchCount).replace("{captions}", result.captionCount));
   }
 
   function toggleCaptionSegmentHidden(segmentId) {
@@ -357,6 +370,7 @@ export function createCaptionEditingActions(d) {
     linkCaptionAudio,
     linkAllCaptionAudio,
     linkAudioToCaption,
+    replaceAllCaptionText,
     startCaptionDrag,
     toggleCaptionSegmentHidden,
     unlinkCaptionAudio,

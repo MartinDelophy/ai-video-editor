@@ -184,12 +184,17 @@ function chapterSeconds(hours, minutes, seconds) {
  * Reads chapter start times from a WebVTT (or SRT) chapter file, or from
  * "0:00 Title" lines such as a YouTube description. A timestamp must start or
  * end its line, so times mentioned inside a sentence are not chapters, and
- * lines without a timestamp are ignored. Chapters are sorted by time.
+ * lines without a timestamp are ignored. In both forms, chapters that start
+ * past the 24-hour marker limit are skipped. Chapters are sorted by time.
  */
 export function parseChapters(source) {
   const text = String(source ?? "").replace(/^\uFEFF/, "").replace(/\r\n?/g, "\n");
   const cues = text.includes("-->") ? parseSrt(text, { maxCaptions: MAX_IMPORTED_CHAPTERS }).captions : [];
-  if (cues.length) return cues.map((cue) => ({ time: cue.start, title: cue.text.replace(/\s+/g, " ").trim() }));
+  if (cues.length) {
+    return cues
+      .filter((cue) => cue.start <= MAX_TIMELINE_MARKER_SECONDS)
+      .map((cue) => ({ time: cue.start, title: cue.text.replace(/\s+/g, " ").trim() }));
+  }
   const chapters = [];
   for (const rawLine of text.split("\n")) {
     const line = rawLine.trim();

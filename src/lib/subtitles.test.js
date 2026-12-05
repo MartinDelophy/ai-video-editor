@@ -188,6 +188,21 @@ test("parseChapters skips impossible times and cue timing lines", () => {
     "00:00:01.000 --> broken cue",
     "0:00 Intro --> basics",
   ].join("\n")), [{ time: 0, title: "Intro --> basics" }]);
+  // Cue files keep to the same 24-hour limit, without falling back to reading
+  // their text as timestamp lines.
+  assert.deepEqual(parseChapters([
+    "WEBVTT",
+    "",
+    "00:00:00.000 --> 00:01:00.000",
+    "Intro",
+    "",
+    "24:00:00.000 --> 24:00:01.000",
+    "At the limit",
+    "",
+    "25:00:00.000 --> 25:10:00.000",
+    "Past 24 hours",
+  ].join("\n")), [{ time: 0, title: "Intro" }, { time: 86400, title: "At the limit" }]);
+  assert.deepEqual(parseChapters("1\n25:00:00,000 --> 25:01:00,000\nWrap up 1:02:05\n"), []);
   assert.deepEqual(parseChapters("No chapters here"), []);
   assert.deepEqual(parseChapters(undefined), []);
   const many = Array.from({ length: MAX_IMPORTED_CHAPTERS + 5 }, (_, index) => `${Math.floor(index / 60)}:${String(index % 60).padStart(2, "0")} Part ${index}`);

@@ -1,8 +1,11 @@
 import { getCaptionDisplayText } from "./captionDisplayText.js";
 import { getCaptionTimeline, makeId } from "./timeline.js";
+import { MAX_TIMELINE_MARKER_SECONDS } from "./timelineMarkers.js";
 
 export const MAX_SRT_FILE_BYTES = 5 * 1024 * 1024;
 export const MAX_SRT_CAPTIONS = 5000;
+export const MAX_CHAPTER_FILE_BYTES = 1024 * 1024;
+export const MAX_IMPORTED_CHAPTERS = 1000;
 
 function parseTimestamp(value) {
   // SRT always carries hours; WebVTT allows "MM:SS.mmm" when the hour is zero.
@@ -160,4 +163,50 @@ export function serializeYouTubeChapters(markers, mediaDuration, { fallbackTitle
     .filter((chapter, index, chapters) => chapter.timestamp !== chapters[index + 1]?.timestamp)
     .map(({ timestamp, title }) => `${timestamp} ${title}`);
   return lines.length ? `${lines.join("\n")}\n` : "";
+}
+
+// "1:02:03", "02:03" or "2:03", optionally in brackets. Below an hour the
+// minutes may be one or two digits, as in YouTube descriptions.
+const CHAPTER_TIMESTAMP = String.raw`[\[(]?(?:(\d{1,2}):)?(\d{1,2}):(\d{2})[\])]?`;
+// The lookarounds only reject a longer timestamp, so "0:00: Intro" and
+// "Intro:1:23" still read as chapters.
+const CHAPTER_LINE_START = new RegExp(String.raw`^[-–—•·*]?\s*${CHAPTER_TIMESTAMP}(?!:?\d)(.*)$`);
+const CHAPTER_LINE_END = new RegExp(String.raw`^(.*?)(?<!\d:?)${CHAPTER_TIMESTAMP}$`);
+const CHAPTER_TITLE_EDGES = /^[\s\-–—:|•·*]+|[\s\-–—:|•·*]+$/g;
+
+function chapterSeconds(hours, minutes, seconds) {
+  if (Number(seconds) > 59 || (hours !== undefined && Number(minutes) > 59)) return null;
+  const time = Number(hours ?? 0) * 3600 + Number(minutes) * 60 + Number(seconds);
+  return time <= MAX_TIMELINE_MARKER_SECONDS ? time : null;
+}
+
+/**
+ * Reads chapter start times from a WebVTT (or SRT) chapter file, or from
+ * "0:00 Title" lines such as a YouTube description. A timestamp must start or
+ * end its line, so times mentioned inside a sentence are not chapters, and
+ * lines without a timestamp are ignored. In both forms, chapters that start
+ * past the 24-hour marker limit are skipped. Chapters are sorted by time.
+ */
+export function parseChapters(source) {
+  const text = String(source ?? "").replace(/^\uFEFF/, "").replace(/\r\n?/g, "\n");
+  const cues = text.includes("-->") ? parseSrt(text, { maxCaptions: MAX_IMPORTED_CHAPTERS }).captions : [];
+  if (cues.length) {
+    return cues
+      .filter((cue) => cue.start <= MAX_TIMELINE_MARKER_SECONDS)
+      .map((cue) => ({ time: cue.start, title: cue.text.replace(/\s+/g, " ").trim() }));
+  }
+  const chapters = [];
+  for (const rawLine of text.split("\n")) {
+    const line = rawLine.trim();
+    // A malformed cue timing line is not a chapter, but an arrow in a title is fine.
+    if (/^\S+\s*-->/.test(line)) continue;
+    const start = line.match(CHAPTER_LINE_START);
+    const end = start ? null : line.match(CHAPTER_LINE_END);
+    const [, hours, minutes, seconds, rest] = start ?? (end ? [end[0], end[2], end[3], end[4], end[1]] : []);
+    const time = start || end ? chapterSeconds(hours, minutes, seconds) : null;
+    if (time === null) continue;
+    chapters.push({ time, title: rest.replace(CHAPTER_TITLE_EDGES, "").replace(/\s+/g, " ") });
+    if (chapters.length >= MAX_IMPORTED_CHAPTERS) break;
+  }
+  return chapters.sort((a, b) => a.time - b.time);
 }

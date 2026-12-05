@@ -1,0 +1,135 @@
+.caption-find-replace {
+  display: grid;
+  gap: 7px;
+}
+.caption-find-replace.is-searching {
+  border: 1px solid rgba(53, 234, 217, .2);
+  border-radius: 9px;
+  padding: 8px;
+  background: rgba(53, 234, 217, .04);
+}
+.caption-find-replace input[type="text"] {
+  width: 100%;
+  min-width: 0;
+  height: 32px;
+  border: 1px solid rgba(255, 255, 255, .1);
+  border-radius: 7px;
+  padding: 0 10px;
+  color: #e8f2f3;
+  background: #10171d;
+  font-size: 12px;
+  outline: none;
+}
+.caption-find-replace input[type="text"]:hover {
+  border-color: rgba(53, 234, 217, .35);
+}
+.caption-find-replace input[type="text"]:focus-visible {
+  border-color: #35ead9;
+  box-shadow: 0 0 0 2px rgba(53, 234, 217, .15);
+}
+.caption-find-replace-search {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+.caption-find-replace-search > svg {
+  position: absolute;
+  left: 10px;
+  color: #7f8f98;
+  pointer-events: none;
+}
+.caption-find-replace .caption-find-replace-search input {
+  padding: 0 32px 0 30px;
+}
+.caption-find-replace-search button {
+  position: absolute;
+  right: 4px;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border: 0;
+  border-radius: 6px;
+  padding: 0;
+  color: #91a5ad;
+  background: transparent;
+  cursor: pointer;
+}
+.caption-find-replace-search button:hover {
+  color: #e8f2f3;
+  background: rgba(255, 255, 255, .06);
+}
+.caption-find-replace-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px;
+}
+.caption-find-replace-apply {
+  height: 32px;
+  border: 1px solid rgba(71, 235, 219, .62);
+  border-radius: 7px;
+  padding: 0 11px;
+  color: #071514;
+  background: #35ead9;
+  font-size: 11px;
+  font-weight: 800;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.caption-find-replace-apply:hover:not(:disabled) {
+  background: #69f2e5;
+}
+.caption-find-replace-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 10px;
+  min-width: 0;
+}
+.caption-find-replace-footer label {
+  display: inline-flex;
+  flex: 0 1 auto;
+  align-items: center;
+  gap: 6px;
+  color: #b7c6cc;
+  font-size: 11px;
+  cursor: pointer;
+}
+.caption-find-replace-footer input {
+  margin: 0;
+  accent-color: #35ead9;
+}
+.caption-find-replace-footer p {
+  margin: 0 0 0 auto;
+  color: #8d9aa5;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+.caption-find-replace-locked {
+  margin: 0;
+  color: #f0ba62;
+  font-size: 11px;
+}
+.caption-context-list.is-searching span {
+  white-space: normal;
+}
+.caption-context-list mark {
+  border-radius: 3px;
+  padding: 0 1px;
+  color: #071514;
+  background: #ffe066;
+}
+
+@media (max-width: 760px) {
+  .caption-find-replace input[type="text"],
+  .caption-find-replace-apply {
+    height: 36px;
+  }
+  .caption-find-replace-search button {
+    width: 30px;
+    height: 30px;
+    right: 3px;
+  }
+}

@@ -68,6 +68,8 @@ export function createCaptionEditingActions(d) {
     }
     const result = replaceCaptionText(d.captionSegments, query, replacement, options);
     if (!result.captionCount) return;
+    // Give the batch its own undo step instead of merging it with nearby edits.
+    d.checkpointHistory();
     d.setCaptionSegments(result.captions);
     d.setScript(getCaptionScript(result.captions));
     d.notify(t("captionReplaceComplete").replace("{count}", result.matchCount).replace("{captions}", result.captionCount));

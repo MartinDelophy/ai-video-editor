@@ -801,7 +801,7 @@ export function App({ hostSession = null }) {
     startCaptionDrag, syncCaptionPositions, toggleCaptionSegmentHidden,
     unlinkAllCaptionAudio, unlinkAudioCaptions, unlinkCaptionAudio, updateCaptionSegmentText, updateScript,
   } = createCaptionEditingActions({
-    audioSegments, captionPlacement, captionSegments, captionStyle, currentCaptionSegment, focusedSegmentIndex,
+    audioSegments, captionPlacement, captionSegments, captionStyle, checkpointHistory, currentCaptionSegment, focusedSegmentIndex,
     notify, previewCanvasRef, previewVisionKey, previewVisionRecord, script,
     selectedSegmentId, setCaptionPlacement, setCaptionPosition, setCaptionSegments,
     setScript, setSelectedSegmentId, setSelectedTrack: selectTrackForInspector,

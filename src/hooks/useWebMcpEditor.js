@@ -4,6 +4,7 @@ import { flushSync } from "react-dom";
 import { createWebMcpTranslator } from "../i18nWebMcp.js";
 import { createWebMcpEditorSession, createWebMcpTools, registerEditorWebMcpTools } from "../lib/webMcpEditor.js";
 import { useExecutionPlan } from "./useExecutionPlan.js";
+import { createAssetViewTool } from "../lib/chatAssetView.js";
 
 export function useWebMcpEditor(editor) {
   const t = useMemo(() => createWebMcpTranslator(editor.language), [editor.language]);
@@ -74,6 +75,9 @@ export function useWebMcpEditor(editor) {
   };
   return {
     t, view, aiJob, error, working, execution,
+    // In-app Claude chat: same tool contract and session as browser WebMCP agents.
+    getChatTools: () => (sessionRef.current
+      ? [...createWebMcpTools(sessionRef.current, t), createAssetViewTool(() => latest.current.assets)] : []),
     isAiRunning: () => sessionRef.current?.isAiRunning() === true,
     cancelAi: () => run("timeline_ai_cancel", { jobId: aiJob?.jobId }),
     dismissAi: () => setAiJob(null),

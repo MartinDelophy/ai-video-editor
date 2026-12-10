@@ -30,6 +30,8 @@ import { MiganRepairDialog } from "./components/MiganRepairDialog.jsx";
 import { DetailRestorationDialog } from "./components/DetailRestorationDialog.jsx";
 import { SmartDenoiseDialog } from "./components/SmartDenoiseDialog.jsx";
 import { WebMcpReview, WebMcpAiStatus } from "./components/WebMcpReview.jsx";
+import { ClaudeChat } from "./components/ClaudeChat.jsx";
+import { useLocalAutosave } from "./hooks/useLocalAutosave.js";
 import ProjectImportOverlay from "./components/ProjectImportOverlay.jsx";
 import {
   canShowFirstVisualGuide,
@@ -1514,6 +1516,11 @@ export function App({ hostSession = null }) {
   const completeProject = useCompleteProject({ hostSession, language: activeLanguage, captureCompleteProject, prepareCompleteProject, handleNewProject, handleImportProject, projectFileInputRef, notify,
     isAnalysisBusy: () => isEditorBusy() || webMcp.isAiRunning() || (webMcp.execution.busy || webMcp.execution.hasPending) || generationPlugins.job.running,
     isEditorBusy: () => isEditorBusy() || webMcp.isAiRunning() || (webMcp.execution.busy || webMcp.execution.hasPending) || generationPlugins.job.running });
+  // Browser-only mode: keep the project and My assets across reloads (IndexedDB).
+  useLocalAutosave({ enabled: !hostSession, captureCompleteProject, prepareCompleteProject,
+    isEditorBusy: () => isEditorBusy() || webMcp.isAiRunning() || (webMcp.execution.busy || webMcp.execution.hasPending) || generationPlugins.job.running,
+    onRestored: () => notify(activeLanguage === "id" ? "Proyek terakhir dipulihkan" : "Last project restored"),
+    onError: (error) => { console.warn("Autosave:", error); notify(activeLanguage === "id" ? "Autosave gagal: " + (error?.message || error) : "Autosave failed: " + (error?.message || error)); } });
 
   const {
     activeTimelineClipDrag, audioClipPercent, displayedCaptionSegments,
@@ -2016,6 +2023,7 @@ export function App({ hostSession = null }) {
       />
 
       <WebMcpReview agent={webMcp} language={activeLanguage} />
+      <ClaudeChat agent={webMcp} />
       <div hidden>
         {audioSegments.map((segment) => (
           <audio

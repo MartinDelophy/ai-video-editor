@@ -23,8 +23,9 @@ export function useProjectFiles(deps) {
   const captureCompleteProject = useCallback(() => captureProjectState({
     ...deps, commandState: commandStateRef.current, sourceVoiceColorOriginal: deps.sourceVoiceColorOriginalRef?.current ?? null,
   }), [deps]);
-  const prepareCompleteProject = useCallback(async (saved, projectId) => {
-    const restored = await restoreProjectSnapshot(saved, projectId);
+  const prepareCompleteProject = useCallback(async (saved, projectId, options = {}) => {
+    // options.restored: an already-resolved snapshot (browser autosave keeps media locally).
+    const restored = options.restored || await restoreProjectSnapshot(saved, projectId);
     restored.effectClips = normalizeEffectClips(restored.effectClips);
     if (typeof restored.script !== "string" || !Array.isArray(restored.visualSegments) ||
         !Array.isArray(restored.audioSegments) || !Array.isArray(restored.userAssets)) throw new Error("项目缺少完整编辑状态。");

@@ -28,9 +28,12 @@
     "typecheck": "tsc --noEmit",
     "check": "npm run lint && npm run typecheck && npm run typecheck:host && npm run build",
     "build:storage": "node packaging/build-storage.mjs",
-    "typecheck:host": "tsc -p apps/host/tsconfig.json"
+    "typecheck:host": "tsc -p apps/host/tsconfig.json",
+    "chat:server": "node server/claude-chat.mjs",
+    "chat:serve": "node server/claude-chat.mjs --serve"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.19.0",
     "@diffusionstudio/vits-web": "^1.0.3",
     "@fastify/static": "10.1.6",
     "@ffmpeg/core": "^0.12.10",
@@ -43,6 +46,7 @@
     "@mediapipe/tasks-vision": "^1.0.0",
     "@modelcontextprotocol/sdk": "^1.30.0",
     "@phosphor-icons/react": "^2.1.10",
+    "dotenv": "^18.0.10",
     "fastify": "5.12.7",
     "fflate": "^0.8.3",
     "hangul-romanization": "^1.0.1",

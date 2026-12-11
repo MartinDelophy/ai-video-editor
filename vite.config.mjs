@@ -44,6 +44,8 @@ export default defineConfig({
   },
   server: {
     headers: isolationHeaders,
+    // In-app Claude chat: the API key stays in server/claude-chat.mjs.
+    proxy: { "/api/chat": `http://127.0.0.1:${process.env.CHAT_PORT || 8787}` },
     warmup: {
       clientFiles: ["./src/main.jsx"],
     },

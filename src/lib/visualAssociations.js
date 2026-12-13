@@ -1,4 +1,4 @@
-import { isTimedSegmentLaneLocked } from "./timeline.js";
+import { getLockedAudioIds } from "./timeline.js";
 
 function positions(visuals) {
   let start = 0;
@@ -11,12 +11,12 @@ export function reconcileVisualAssociations(project, before, after, deletedIds =
   const oldStarts = positions(before), newStarts = positions(after);
   const deleted = new Set(deletedIds), removedAudio = new Set(), audioDeltas = new Map();
   const locks = project.trackLocks || {};
+  const lockedAudioIds = getLockedAudioIds(project.audioSegments, locks, project.captionSegments);
   const captionCount = (project.captionSegments || []).length;
   for (const [key, track] of [["audioSegments", "audio"], ["captionSegments", "caption"], ["stickerSegments", "sticker"]]) {
     const segments = project[key] || [];
     project[key] = segments.flatMap(segment => {
-      const locked = track === "audio" ? isTimedSegmentLaneLocked(segments, segment.id, locks) : locks[track];
-      if (locked || track === "audio" && locks.caption && (project.captionSegments || []).some(caption => caption.audioSegmentId === segment.id)) return [segment];
+      if (track === "audio" ? lockedAudioIds.has(segment.id) : locks[track]) return [segment];
       const owner = segment.visualSegmentId;
       if (owner && deleted.has(owner)) {
         if (track === "audio") removedAudio.add(segment.id);

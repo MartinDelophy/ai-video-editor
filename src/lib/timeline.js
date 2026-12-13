@@ -216,6 +216,38 @@ export function getTimedSegmentLaneStateKey(segments, segmentId, track = "audio"
   return laneIndex >= 0 ? `${track}-${laneIndex}` : track;
 }
 
+// A batch must use one placement snapshot. Rebuild after edits that can move
+// clips between lanes, even when the array itself is mutated in place.
+export function getAudioLaneStateKeys(segments) {
+  const keys = new Map();
+  const lanes = packTimedSegmentsIntoLanes(segments, { preferredLaneKey: "lane" });
+  lanes.forEach((lane, index) => {
+    const key = `audio-${index}`;
+    for (const segment of lane) {
+      // Match the first String(id) hit in getTimedSegmentLaneStateKey.
+      const id = String(segment.id);
+      if (!keys.has(id)) keys.set(id, key);
+    }
+  });
+  return keys;
+}
+
+// A locked caption protects its actively linked voice, not a detached link.
+export function getLockedAudioIds(segments, locks = {}, captions) {
+  if (!segments?.length) return new Set();
+  if (locks.audio === true) return new Set(segments.map((clip) => clip.id));
+  const hasLaneLocks = Object.keys(locks).some((key) => /^audio-\d+$/.test(key) && locks[key] === true);
+  const locked = new Set();
+  if (!hasLaneLocks && !locks.caption) return locked;
+
+  const lanes = hasLaneLocks ? getAudioLaneStateKeys(segments) : null;
+  const linked = locks.caption ? new Set((captions || []).map((caption) => caption.audioSegmentId).filter(Boolean)) : null;
+  for (const { id } of segments) {
+    if (linked?.has(id) || (lanes && locks[lanes.get(String(id))] === true)) locked.add(id);
+  }
+  return locked;
+}
+
 export function isTimedSegmentLaneVisible(segments, segmentId, visibility, track = "audio") {
   if (visibility?.[track] === false) return false;
   return visibility?.[getTimedSegmentLaneStateKey(segments, segmentId, track)] !== false;

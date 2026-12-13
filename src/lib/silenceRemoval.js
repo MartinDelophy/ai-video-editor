@@ -1,6 +1,6 @@
 import { browserProjectFingerprint, supportsBrowserTrim } from "./browserEditPlan.js";
 import { materializeProjectCaptionTimings } from "./projectCommandEngine.js";
-import { isTimedSegmentLaneLocked } from "./timeline.js";
+import { getLockedAudioIds } from "./timeline.js";
 import { MIN_VISUAL_SEGMENT_SECONDS } from "../config/editor.js";
 import { SILERO_SPEECH_SEGMENTATION } from "../config/sileroVad.js";
 
@@ -109,10 +109,7 @@ export function buildSilenceRemovalReview(snapshot, runtime, clipId, candidates,
 
   if (rippleEditing) {
     const locks = project.trackLocks || {};
-    // A locked member protects its actively linked audio/caption pair as a unit.
-    const fixedAudio = new Set((project.audioSegments || []).filter((clip) =>
-      isTimedSegmentLaneLocked(project.audioSegments, clip.id, locks)
-      || locks.caption && project.captionSegments.some((caption) => caption.audioSegmentId === clip.id)).map((clip) => clip.id));
+    const fixedAudio = getLockedAudioIds(project.audioSegments, locks, project.captionSegments);
     const audioPieces = new Map();
     for (const [key, locked] of [["audioSegments", false], ["visualOverlaySegments", locks.overlay], ["stickerSegments", locks.sticker], ["musicSegments", locks.music]]) {
       next[key] = (project[key] || []).flatMap((clip) => {

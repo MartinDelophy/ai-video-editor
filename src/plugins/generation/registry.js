@@ -1,8 +1,9 @@
 import { comfyuiManifest } from "./providers/comfyui/manifest.js";
+import { imagineArtManifest } from "./providers/imagineart/manifest.js";
 import { puterManifest } from "./providers/puter/manifest.js";
 import { webuiManifest } from "./providers/webui/manifest.js";
 
-export const GENERATION_PROVIDERS = Object.freeze([puterManifest, comfyuiManifest, webuiManifest]);
+export const GENERATION_PROVIDERS = Object.freeze([puterManifest, imagineArtManifest, comfyuiManifest, webuiManifest]);
 
 const PROVIDERS_BY_ID = new Map(GENERATION_PROVIDERS.map((provider) => [provider.id, provider]));
 

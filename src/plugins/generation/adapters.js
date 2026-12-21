@@ -1,8 +1,10 @@
 import { createComfyUIAdapter } from "./providers/comfyui/adapter.js";
+import { createImagineArtAdapter } from "./providers/imagineart/adapter.js";
 import { createWebUIAdapter } from "./providers/webui/adapter.js";
 
 const ADAPTERS = new Map([
   ["comfyui", createComfyUIAdapter()],
+  ["imagineart", createImagineArtAdapter()],
   ["webui", createWebUIAdapter()],
 ]);
 

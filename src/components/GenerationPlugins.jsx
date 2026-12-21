@@ -8,6 +8,7 @@ import {
   MagicWand,
   PlugsConnected,
   ShieldCheck,
+  Sparkle,
   SpinnerGap,
   UserCircle,
   VideoCamera,
@@ -75,9 +76,25 @@ Object.assign(LOCAL_COPY, {
   id: { comfyDescription: "Hubungkan alur kerja API ComfyUI lokal", webuiDescription: "Hubungkan pembuatan gambar A1111 / Forge lokal", endpoint: "Alamat layanan lokal", connectLocal: "Hubungkan layanan lokal", connecting: "Memeriksa layanan", localOnly: "Hanya localhost / 127.0.0.1 / ::1 yang diizinkan. Aktifkan CORS hanya untuk origin editor ini dan jangan membuka generator tanpa autentikasi ke jaringan.", comfyWorkflow: "JSON alur kerja API", comfyWorkflowHelp: "Simpan sebagai API Format di ComfyUI. Gunakan {{prompt}}, {{negative_prompt}}, dan {{seed}} sebagai variabel.", workflowPlaceholder: "Tempel JSON alur kerja ComfyUI API Format…", negativePrompt: "Prompt negatif", negativePlaceholder: "Kualitas rendah, teks, tanda air…", seed: "Seed (-1 acak)", textToImage: "Teks ke gambar", imageToImage: "Gambar ke gambar", referenceImage: "Gambar referensi", chooseImage: "Pilih gambar", width: "Lebar", height: "Tinggi", steps: "Langkah", localGenerating: "Membuat secara lokal", comfyNote: "Menjalankan tugas /prompt nyata lalu mengimpor semua hasil melalui /history dan /view.", webuiNote: "Kompatibel dengan Stable Diffusion WebUI atau Forge dengan --api; hasil masuk ke Aset saya.", workflowRequired: "Tempel alur kerja API", cancelJob: "Batalkan pembuatan", cardLocal: "Layanan lokal", cardWorkflow: "Berbasis alur kerja" },
 });
 
+const IMAGINE_COPY = {
+  zh: { imagineDescription: "用自己的 API Key 生成图像与视频", imagineApiKey: "ImagineArt API Key", imagineConnect: "连接 ImagineArt", imagineNote: "图像使用 imagineart-2.0，视频使用 happy-wan。Key 只保存在本次会话内存中，仅发送到 api.imagine.art。" },
+  en: { imagineDescription: "Generate images and video with your own API key", imagineApiKey: "ImagineArt API key", imagineConnect: "Connect ImagineArt", imagineNote: "Images use imagineart-2.0 and video uses happy-wan. Your key stays in memory for this session and is sent only to api.imagine.art." },
+  ja: { imagineDescription: "自分の API キーで画像と動画を生成", imagineApiKey: "ImagineArt API キー", imagineConnect: "ImagineArt に接続", imagineNote: "画像は imagineart-2.0、動画は happy-wan を使用します。キーはこのセッションのメモリ内だけに保持され、api.imagine.art にのみ送信されます。" },
+  ko: { imagineDescription: "내 API 키로 이미지와 비디오 생성", imagineApiKey: "ImagineArt API 키", imagineConnect: "ImagineArt 연결", imagineNote: "이미지는 imagineart-2.0, 비디오는 happy-wan을 사용합니다. 키는 이 세션 메모리에만 보관되며 api.imagine.art로만 전송됩니다." },
+  es: { imagineDescription: "Genera imágenes y vídeo con tu propia clave API", imagineApiKey: "Clave API de ImagineArt", imagineConnect: "Conectar ImagineArt", imagineNote: "Las imágenes usan imagineart-2.0 y el vídeo happy-wan. Tu clave queda en memoria durante esta sesión y solo se envía a api.imagine.art." },
+  fr: { imagineDescription: "Générez images et vidéos avec votre clé API", imagineApiKey: "Clé API ImagineArt", imagineConnect: "Connecter ImagineArt", imagineNote: "Images avec imagineart-2.0, vidéo avec happy-wan. Votre clé reste en mémoire pour cette session et n’est envoyée qu’à api.imagine.art." },
+  de: { imagineDescription: "Bilder und Video mit eigenem API-Schlüssel erzeugen", imagineApiKey: "ImagineArt-API-Schlüssel", imagineConnect: "ImagineArt verbinden", imagineNote: "Bilder nutzen imagineart-2.0, Video happy-wan. Der Schlüssel bleibt nur im Sitzungsspeicher und geht nur an api.imagine.art." },
+  pt: { imagineDescription: "Gere imagens e vídeo com sua própria chave de API", imagineApiKey: "Chave de API do ImagineArt", imagineConnect: "Conectar ImagineArt", imagineNote: "Imagens usam imagineart-2.0 e vídeo usa happy-wan. Sua chave fica na memória desta sessão e só é enviada para api.imagine.art." },
+  th: { imagineDescription: "สร้างภาพและวิดีโอด้วย API Key ของคุณ", imagineApiKey: "ImagineArt API Key", imagineConnect: "เชื่อมต่อ ImagineArt", imagineNote: "ภาพใช้ imagineart-2.0 วิดีโอใช้ happy-wan คีย์อยู่ในหน่วยความจำของเซสชันนี้เท่านั้นและส่งไปยัง api.imagine.art เท่านั้น" },
+  vi: { imagineDescription: "Tạo ảnh và video bằng API key của bạn", imagineApiKey: "API key ImagineArt", imagineConnect: "Kết nối ImagineArt", imagineNote: "Ảnh dùng imagineart-2.0, video dùng happy-wan. Key chỉ nằm trong bộ nhớ phiên này và chỉ gửi tới api.imagine.art." },
+  ru: { imagineDescription: "Генерация изображений и видео по вашему API-ключу", imagineApiKey: "API-ключ ImagineArt", imagineConnect: "Подключить ImagineArt", imagineNote: "Изображения: imagineart-2.0, видео: happy-wan. Ключ хранится только в памяти сессии и отправляется только на api.imagine.art." },
+  it: { imagineDescription: "Genera immagini e video con la tua chiave API", imagineApiKey: "Chiave API ImagineArt", imagineConnect: "Connetti ImagineArt", imagineNote: "Immagini con imagineart-2.0, video con happy-wan. La chiave resta in memoria per questa sessione e viene inviata solo a api.imagine.art." },
+  id: { imagineDescription: "Buat gambar dan video dengan kunci API Anda", imagineApiKey: "Kunci API ImagineArt", imagineConnect: "Hubungkan ImagineArt", imagineNote: "Gambar memakai imagineart-2.0 dan video memakai happy-wan. Kunci hanya disimpan di memori sesi ini dan hanya dikirim ke api.imagine.art." },
+};
+
 function getCopy(language) {
   const key = String(language || "en").toLowerCase();
-  return { ...(COPY[key] || COPY.en), ...(AUTH_RECOVERY_COPY[key] || AUTH_RECOVERY_COPY.en), ...(LOCAL_COPY[key] || LOCAL_COPY.en) };
+  return { ...(COPY[key] || COPY.en), ...(AUTH_RECOVERY_COPY[key] || AUTH_RECOVERY_COPY.en), ...(LOCAL_COPY[key] || LOCAL_COPY.en), ...(IMAGINE_COPY[key] || IMAGINE_COPY.en) };
 }
 
 function getPuterAuthError(copy, connection) {
@@ -320,10 +337,46 @@ function WebUIInspector({ copy, plugins }) {
   );
 }
 
+function ImagineArtInspector({ copy, plugins }) {
+  const [apiKey, setApiKey] = useState("");
+  const [mode, setMode] = useState("text-to-image");
+  const [prompt, setPrompt] = useState("");
+  const [ratio, setRatio] = useState("16:9");
+  const [duration, setDuration] = useState("5");
+  const connection = plugins.connections.imagineart;
+  const running = ["queued", "running"].includes(plugins.job.state);
+  if (connection.state !== "connected") {
+    const busy = connection.state === "connecting";
+    return (
+      <div className="plugin-connect-view">
+        <span className="plugin-brand-mark large is-orange"><Sparkle size={28} weight="duotone" /></span>
+        <small>{copy.available}</small><h2>ImagineArt</h2><p>{copy.imagineDescription}</p>
+        <div className="plugin-capability-grid"><span><ImageSquare size={17} /> T2I</span><span><VideoCamera size={17} /> T2V</span><span><UserCircle size={17} /> {copy.userPays}</span></div>
+        <label className="plugin-field plugin-local-endpoint"><span>{copy.imagineApiKey}</span><input type="password" value={apiKey} onChange={(event) => setApiKey(event.target.value)} autoComplete="off" spellCheck={false} /></label>
+        <button type="button" className="plugin-button primary wide" disabled={busy || !apiKey.trim()} onClick={() => plugins.connectImagineArt(apiKey).catch(() => {})}>{busy ? <SpinnerGap className="spin" size={17} /> : <LinkSimple size={17} />}{copy.imagineConnect}</button>
+        <div className="plugin-secure-note"><ShieldCheck size={17} weight="duotone" /><span>{copy.imagineNote}</span></div>
+        {connection.error ? <p className="plugin-error">{copy.connectionError}: {connection.error}</p> : null}
+      </div>
+    );
+  }
+  return (
+    <div className="plugin-generator">
+      <div className="plugin-connected-banner"><span><CheckCircle size={18} weight="fill" /><strong>ImagineArt</strong></span><button type="button" onClick={plugins.disconnectImagineArt}>{copy.disconnect}</button></div>
+      <label className="plugin-field"><span>{copy.mode}</span><div className="plugin-mode-tabs"><button type="button" className={mode === "text-to-image" ? "is-active" : ""} onClick={() => setMode("text-to-image")}>{copy.textImage}</button><button type="button" className={mode === "text-to-video" ? "is-active" : ""} onClick={() => setMode("text-to-video")}>{copy.textVideo}</button></div></label>
+      <label className="plugin-field"><span>{copy.prompt}</span><textarea value={prompt} onChange={(event) => setPrompt(event.target.value)} placeholder={copy.placeholder} maxLength={2000} /><small>{prompt.length}/2000</small></label>
+      <div className="plugin-field-row"><label className="plugin-field"><span>{copy.ratio}</span><select value={ratio} onChange={(event) => setRatio(event.target.value)}><option>16:9</option><option>9:16</option><option>1:1</option><option>4:3</option><option>3:4</option></select></label>{mode === "text-to-video" ? <label className="plugin-field"><span>{copy.duration}</span><select value={duration} onChange={(event) => setDuration(event.target.value)}><option value="5">5s</option><option value="10">10s</option></select></label> : null}</div>
+      <JobStatus copy={copy} plugins={plugins} />
+      <button type="button" className="plugin-button primary wide generation" disabled={!prompt.trim() || running} onClick={() => plugins.generateWithImagineArt({ mode, prompt, ratio, duration: Number(duration) })}>{running ? <SpinnerGap className="spin" size={18} /> : <Sparkle size={18} weight="fill" />}{running ? copy.generating : copy.generate}</button>
+      <p className="plugin-prototype-note">{copy.imagineNote}</p>
+    </div>
+  );
+}
+
 export function PluginInspector({ language, plugins }) {
   const copy = getCopy(language);
   const Inspector = {
     puter: PuterInspector,
+    imagineart: ImagineArtInspector,
     comfyui: ComfyUIInspector,
     webui: WebUIInspector,
   }[plugins.selectedPluginId] || PuterInspector;

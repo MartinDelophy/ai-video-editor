@@ -27,16 +27,20 @@ export function useGenerationPlugins({ imageUrlRefs, notify, setActiveTool, setM
     connectionAttemptsRef.current[providerId] = (connectionAttemptsRef.current[providerId] || 0) + 1;
     connectionControllersRef.current[providerId]?.abort();
     delete connectionControllersRef.current[providerId];
-    setConnections((current) => ({
-      ...current,
-      [providerId]: {
-        state: "disconnected",
-        endpoint: current[providerId]?.endpoint || getGenerationProvider(providerId).defaultEndpoint || "",
-        user: null,
-        error: "",
-        errorCode: "",
-      },
-    }));
+    setConnections((current) => {
+      const { apiKey: _apiKey, ...connection } = current[providerId] || {};
+      return {
+        ...current,
+        [providerId]: {
+          ...connection,
+          state: "disconnected",
+          endpoint: current[providerId]?.endpoint || getGenerationProvider(providerId).defaultEndpoint || "",
+          user: null,
+          error: "",
+          errorCode: "",
+        },
+      };
+    });
   }, []);
 
   const connectProvider = useCallback((providerId, config = {}) => {
@@ -177,6 +181,9 @@ export function useGenerationPlugins({ imageUrlRefs, notify, setActiveTool, setM
     cancelPuterConnect: () => cancelProviderConnect("puter"),
     disconnectPuter: () => disconnectProvider("puter"),
     generateWithPuter: (request) => generateProvider("puter", request),
+    connectImagineArt: (apiKey) => connectProvider("imagineart", { apiKey }),
+    disconnectImagineArt: () => disconnectProvider("imagineart"),
+    generateWithImagineArt: (request) => generateProvider("imagineart", request),
     connectComfyUI: (endpoint) => connectProvider("comfyui", { endpoint }),
     connectWebUI: (endpoint) => connectProvider("webui", { endpoint }),
     disconnectLocal: disconnectProvider,

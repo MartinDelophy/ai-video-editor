@@ -38,5 +38,5 @@ export function createInitialConnections(providers) {
 }
 
 export function createIdleGenerationJob() {
-  return { state: "idle", providerId: "", progress: null, message: "", assetId: "" };
+  return { state: "idle", providerId: "", progress: null, message: "", errorCode: "", assetId: "" };
 }

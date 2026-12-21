@@ -77,19 +77,19 @@ Object.assign(LOCAL_COPY, {
 });
 
 const IMAGINE_COPY = {
-  zh: { imagineDescription: "用自己的 API Key 生成图像与视频", imagineApiKey: "ImagineArt API Key", imagineConnect: "连接 ImagineArt", imagineNote: "图像使用 imagineart-2.0，视频使用 happy-wan。Key 只保存在本次会话内存中，仅发送到 api.imagine.art。" },
-  en: { imagineDescription: "Generate images and video with your own API key", imagineApiKey: "ImagineArt API key", imagineConnect: "Connect ImagineArt", imagineNote: "Images use imagineart-2.0 and video uses happy-wan. Your key stays in memory for this session and is sent only to api.imagine.art." },
-  ja: { imagineDescription: "自分の API キーで画像と動画を生成", imagineApiKey: "ImagineArt API キー", imagineConnect: "ImagineArt に接続", imagineNote: "画像は imagineart-2.0、動画は happy-wan を使用します。キーはこのセッションのメモリ内だけに保持され、api.imagine.art にのみ送信されます。" },
-  ko: { imagineDescription: "내 API 키로 이미지와 비디오 생성", imagineApiKey: "ImagineArt API 키", imagineConnect: "ImagineArt 연결", imagineNote: "이미지는 imagineart-2.0, 비디오는 happy-wan을 사용합니다. 키는 이 세션 메모리에만 보관되며 api.imagine.art로만 전송됩니다." },
-  es: { imagineDescription: "Genera imágenes y vídeo con tu propia clave API", imagineApiKey: "Clave API de ImagineArt", imagineConnect: "Conectar ImagineArt", imagineNote: "Las imágenes usan imagineart-2.0 y el vídeo happy-wan. Tu clave queda en memoria durante esta sesión y solo se envía a api.imagine.art." },
-  fr: { imagineDescription: "Générez images et vidéos avec votre clé API", imagineApiKey: "Clé API ImagineArt", imagineConnect: "Connecter ImagineArt", imagineNote: "Images avec imagineart-2.0, vidéo avec happy-wan. Votre clé reste en mémoire pour cette session et n’est envoyée qu’à api.imagine.art." },
-  de: { imagineDescription: "Bilder und Video mit eigenem API-Schlüssel erzeugen", imagineApiKey: "ImagineArt-API-Schlüssel", imagineConnect: "ImagineArt verbinden", imagineNote: "Bilder nutzen imagineart-2.0, Video happy-wan. Der Schlüssel bleibt nur im Sitzungsspeicher und geht nur an api.imagine.art." },
-  pt: { imagineDescription: "Gere imagens e vídeo com sua própria chave de API", imagineApiKey: "Chave de API do ImagineArt", imagineConnect: "Conectar ImagineArt", imagineNote: "Imagens usam imagineart-2.0 e vídeo usa happy-wan. Sua chave fica na memória desta sessão e só é enviada para api.imagine.art." },
-  th: { imagineDescription: "สร้างภาพและวิดีโอด้วย API Key ของคุณ", imagineApiKey: "ImagineArt API Key", imagineConnect: "เชื่อมต่อ ImagineArt", imagineNote: "ภาพใช้ imagineart-2.0 วิดีโอใช้ happy-wan คีย์อยู่ในหน่วยความจำของเซสชันนี้เท่านั้นและส่งไปยัง api.imagine.art เท่านั้น" },
-  vi: { imagineDescription: "Tạo ảnh và video bằng API key của bạn", imagineApiKey: "API key ImagineArt", imagineConnect: "Kết nối ImagineArt", imagineNote: "Ảnh dùng imagineart-2.0, video dùng happy-wan. Key chỉ nằm trong bộ nhớ phiên này và chỉ gửi tới api.imagine.art." },
-  ru: { imagineDescription: "Генерация изображений и видео по вашему API-ключу", imagineApiKey: "API-ключ ImagineArt", imagineConnect: "Подключить ImagineArt", imagineNote: "Изображения: imagineart-2.0, видео: happy-wan. Ключ хранится только в памяти сессии и отправляется только на api.imagine.art." },
-  it: { imagineDescription: "Genera immagini e video con la tua chiave API", imagineApiKey: "Chiave API ImagineArt", imagineConnect: "Connetti ImagineArt", imagineNote: "Immagini con imagineart-2.0, video con happy-wan. La chiave resta in memoria per questa sessione e viene inviata solo a api.imagine.art." },
-  id: { imagineDescription: "Buat gambar dan video dengan kunci API Anda", imagineApiKey: "Kunci API ImagineArt", imagineConnect: "Hubungkan ImagineArt", imagineNote: "Gambar memakai imagineart-2.0 dan video memakai happy-wan. Kunci hanya disimpan di memori sesi ini dan hanya dikirim ke api.imagine.art." },
+  zh: { imagineDescription: "用自己的 API Key 生成图像与视频", imagineApiKey: "ImagineArt API Key", imagineConnect: "连接 ImagineArt", imagineNote: "图像使用 imagineart-2.0，视频使用 happy-wan。Key 只保存在本次会话内存中，仅发送到 api.imagine.art。", imagineNetworkError: "无法连接 ImagineArt，请检查网络后重试。", imagineAuthError: "ImagineArt 拒绝了此 API Key，请检查后重试。", imagineRateLimited: "ImagineArt 正在限流，请稍等后重试。", imagineRequestFailed: "ImagineArt 未能完成请求，请重试。", imagineDownloadFailed: "结果已生成但下载失败，请重试。" },
+  en: { imagineDescription: "Generate images and video with your own API key", imagineApiKey: "ImagineArt API key", imagineConnect: "Connect ImagineArt", imagineNote: "Images use imagineart-2.0 and video uses happy-wan. Your key stays in memory for this session and is sent only to api.imagine.art.", imagineNetworkError: "Could not reach ImagineArt. Check your connection and try again.", imagineAuthError: "ImagineArt rejected this API key. Check the key and try again.", imagineRateLimited: "ImagineArt is rate limiting requests. Wait a moment and try again.", imagineRequestFailed: "ImagineArt could not complete the request. Try again.", imagineDownloadFailed: "The result was generated but could not be downloaded. Try again." },
+  ja: { imagineDescription: "自分の API キーで画像と動画を生成", imagineApiKey: "ImagineArt API キー", imagineConnect: "ImagineArt に接続", imagineNote: "画像は imagineart-2.0、動画は happy-wan を使用します。キーはこのセッションのメモリ内だけに保持され、api.imagine.art にのみ送信されます。", imagineNetworkError: "ImagineArt に接続できませんでした。接続を確認して再試行してください。", imagineAuthError: "ImagineArt がこの API キーを拒否しました。キーを確認して再試行してください。", imagineRateLimited: "ImagineArt がリクエストを制限しています。少し待って再試行してください。", imagineRequestFailed: "ImagineArt がリクエストを完了できませんでした。再試行してください。", imagineDownloadFailed: "結果は生成されましたがダウンロードできませんでした。再試行してください。" },
+  ko: { imagineDescription: "내 API 키로 이미지와 비디오 생성", imagineApiKey: "ImagineArt API 키", imagineConnect: "ImagineArt 연결", imagineNote: "이미지는 imagineart-2.0, 비디오는 happy-wan을 사용합니다. 키는 이 세션 메모리에만 보관되며 api.imagine.art로만 전송됩니다.", imagineNetworkError: "ImagineArt에 연결할 수 없습니다. 연결을 확인하고 다시 시도하세요.", imagineAuthError: "ImagineArt가 이 API 키를 거부했습니다. 키를 확인하고 다시 시도하세요.", imagineRateLimited: "ImagineArt가 요청을 제한하고 있습니다. 잠시 기다렸다가 다시 시도하세요.", imagineRequestFailed: "ImagineArt가 요청을 완료하지 못했습니다. 다시 시도하세요.", imagineDownloadFailed: "결과는 생성되었지만 다운로드하지 못했습니다. 다시 시도하세요." },
+  es: { imagineDescription: "Genera imágenes y vídeo con tu propia clave API", imagineApiKey: "Clave API de ImagineArt", imagineConnect: "Conectar ImagineArt", imagineNote: "Las imágenes usan imagineart-2.0 y el vídeo happy-wan. Tu clave queda en memoria durante esta sesión y solo se envía a api.imagine.art.", imagineNetworkError: "No se pudo conectar con ImagineArt. Revisa tu conexión e inténtalo de nuevo.", imagineAuthError: "ImagineArt rechazó esta clave API. Revisa la clave e inténtalo de nuevo.", imagineRateLimited: "ImagineArt está limitando las solicitudes. Espera un momento e inténtalo de nuevo.", imagineRequestFailed: "ImagineArt no pudo completar la solicitud. Inténtalo de nuevo.", imagineDownloadFailed: "El resultado se generó pero no se pudo descargar. Inténtalo de nuevo." },
+  fr: { imagineDescription: "Générez images et vidéos avec votre clé API", imagineApiKey: "Clé API ImagineArt", imagineConnect: "Connecter ImagineArt", imagineNote: "Images avec imagineart-2.0, vidéo avec happy-wan. Votre clé reste en mémoire pour cette session et n’est envoyée qu’à api.imagine.art.", imagineNetworkError: "Impossible de joindre ImagineArt. Vérifiez votre connexion et réessayez.", imagineAuthError: "ImagineArt a rejeté cette clé API. Vérifiez la clé et réessayez.", imagineRateLimited: "ImagineArt limite les requêtes. Attendez un moment et réessayez.", imagineRequestFailed: "ImagineArt n’a pas pu terminer la requête. Réessayez.", imagineDownloadFailed: "Le résultat a été généré mais n’a pas pu être téléchargé. Réessayez." },
+  de: { imagineDescription: "Bilder und Video mit eigenem API-Schlüssel erzeugen", imagineApiKey: "ImagineArt-API-Schlüssel", imagineConnect: "ImagineArt verbinden", imagineNote: "Bilder nutzen imagineart-2.0, Video happy-wan. Der Schlüssel bleibt nur im Sitzungsspeicher und geht nur an api.imagine.art.", imagineNetworkError: "ImagineArt war nicht erreichbar. Verbindung prüfen und erneut versuchen.", imagineAuthError: "ImagineArt hat diesen API-Schlüssel abgelehnt. Schlüssel prüfen und erneut versuchen.", imagineRateLimited: "ImagineArt begrenzt Anfragen. Kurz warten und erneut versuchen.", imagineRequestFailed: "ImagineArt konnte die Anfrage nicht abschließen. Erneut versuchen.", imagineDownloadFailed: "Das Ergebnis wurde erzeugt, konnte aber nicht heruntergeladen werden. Erneut versuchen." },
+  pt: { imagineDescription: "Gere imagens e vídeo com sua própria chave de API", imagineApiKey: "Chave de API do ImagineArt", imagineConnect: "Conectar ImagineArt", imagineNote: "Imagens usam imagineart-2.0 e vídeo usa happy-wan. Sua chave fica na memória desta sessão e só é enviada para api.imagine.art.", imagineNetworkError: "Não foi possível conectar ao ImagineArt. Verifique sua conexão e tente novamente.", imagineAuthError: "O ImagineArt rejeitou esta chave de API. Verifique a chave e tente novamente.", imagineRateLimited: "O ImagineArt está limitando as solicitações. Aguarde um momento e tente novamente.", imagineRequestFailed: "O ImagineArt não conseguiu concluir a solicitação. Tente novamente.", imagineDownloadFailed: "O resultado foi gerado, mas não pôde ser baixado. Tente novamente." },
+  th: { imagineDescription: "สร้างภาพและวิดีโอด้วย API Key ของคุณ", imagineApiKey: "ImagineArt API Key", imagineConnect: "เชื่อมต่อ ImagineArt", imagineNote: "ภาพใช้ imagineart-2.0 วิดีโอใช้ happy-wan คีย์อยู่ในหน่วยความจำของเซสชันนี้เท่านั้นและส่งไปยัง api.imagine.art เท่านั้น", imagineNetworkError: "เชื่อมต่อ ImagineArt ไม่ได้ โปรดตรวจสอบการเชื่อมต่อแล้วลองอีกครั้ง", imagineAuthError: "ImagineArt ปฏิเสธ API Key นี้ โปรดตรวจสอบคีย์แล้วลองอีกครั้ง", imagineRateLimited: "ImagineArt กำลังจำกัดคำขอ โปรดรอสักครู่แล้วลองอีกครั้ง", imagineRequestFailed: "ImagineArt ทำคำขอไม่สำเร็จ โปรดลองอีกครั้ง", imagineDownloadFailed: "สร้างผลลัพธ์แล้วแต่ดาวน์โหลดไม่ได้ โปรดลองอีกครั้ง" },
+  vi: { imagineDescription: "Tạo ảnh và video bằng API key của bạn", imagineApiKey: "API key ImagineArt", imagineConnect: "Kết nối ImagineArt", imagineNote: "Ảnh dùng imagineart-2.0, video dùng happy-wan. Key chỉ nằm trong bộ nhớ phiên này và chỉ gửi tới api.imagine.art.", imagineNetworkError: "Không thể kết nối tới ImagineArt. Kiểm tra kết nối và thử lại.", imagineAuthError: "ImagineArt đã từ chối API key này. Kiểm tra key và thử lại.", imagineRateLimited: "ImagineArt đang giới hạn yêu cầu. Đợi một lát rồi thử lại.", imagineRequestFailed: "ImagineArt không thể hoàn thành yêu cầu. Thử lại.", imagineDownloadFailed: "Kết quả đã được tạo nhưng không tải xuống được. Thử lại." },
+  ru: { imagineDescription: "Генерация изображений и видео по вашему API-ключу", imagineApiKey: "API-ключ ImagineArt", imagineConnect: "Подключить ImagineArt", imagineNote: "Изображения: imagineart-2.0, видео: happy-wan. Ключ хранится только в памяти сессии и отправляется только на api.imagine.art.", imagineNetworkError: "Не удалось подключиться к ImagineArt. Проверьте соединение и попробуйте снова.", imagineAuthError: "ImagineArt отклонил этот API-ключ. Проверьте ключ и попробуйте снова.", imagineRateLimited: "ImagineArt ограничивает запросы. Подождите немного и попробуйте снова.", imagineRequestFailed: "ImagineArt не смог завершить запрос. Попробуйте снова.", imagineDownloadFailed: "Результат создан, но его не удалось скачать. Попробуйте снова." },
+  it: { imagineDescription: "Genera immagini e video con la tua chiave API", imagineApiKey: "Chiave API ImagineArt", imagineConnect: "Connetti ImagineArt", imagineNote: "Immagini con imagineart-2.0, video con happy-wan. La chiave resta in memoria per questa sessione e viene inviata solo a api.imagine.art.", imagineNetworkError: "Impossibile raggiungere ImagineArt. Controlla la connessione e riprova.", imagineAuthError: "ImagineArt ha rifiutato questa chiave API. Controlla la chiave e riprova.", imagineRateLimited: "ImagineArt sta limitando le richieste. Attendi un momento e riprova.", imagineRequestFailed: "ImagineArt non è riuscito a completare la richiesta. Riprova.", imagineDownloadFailed: "Il risultato è stato generato ma non è stato possibile scaricarlo. Riprova." },
+  id: { imagineDescription: "Buat gambar dan video dengan kunci API Anda", imagineApiKey: "Kunci API ImagineArt", imagineConnect: "Hubungkan ImagineArt", imagineNote: "Gambar memakai imagineart-2.0 dan video memakai happy-wan. Kunci hanya disimpan di memori sesi ini dan hanya dikirim ke api.imagine.art.", imagineNetworkError: "Tidak dapat terhubung ke ImagineArt. Periksa koneksi Anda dan coba lagi.", imagineAuthError: "ImagineArt menolak kunci API ini. Periksa kunci dan coba lagi.", imagineRateLimited: "ImagineArt sedang membatasi permintaan. Tunggu sebentar dan coba lagi.", imagineRequestFailed: "ImagineArt tidak dapat menyelesaikan permintaan. Coba lagi.", imagineDownloadFailed: "Hasil telah dibuat tetapi tidak dapat diunduh. Coba lagi." },
 };
 
 function getCopy(language) {
@@ -103,6 +103,15 @@ function getPuterAuthError(copy, connection) {
   if (connection.errorCode === "popup_blocked") return copy.popupBlocked;
   if (connection.errorCode === "auth_window_closed") return copy.authClosed;
   return connection.error;
+}
+
+function getImagineArtError(copy, code, fallback) {
+  if (code === "imagineart_network_error") return copy.imagineNetworkError;
+  if (code === "imagineart_unauthorized" || code === "imagineart_api_key_required") return copy.imagineAuthError;
+  if (code === "imagineart_rate_limited") return copy.imagineRateLimited;
+  if (code === "imagineart_download_failed") return copy.imagineDownloadFailed;
+  if (code?.startsWith("imagineart_")) return copy.imagineRequestFailed;
+  return fallback;
 }
 
 function AuthDialog({ copy, busy, error, onCancel, onContinue }) {
@@ -152,7 +161,7 @@ function AuthDialog({ copy, busy, error, onCancel, onContinue }) {
   );
 }
 
-function JobStatus({ copy, plugins }) {
+function JobStatus({ copy, plugins, errorMessage }) {
   if (!(["queued", "running", "complete", "cancelled", "error"].includes(plugins.job.state))) return null;
   const complete = plugins.job.state === "complete";
   const cancelled = plugins.job.state === "cancelled";
@@ -161,7 +170,7 @@ function JobStatus({ copy, plugins }) {
   return (
     <div className={`plugin-job ${complete ? "is-complete" : ""} ${cancelled ? "is-cancelled" : ""} ${error ? "is-error" : ""}`}>
       <div><span>{complete ? <CheckCircle size={17} weight="fill" /> : error || cancelled ? <X size={17} /> : <SpinnerGap className="spin" size={17} />}{complete ? copy.resultSaved : cancelled ? copy.cancelJob : error ? copy.jobError : copy.generating}</span><strong>{progress === null || error || cancelled ? "" : `${progress}%`}</strong></div>
-      {!error && !cancelled ? <i className={progress === null ? "is-indeterminate" : ""}><span style={progress === null ? undefined : { width: `${progress}%` }} /></i> : error ? <p>{plugins.job.message}</p> : null}
+      {!error && !cancelled ? <i className={progress === null ? "is-indeterminate" : ""}><span style={progress === null ? undefined : { width: `${progress}%` }} /></i> : error ? <p>{errorMessage || plugins.job.message}</p> : null}
       {complete ? <button type="button" onClick={plugins.openGeneratedAsset}>{copy.openAssets}<ArrowSquareOut size={15} /></button> : null}
     </div>
   );
@@ -344,7 +353,7 @@ function ImagineArtInspector({ copy, plugins }) {
   const [ratio, setRatio] = useState("16:9");
   const [duration, setDuration] = useState("5");
   const connection = plugins.connections.imagineart;
-  const running = ["queued", "running"].includes(plugins.job.state);
+  const running = plugins.job.providerId === "imagineart" && ["queued", "running"].includes(plugins.job.state);
   if (connection.state !== "connected") {
     const busy = connection.state === "connecting";
     return (
@@ -355,17 +364,17 @@ function ImagineArtInspector({ copy, plugins }) {
         <label className="plugin-field plugin-local-endpoint"><span>{copy.imagineApiKey}</span><input type="password" value={apiKey} onChange={(event) => setApiKey(event.target.value)} autoComplete="off" spellCheck={false} /></label>
         <button type="button" className="plugin-button primary wide" disabled={busy || !apiKey.trim()} onClick={() => plugins.connectImagineArt(apiKey).catch(() => {})}>{busy ? <SpinnerGap className="spin" size={17} /> : <LinkSimple size={17} />}{copy.imagineConnect}</button>
         <div className="plugin-secure-note"><ShieldCheck size={17} weight="duotone" /><span>{copy.imagineNote}</span></div>
-        {connection.error ? <p className="plugin-error">{copy.connectionError}: {connection.error}</p> : null}
+        {connection.error ? <p className="plugin-error">{copy.connectionError}: {getImagineArtError(copy, connection.errorCode, connection.error)}</p> : null}
       </div>
     );
   }
   return (
     <div className="plugin-generator">
-      <div className="plugin-connected-banner"><span><CheckCircle size={18} weight="fill" /><strong>ImagineArt</strong></span><button type="button" onClick={plugins.disconnectImagineArt}>{copy.disconnect}</button></div>
+      <div className="plugin-connected-banner"><span><CheckCircle size={18} weight="fill" /><strong>ImagineArt</strong></span><button type="button" onClick={() => { setApiKey(""); plugins.disconnectImagineArt(); }}>{copy.disconnect}</button></div>
       <label className="plugin-field"><span>{copy.mode}</span><div className="plugin-mode-tabs"><button type="button" className={mode === "text-to-image" ? "is-active" : ""} onClick={() => setMode("text-to-image")}>{copy.textImage}</button><button type="button" className={mode === "text-to-video" ? "is-active" : ""} onClick={() => setMode("text-to-video")}>{copy.textVideo}</button></div></label>
       <label className="plugin-field"><span>{copy.prompt}</span><textarea value={prompt} onChange={(event) => setPrompt(event.target.value)} placeholder={copy.placeholder} maxLength={2000} /><small>{prompt.length}/2000</small></label>
       <div className="plugin-field-row"><label className="plugin-field"><span>{copy.ratio}</span><select value={ratio} onChange={(event) => setRatio(event.target.value)}><option>16:9</option><option>9:16</option><option>1:1</option><option>4:3</option><option>3:4</option></select></label>{mode === "text-to-video" ? <label className="plugin-field"><span>{copy.duration}</span><select value={duration} onChange={(event) => setDuration(event.target.value)}><option value="5">5s</option><option value="10">10s</option></select></label> : null}</div>
-      <JobStatus copy={copy} plugins={plugins} />
+      {plugins.job.providerId === "imagineart" ? <JobStatus copy={copy} plugins={plugins} errorMessage={getImagineArtError(copy, plugins.job.errorCode, plugins.job.message)} /> : null}
       <button type="button" className="plugin-button primary wide generation" disabled={!prompt.trim() || running} onClick={() => plugins.generateWithImagineArt({ mode, prompt, ratio, duration: Number(duration) })}>{running ? <SpinnerGap className="spin" size={18} /> : <Sparkle size={18} weight="fill" />}{running ? copy.generating : copy.generate}</button>
       <p className="plugin-prototype-note">{copy.imagineNote}</p>
     </div>

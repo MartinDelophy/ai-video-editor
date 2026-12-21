@@ -27,6 +27,26 @@ function errorMessage(payload, fallback) {
   return typeof detail === "string" && detail.trim() ? detail : fallback;
 }
 
+// Stable codes let the UI show a localized message instead of raw
+// transport/provider text (e.g. "Failed to fetch"). The English message
+// stays as the fallback and the provider detail is kept on `detail`.
+function imagineArtError(code, message, { status, detail } = {}) {
+  const error = new Error(message);
+  error.code = code;
+  if (status) error.status = status;
+  if (detail) error.detail = detail;
+  return error;
+}
+
+function retryAfterMs(response) {
+  const value = response.headers?.get?.("retry-after");
+  if (!value) return null;
+  const seconds = Number(value);
+  if (Number.isFinite(seconds)) return Math.max(0, seconds * 1000);
+  const at = Date.parse(value);
+  return Number.isFinite(at) ? Math.max(0, at - Date.now()) : null;
+}
+
 function outputUrls(generation, kind) {
   const entries = generation?.[kind === "video" ? "videos" : "images"];
   if (!Array.isArray(entries)) return [];
@@ -40,19 +60,55 @@ export function createImagineArtAdapter({
   pollIntervalMs = 3_000,
   maxPollMs = 600_000,
 } = {}) {
-  async function requestJson(apiKey, path, { method = "GET", body, signal } = {}) {
-    const response = await fetchImpl(`${IMAGINEART_API_BASE}${path}`, {
-      method,
-      headers: {
-        Authorization: `Bearer ${apiKey}`,
-        ...(body ? { "Content-Type": "application/json" } : {}),
-      },
-      ...(body ? { body: JSON.stringify(body) } : {}),
-      signal,
-    });
+  async function requestJson(apiKey, path, { method = "GET", body, signal } = {}, rateLimitRetries = 3) {
+    let response;
+    try {
+      response = await fetchImpl(`${IMAGINEART_API_BASE}${path}`, {
+        method,
+        headers: {
+          Authorization: `Bearer ${apiKey}`,
+          ...(body ? { "Content-Type": "application/json" } : {}),
+        },
+        ...(body ? { body: JSON.stringify(body) } : {}),
+        signal,
+      });
+    } catch (error) {
+      if (error?.name === "AbortError" || signal?.aborted) throw error;
+      throw imagineArtError(
+        "imagineart_network_error",
+        "Could not reach ImagineArt. Check your connection and try again.",
+        { detail: error?.message },
+      );
+    }
+    // A transient 429 while polling (or checking the key) is not a failed
+    // generation: wait out Retry-After and ask again. Submits are never
+    // retried, so a rate-limited POST cannot double-charge.
+    if (response.status === 429 && method === "GET" && rateLimitRetries > 0) {
+      await sleep(retryAfterMs(response) ?? pollIntervalMs, signal);
+      return requestJson(apiKey, path, { method, body, signal }, rateLimitRetries - 1);
+    }
     const payload = await response.json().catch(() => null);
     if (!response.ok) {
-      throw new Error(errorMessage(payload, `ImagineArt request failed (${response.status}).`));
+      const detail = errorMessage(payload, "");
+      if (response.status === 401 || response.status === 403) {
+        throw imagineArtError(
+          "imagineart_unauthorized",
+          "ImagineArt rejected this API key. Check the key and try again.",
+          { status: response.status, detail },
+        );
+      }
+      if (response.status === 429) {
+        throw imagineArtError(
+          "imagineart_rate_limited",
+          "ImagineArt is rate limiting requests. Wait a moment and try again.",
+          { status: response.status, detail },
+        );
+      }
+      throw imagineArtError(
+        "imagineart_request_failed",
+        `ImagineArt request failed (${response.status}).`,
+        { status: response.status, detail },
+      );
     }
     return payload?.data ?? payload ?? {};
   }
@@ -60,18 +116,22 @@ export function createImagineArtAdapter({
   return {
     async connect({ config, signal }) {
       const apiKey = String(config?.apiKey || "").trim();
-      if (!apiKey) throw new Error("Enter your ImagineArt API key to connect.");
-      // The model catalog is public, so this only proves the API is
-      // reachable from the browser; a bad key surfaces on first generation.
-      await requestJson(apiKey, "/models", { signal });
+      if (!apiKey) {
+        throw imagineArtError("imagineart_api_key_required", "Enter your ImagineArt API key to connect.");
+      }
+      // /usage/balance is authenticated (a bad key gets a 401), unlike the
+      // public /models catalog, so connecting actually validates the key.
+      await requestJson(apiKey, "/usage/balance", { signal });
       return { state: "connected", endpoint: IMAGINEART_API_BASE, apiKey };
     },
 
     async generate({ request, connection, signal, onState }) {
       const apiKey = String(connection?.apiKey || "").trim();
-      if (!apiKey) throw new Error("Connect ImagineArt with your API key first.");
+      if (!apiKey) {
+        throw imagineArtError("imagineart_api_key_required", "Connect ImagineArt with your API key first.");
+      }
       const prompt = String(request.prompt || "").trim();
-      if (!prompt) throw new Error("Describe what to generate first.");
+      if (!prompt) throw imagineArtError("imagineart_prompt_required", "Describe what to generate first.");
       const isVideo = request.mode === "text-to-video";
       const model = isVideo ? IMAGINEART_VIDEO_MODEL : IMAGINEART_IMAGE_MODEL;
       const ratio = String(request.ratio || "16:9");
@@ -88,12 +148,17 @@ export function createImagineArtAdapter({
         body: { model, input },
         signal,
       });
-      if (!generation?.id) throw new Error("ImagineArt did not return a generation id.");
+      if (!generation?.id) {
+        throw imagineArtError("imagineart_request_failed", "ImagineArt did not return a generation id.");
+      }
 
       const deadline = Date.now() + maxPollMs;
       while (!TERMINAL_STATUSES.has(generation.status)) {
         if (Date.now() >= deadline) {
-          throw new Error(`ImagineArt generation ${generation.id} did not finish in time.`);
+          throw imagineArtError(
+            "imagineart_generation_timeout",
+            `ImagineArt generation ${generation.id} did not finish in time.`,
+          );
         }
         onState?.("running");
         await sleep(pollIntervalMs, signal);
@@ -105,19 +170,46 @@ export function createImagineArtAdapter({
       }
       if (generation.status === "failed") {
         const detail = typeof generation.error === "string" ? generation.error : generation.error?.message;
-        throw new Error(detail || `ImagineArt generation ${generation.id} failed.`);
+        throw imagineArtError(
+          "imagineart_generation_failed",
+          detail || `ImagineArt generation ${generation.id} failed.`,
+          { detail },
+        );
       }
 
       const kind = isVideo ? "video" : "image";
       const urls = outputUrls(generation, kind);
-      if (!urls.length) throw new Error("ImagineArt completed without a downloadable result URL.");
+      if (!urls.length) {
+        throw imagineArtError(
+          "imagineart_no_result",
+          "ImagineArt completed without a downloadable result URL.",
+        );
+      }
 
       const outputs = [];
       for (const [index, url] of urls.entries()) {
-        const response = await fetchImpl(url, { signal });
-        if (!response.ok) throw new Error(`Could not download the generated ${kind} (${response.status}).`);
-        const blob = await response.blob();
-        if (!blob.size) throw new Error(`ImagineArt returned an empty ${kind}.`);
+        let blob;
+        try {
+          const response = await fetchImpl(url, { signal });
+          if (!response.ok) {
+            throw imagineArtError(
+              "imagineart_download_failed",
+              `Could not download the generated ${kind} (${response.status}).`,
+              { status: response.status },
+            );
+          }
+          blob = await response.blob();
+        } catch (error) {
+          if (error?.name === "AbortError" || signal?.aborted || error?.code) throw error;
+          throw imagineArtError(
+            "imagineart_download_failed",
+            `Could not download the generated ${kind}.`,
+            { detail: error?.message },
+          );
+        }
+        if (!blob.size) {
+          throw imagineArtError("imagineart_download_failed", `ImagineArt returned an empty ${kind}.`);
+        }
         const mimeType = blob.type || (isVideo ? "video/mp4" : "image/png");
         const extension = isVideo ? "mp4" : extensionForImageMime(mimeType);
         outputs.push({

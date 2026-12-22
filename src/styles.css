@@ -7,11 +7,42 @@
   color: #eef5f7;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
+  --scrollbar-size: 8px;
+  --scrollbar-thumb: #53636f;
   font-size: 13px;
 }
 
 * {
   box-sizing: border-box;
+}
+
+/* Keep a 4px visible thumb within an 8px drag target on both axes.
+   Non-auto standard properties override the pseudo-elements in Chromium. */
+::-webkit-scrollbar {
+  width: var(--scrollbar-size);
+  height: var(--scrollbar-size);
+}
+
+::-webkit-scrollbar-track,
+::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  border: 2px solid transparent;
+  border-radius: 999px;
+  background: var(--scrollbar-thumb) padding-box;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background-color: #8497a3;
+}
+
+@supports not selector(::-webkit-scrollbar) {
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--scrollbar-thumb) transparent;
+  }
 }
 
 body {
@@ -2568,7 +2599,7 @@ button:disabled {
 .auto-edit-review-progress { overflow:hidden; background:rgba(255,255,255,.04); }
 .auto-edit-review-progress span { display:block; height:100%; border-radius:inherit; background:linear-gradient(90deg,#68aaff,#35ead9); box-shadow:0 0 16px rgba(53,234,217,.55); transition:width 220ms ease; }
 .auto-edit-review-body { display:grid; grid-template-columns:minmax(0,1.16fr) minmax(320px,.84fr); gap:1px; min-height:0; overflow:hidden; background:rgba(255,255,255,.07); }
-.auto-edit-review-section { min-width:0; overflow:auto; padding:19px; background:#0d131a; scrollbar-width:thin; scrollbar-color:#33434e transparent; }
+.auto-edit-review-section { min-width:0; overflow:auto; padding:19px; background:#0d131a; }
 .auto-edit-review-section-title { display:flex; align-items:center; justify-content:space-between; gap:12px; }
 .auto-edit-review-section-title > div { display:flex; align-items:center; gap:9px; }
 .auto-edit-review-section-title > div > span { display:grid; place-items:center; width:26px; height:26px; border:1px solid rgba(53,234,217,.24); border-radius:8px; color:#35ead9; font-size:9px; font-weight:800; background:rgba(53,234,217,.06); }
@@ -2748,9 +2779,6 @@ button:disabled {
 .audio-clip-context-panel > .audio-context-tabs { flex: 0 0 auto; }
 .voice-panel.is-audio-clip-context:not(.is-focused-mobile-section) > .voice-tab-body { padding: 0; overflow: hidden; scrollbar-gutter: auto; }
 .audio-context-tab-body { display: grid; align-content: start; flex: 1 1 0; min-height: 0; gap: 14px; padding: 0 6px 18px 0; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; scrollbar-gutter: stable; }
-.audio-context-tab-body::-webkit-scrollbar { width: 8px; }
-.audio-context-tab-body::-webkit-scrollbar-thumb { border: 2px solid rgba(17,21,27,.96); border-radius: 999px; background: rgba(143,157,169,.52); }
-.audio-context-tab-body::-webkit-scrollbar-track { background: transparent; }
 .audio-clip-context-panel.is-single-section { height: auto; overflow: visible; }
 .audio-clip-context-panel.is-single-section > .audio-context-tab-body { flex: 0 0 auto; overflow: visible; padding: 0; scrollbar-gutter: auto; }
 .audio-identity-hero {
@@ -3329,7 +3357,6 @@ button:disabled {
   scrollbar-gutter: stable;
   padding-right: 8px;
   padding-bottom: 18px;
-  scrollbar-color: rgba(143, 158, 172, 0.42) transparent;
   scrollbar-width: none;
 }
 
@@ -3360,20 +3387,6 @@ button:disabled {
   min-height: 0;
   margin-top: 2px;
   padding: 1px 3px 10px 0;
-}
-
-.caption-tool-panel .segment-list::-webkit-scrollbar {
-  width: 8px;
-}
-
-.caption-tool-panel .segment-list::-webkit-scrollbar-thumb {
-  border: 2px solid rgba(17, 21, 27, 0.96);
-  border-radius: 999px;
-  background: rgba(143, 157, 169, 0.52);
-}
-
-.caption-tool-panel .segment-list::-webkit-scrollbar-track {
-  background: transparent;
 }
 
 .caption-editor {
@@ -4039,7 +4052,7 @@ button:disabled {
 .remaster-backend.is-gpu { color: #8ff2e8; background: rgba(53,234,217,.12); }
 .remaster-backend.is-cpu { color: #f1c17b; background: rgba(241,170,70,.11); }
 .visual-add-all-keyframes { display: flex; align-items: center; justify-content: center; gap: 7px; min-height: 34px; color: #8debe2; }
-.visual-keyframe-times { display: flex; gap: 5px; overflow-x: auto; padding: 1px 0 3px; scrollbar-width: thin; }
+.visual-keyframe-times { display: flex; gap: 5px; overflow-x: auto; padding: 1px 0 3px; }
 .visual-keyframe-times button { flex: 0 0 auto; border: 1px solid rgba(255,255,255,.08); border-radius: 999px; padding: 3px 7px; color: #829099; background: rgba(255,255,255,.03); font-size: 10px; font-variant-numeric: tabular-nums; cursor: pointer; }
 .visual-keyframe-times button:hover { border-color: rgba(53,234,217,.34); color: #c5f9f4; }
 .visual-keyframe-times button.is-current { border-color: rgba(53,234,217,.55); color: #9af4eb; background: rgba(53,234,217,.12); }
@@ -4085,13 +4098,6 @@ button:disabled {
   overscroll-behavior: contain;
   scrollbar-gutter: stable;
 }
-.visual-context-tab-body::-webkit-scrollbar { width: 8px; }
-.visual-context-tab-body::-webkit-scrollbar-thumb {
-  border: 2px solid rgba(17, 21, 27, .96);
-  border-radius: 999px;
-  background: rgba(143, 157, 169, .52);
-}
-.visual-context-tab-body::-webkit-scrollbar-track { background: transparent; }
 .visual-effects-panel.is-single-section {
   height: auto;
   overflow: visible;
@@ -5620,8 +5626,6 @@ button:disabled {
   min-height: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
-  scrollbar-width: thin;
-  scrollbar-color: rgba(117,144,151,.35) transparent;
 }
 .vector-parts-list button {
   display: grid;
@@ -6580,20 +6584,6 @@ button:disabled {
   overflow-x: hidden;
   overflow-y: auto;
   scrollbar-gutter: stable;
-}
-
-.voice-tab-body::-webkit-scrollbar {
-  width: 8px;
-}
-
-.voice-tab-body::-webkit-scrollbar-thumb {
-  border: 2px solid rgba(17, 21, 27, 0.96);
-  border-radius: 999px;
-  background: rgba(143, 157, 169, 0.52);
-}
-
-.voice-tab-body::-webkit-scrollbar-track {
-  background: transparent;
 }
 
 .voice-tab-body.is-empty-visual-context {
@@ -12637,9 +12627,7 @@ button:disabled {
 
 /* Depth-assisted relighting: one compact inspector and a transient comparison. */
 .relight-panel { display:flex; flex-direction:column; gap:0; min-width:0; min-height:0; height:100%; overflow:hidden; }
-.relight-scroll { display:grid; align-content:start; gap:14px; min-height:0; flex:1 1 auto; overflow-y:auto; overflow-x:hidden; padding-right:6px; scrollbar-width:thin; scrollbar-color:#56616b transparent; }
-.relight-scroll::-webkit-scrollbar { width:5px; }
-.relight-scroll::-webkit-scrollbar-thumb { background:#56616b; border-radius:99px; }
+.relight-scroll { display:grid; align-content:start; gap:14px; min-height:0; flex:1 1 auto; overflow-y:auto; overflow-x:hidden; padding-right:6px; }
 .voice-panel.is-relight-context > .voice-tab-body { overflow:hidden; padding:4px 0 0; scrollbar-gutter:auto; display:flex; flex-direction:column; }
 .voice-panel.is-relight-context > .voice-tab-body > .relight-panel { flex:1 1 auto; }
 .relight-enable { display:flex; align-items:center; gap:9px; color:#e7f1f3; font-size:13px; }
@@ -12782,8 +12770,6 @@ canvas.relight-position { width:100%; height:auto; display:block; }
 .audio-processing-panel { display:flex; flex-direction:column; flex:1 1 0; min-height:0; overflow:hidden; gap:10px; padding:0; }
 .audio-processing-panel > .audio-processing-tabs { position:relative; top:auto; flex:0 0 auto; }
 .audio-processing-scroll { flex:1 1 0; min-height:0; overflow-x:hidden; overflow-y:auto; overscroll-behavior:contain; scrollbar-gutter:stable; padding:0 4px 4px 0; display:grid; align-content:start; gap:12px; }
-.audio-processing-scroll::-webkit-scrollbar { width:8px; }
-.audio-processing-scroll::-webkit-scrollbar-thumb { border:2px solid #11151b; border-radius:999px; background:rgba(143,157,169,.52); }
 .audio-processing-actions { position:relative; bottom:auto; flex:0 0 auto; z-index:auto; margin:0; padding:8px 0 0; background:#11151b; }
 .audio-clip-context-panel.is-single-section.is-processing { height:100%; min-height:0; overflow:hidden; }
 .audio-clip-context-panel.is-single-section.is-processing > .audio-context-tab-body { flex:1 1 0; overflow:hidden; }
@@ -13008,11 +12994,11 @@ canvas.relight-position { width:100%; height:auto; display:block; }
 
 /* Windows mouse users need a persistent horizontal timeline drag rail. */
 @media (min-width: 761px) {
-  .timeline.is-windows .tracks { scrollbar-width: thin; scrollbar-color: #647882 #10141a; }
-  .timeline.is-windows .tracks::-webkit-scrollbar { display: block; width: 0; height: 8px; }
-  .timeline.is-windows .tracks::-webkit-scrollbar-track { background: #10141a; border-radius: 8px; }
-  .timeline.is-windows .tracks::-webkit-scrollbar-thumb { background: #647882; border: 2px solid #10141a; border-radius: 8px; }
-  .timeline.is-windows .tracks::-webkit-scrollbar-thumb:hover { background: #9aafb9; }
+  .timeline.is-windows .tracks { scrollbar-width: auto; }
+  @supports not selector(::-webkit-scrollbar) {
+    .timeline.is-windows .tracks { scrollbar-width: thin; }
+  }
+  .timeline.is-windows .tracks::-webkit-scrollbar { display: block; width: 0; height: var(--scrollbar-size); }
 }
 
 .preview-mask-transition-edge { position: absolute; inset: 0; background-size: 100% 100%; pointer-events: none; }
@@ -13094,8 +13080,6 @@ canvas.relight-position { width:100%; height:auto; display:block; }
   overflow: hidden auto;
   overscroll-behavior-y: contain;
   touch-action: pan-y;
-  scrollbar-width: thin;
-  scrollbar-color: #53636f transparent;
   scrollbar-gutter: stable;
   padding: 3px 3px 8px;
   scroll-padding-block: 3px 8px;

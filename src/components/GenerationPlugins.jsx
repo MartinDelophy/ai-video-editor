@@ -3,6 +3,7 @@ import {
   Check,
   CheckCircle,
   Cloud,
+  FilmSlate,
   ImageSquare,
   LinkSimple,
   MagnifyingGlass,
@@ -109,9 +110,25 @@ const ATLAS_COPY = {
   id: { atlasDescription: "Buat gambar dan video dengan kunci API Anda", atlasApiKey: "Kunci API Atlas Cloud", atlasConnect: "Hubungkan Atlas Cloud", atlasNote: "Gambar memakai atlasart-2.0 dan video memakai seedance-v1-pro-fast. Kunci hanya disimpan di memori sesi ini dan hanya dikirim ke api.atlas.art.", atlasNetworkError: "Tidak dapat terhubung ke Atlas Cloud. Periksa koneksi Anda dan coba lagi.", atlasAuthError: "Atlas Cloud menolak kunci API ini. Periksa kunci dan coba lagi.", atlasRateLimited: "Atlas Cloud sedang membatasi permintaan. Tunggu sebentar dan coba lagi.", atlasRequestFailed: "Atlas Cloud tidak dapat menyelesaikan permintaan. Coba lagi.", atlasDownloadFailed: "Hasil telah dibuat tetapi tidak dapat diunduh. Coba lagi." },
 };
 
+const MAGIC_HOUR_COPY = {
+  zh: { magicHourDescription: "用自己的 API Key 生成图像与视频", magicHourApiKey: "Magic Hour API Key", magicHourConnect: "连接 Magic Hour", magicHourGetKey: "获取 API Key", magicHourNote: "模型由 Magic Hour 根据你的账户自动选择。Key 只保存在本次会话内存中，仅发送到 api.magichour.ai。", magicHourCredits: "Magic Hour 积分不足，请充值后重试。", magicHourNetworkError: "无法连接 Magic Hour，请检查网络后重试。", magicHourAuthError: "Magic Hour 拒绝了此 API Key，请检查后重试。", magicHourRateLimited: "Magic Hour 正在限流，请稍等后重试。", magicHourRequestFailed: "Magic Hour 未能完成请求，请重试。", magicHourDownloadFailed: "结果已生成但下载失败，请重试。" },
+  en: { magicHourDescription: "Generate images and video with your own API key", magicHourApiKey: "Magic Hour API key", magicHourConnect: "Connect Magic Hour", magicHourGetKey: "Get an API key", magicHourNote: "Magic Hour picks a model your account can use. Your key stays in memory for this session and is sent only to api.magichour.ai.", magicHourCredits: "This Magic Hour account does not have enough credits. Add credits and try again.", magicHourNetworkError: "Could not reach Magic Hour. Check your connection and try again.", magicHourAuthError: "Magic Hour rejected this API key. Check the key and try again.", magicHourRateLimited: "Magic Hour is rate limiting requests. Wait a moment and try again.", magicHourRequestFailed: "Magic Hour could not complete the request. Try again.", magicHourDownloadFailed: "The result was generated but could not be downloaded. Try again." },
+  ja: { magicHourDescription: "自分の API キーで画像と動画を生成", magicHourApiKey: "Magic Hour API キー", magicHourConnect: "Magic Hour に接続", magicHourGetKey: "API キーを取得", magicHourNote: "モデルはアカウントに合わせて Magic Hour が自動で選びます。キーはこのセッションのメモリ内だけに保持され、api.magichour.ai にのみ送信されます。", magicHourCredits: "Magic Hour のクレジットが足りません。追加してから再試行してください。", magicHourNetworkError: "Magic Hour に接続できませんでした。接続を確認して再試行してください。", magicHourAuthError: "Magic Hour がこの API キーを拒否しました。キーを確認して再試行してください。", magicHourRateLimited: "Magic Hour がリクエストを制限しています。少し待って再試行してください。", magicHourRequestFailed: "Magic Hour がリクエストを完了できませんでした。再試行してください。", magicHourDownloadFailed: "結果は生成されましたがダウンロードできませんでした。再試行してください。" },
+  ko: { magicHourDescription: "내 API 키로 이미지와 비디오 생성", magicHourApiKey: "Magic Hour API 키", magicHourConnect: "Magic Hour 연결", magicHourGetKey: "API 키 받기", magicHourNote: "모델은 계정에 맞게 Magic Hour가 자동으로 선택합니다. 키는 이 세션 메모리에만 보관되며 api.magichour.ai로만 전송됩니다.", magicHourCredits: "Magic Hour 크레딧이 부족합니다. 크레딧을 추가한 후 다시 시도하세요.", magicHourNetworkError: "Magic Hour에 연결할 수 없습니다. 연결을 확인하고 다시 시도하세요.", magicHourAuthError: "Magic Hour가 이 API 키를 거부했습니다. 키를 확인하고 다시 시도하세요.", magicHourRateLimited: "Magic Hour가 요청을 제한하고 있습니다. 잠시 기다렸다가 다시 시도하세요.", magicHourRequestFailed: "Magic Hour가 요청을 완료하지 못했습니다. 다시 시도하세요.", magicHourDownloadFailed: "결과는 생성되었지만 다운로드하지 못했습니다. 다시 시도하세요." },
+  es: { magicHourDescription: "Genera imágenes y vídeo con tu propia clave API", magicHourApiKey: "Clave API de Magic Hour", magicHourConnect: "Conectar Magic Hour", magicHourGetKey: "Obtener una clave API", magicHourNote: "Magic Hour elige un modelo disponible en tu cuenta. Tu clave queda en memoria durante esta sesión y solo se envía a api.magichour.ai.", magicHourCredits: "Esta cuenta de Magic Hour no tiene créditos suficientes. Añade créditos e inténtalo de nuevo.", magicHourNetworkError: "No se pudo conectar con Magic Hour. Revisa tu conexión e inténtalo de nuevo.", magicHourAuthError: "Magic Hour rechazó esta clave API. Revisa la clave e inténtalo de nuevo.", magicHourRateLimited: "Magic Hour está limitando las solicitudes. Espera un momento e inténtalo de nuevo.", magicHourRequestFailed: "Magic Hour no pudo completar la solicitud. Inténtalo de nuevo.", magicHourDownloadFailed: "El resultado se generó pero no se pudo descargar. Inténtalo de nuevo." },
+  fr: { magicHourDescription: "Générez images et vidéos avec votre clé API", magicHourApiKey: "Clé API Magic Hour", magicHourConnect: "Connecter Magic Hour", magicHourGetKey: "Obtenir une clé API", magicHourNote: "Magic Hour choisit un modèle disponible pour votre compte. Votre clé reste en mémoire pour cette session et n’est envoyée qu’à api.magichour.ai.", magicHourCredits: "Ce compte Magic Hour n’a pas assez de crédits. Ajoutez des crédits et réessayez.", magicHourNetworkError: "Impossible de joindre Magic Hour. Vérifiez votre connexion et réessayez.", magicHourAuthError: "Magic Hour a rejeté cette clé API. Vérifiez la clé et réessayez.", magicHourRateLimited: "Magic Hour limite les requêtes. Attendez un moment et réessayez.", magicHourRequestFailed: "Magic Hour n’a pas pu terminer la requête. Réessayez.", magicHourDownloadFailed: "Le résultat a été généré mais n’a pas pu être téléchargé. Réessayez." },
+  de: { magicHourDescription: "Bilder und Video mit eigenem API-Schlüssel erzeugen", magicHourApiKey: "Magic Hour-API-Schlüssel", magicHourConnect: "Magic Hour verbinden", magicHourGetKey: "API-Schlüssel holen", magicHourNote: "Magic Hour wählt ein für dein Konto verfügbares Modell. Der Schlüssel bleibt nur im Sitzungsspeicher und geht nur an api.magichour.ai.", magicHourCredits: "Dieses Magic Hour-Konto hat nicht genug Credits. Credits aufladen und erneut versuchen.", magicHourNetworkError: "Magic Hour war nicht erreichbar. Verbindung prüfen und erneut versuchen.", magicHourAuthError: "Magic Hour hat diesen API-Schlüssel abgelehnt. Schlüssel prüfen und erneut versuchen.", magicHourRateLimited: "Magic Hour begrenzt Anfragen. Kurz warten und erneut versuchen.", magicHourRequestFailed: "Magic Hour konnte die Anfrage nicht abschließen. Erneut versuchen.", magicHourDownloadFailed: "Das Ergebnis wurde erzeugt, konnte aber nicht heruntergeladen werden. Erneut versuchen." },
+  pt: { magicHourDescription: "Gere imagens e vídeo com sua própria chave de API", magicHourApiKey: "Chave de API do Magic Hour", magicHourConnect: "Conectar Magic Hour", magicHourGetKey: "Obter uma chave de API", magicHourNote: "O Magic Hour escolhe um modelo disponível na sua conta. Sua chave fica na memória desta sessão e só é enviada para api.magichour.ai.", magicHourCredits: "Esta conta do Magic Hour não tem créditos suficientes. Adicione créditos e tente novamente.", magicHourNetworkError: "Não foi possível conectar ao Magic Hour. Verifique sua conexão e tente novamente.", magicHourAuthError: "O Magic Hour rejeitou esta chave de API. Verifique a chave e tente novamente.", magicHourRateLimited: "O Magic Hour está limitando as solicitações. Aguarde um momento e tente novamente.", magicHourRequestFailed: "O Magic Hour não conseguiu concluir a solicitação. Tente novamente.", magicHourDownloadFailed: "O resultado foi gerado, mas não pôde ser baixado. Tente novamente." },
+  th: { magicHourDescription: "สร้างภาพและวิดีโอด้วย API Key ของคุณ", magicHourApiKey: "Magic Hour API Key", magicHourConnect: "เชื่อมต่อ Magic Hour", magicHourGetKey: "รับ API Key", magicHourNote: "Magic Hour เลือกโมเดลที่บัญชีของคุณใช้ได้ คีย์อยู่ในหน่วยความจำของเซสชันนี้เท่านั้นและส่งไปยัง api.magichour.ai เท่านั้น", magicHourCredits: "เครดิต Magic Hour ไม่เพียงพอ โปรดเติมเครดิตแล้วลองอีกครั้ง", magicHourNetworkError: "เชื่อมต่อ Magic Hour ไม่ได้ โปรดตรวจสอบการเชื่อมต่อแล้วลองอีกครั้ง", magicHourAuthError: "Magic Hour ปฏิเสธ API Key นี้ โปรดตรวจสอบคีย์แล้วลองอีกครั้ง", magicHourRateLimited: "Magic Hour กำลังจำกัดคำขอ โปรดรอสักครู่แล้วลองอีกครั้ง", magicHourRequestFailed: "Magic Hour ทำคำขอไม่สำเร็จ โปรดลองอีกครั้ง", magicHourDownloadFailed: "สร้างผลลัพธ์แล้วแต่ดาวน์โหลดไม่ได้ โปรดลองอีกครั้ง" },
+  vi: { magicHourDescription: "Tạo ảnh và video bằng API key của bạn", magicHourApiKey: "API key Magic Hour", magicHourConnect: "Kết nối Magic Hour", magicHourGetKey: "Lấy API key", magicHourNote: "Magic Hour chọn model mà tài khoản của bạn dùng được. Key chỉ nằm trong bộ nhớ phiên này và chỉ gửi tới api.magichour.ai.", magicHourCredits: "Tài khoản Magic Hour không đủ credit. Hãy nạp thêm rồi thử lại.", magicHourNetworkError: "Không thể kết nối tới Magic Hour. Kiểm tra kết nối và thử lại.", magicHourAuthError: "Magic Hour đã từ chối API key này. Kiểm tra key và thử lại.", magicHourRateLimited: "Magic Hour đang giới hạn yêu cầu. Đợi một lát rồi thử lại.", magicHourRequestFailed: "Magic Hour không thể hoàn thành yêu cầu. Thử lại.", magicHourDownloadFailed: "Kết quả đã được tạo nhưng không tải xuống được. Thử lại." },
+  ru: { magicHourDescription: "Генерация изображений и видео по вашему API-ключу", magicHourApiKey: "API-ключ Magic Hour", magicHourConnect: "Подключить Magic Hour", magicHourGetKey: "Получить API-ключ", magicHourNote: "Magic Hour сам выбирает модель, доступную вашему аккаунту. Ключ хранится только в памяти сессии и отправляется только на api.magichour.ai.", magicHourCredits: "На аккаунте Magic Hour недостаточно кредитов. Пополните баланс и попробуйте снова.", magicHourNetworkError: "Не удалось подключиться к Magic Hour. Проверьте соединение и попробуйте снова.", magicHourAuthError: "Magic Hour отклонил этот API-ключ. Проверьте ключ и попробуйте снова.", magicHourRateLimited: "Magic Hour ограничивает запросы. Подождите немного и попробуйте снова.", magicHourRequestFailed: "Magic Hour не смог завершить запрос. Попробуйте снова.", magicHourDownloadFailed: "Результат создан, но его не удалось скачать. Попробуйте снова." },
+  it: { magicHourDescription: "Genera immagini e video con la tua chiave API", magicHourApiKey: "Chiave API Magic Hour", magicHourConnect: "Connetti Magic Hour", magicHourGetKey: "Ottieni una chiave API", magicHourNote: "Magic Hour sceglie un modello disponibile per il tuo account. La chiave resta in memoria per questa sessione e viene inviata solo a api.magichour.ai.", magicHourCredits: "Questo account Magic Hour non ha crediti sufficienti. Aggiungi crediti e riprova.", magicHourNetworkError: "Impossibile raggiungere Magic Hour. Controlla la connessione e riprova.", magicHourAuthError: "Magic Hour ha rifiutato questa chiave API. Controlla la chiave e riprova.", magicHourRateLimited: "Magic Hour sta limitando le richieste. Attendi un momento e riprova.", magicHourRequestFailed: "Magic Hour non è riuscito a completare la richiesta. Riprova.", magicHourDownloadFailed: "Il risultato è stato generato ma non è stato possibile scaricarlo. Riprova." },
+  id: { magicHourDescription: "Buat gambar dan video dengan kunci API Anda", magicHourApiKey: "Kunci API Magic Hour", magicHourConnect: "Hubungkan Magic Hour", magicHourGetKey: "Dapatkan kunci API", magicHourNote: "Magic Hour memilih model yang tersedia untuk akun Anda. Kunci hanya disimpan di memori sesi ini dan hanya dikirim ke api.magichour.ai.", magicHourCredits: "Kredit akun Magic Hour ini tidak cukup. Tambahkan kredit lalu coba lagi.", magicHourNetworkError: "Tidak dapat terhubung ke Magic Hour. Periksa koneksi Anda dan coba lagi.", magicHourAuthError: "Magic Hour menolak kunci API ini. Periksa kunci dan coba lagi.", magicHourRateLimited: "Magic Hour sedang membatasi permintaan. Tunggu sebentar dan coba lagi.", magicHourRequestFailed: "Magic Hour tidak dapat menyelesaikan permintaan. Coba lagi.", magicHourDownloadFailed: "Hasil telah dibuat tetapi tidak dapat diunduh. Coba lagi." },
+};
+
 function getCopy(language) {
   const key = String(language || "en").toLowerCase();
-  return { ...(COPY[key] || COPY.en), ...(AUTH_RECOVERY_COPY[key] || AUTH_RECOVERY_COPY.en), ...(LOCAL_COPY[key] || LOCAL_COPY.en), ...(IMAGINE_COPY[key] || IMAGINE_COPY.en), ...(ATLAS_COPY[key] || ATLAS_COPY.en) };
+  return { ...(COPY[key] || COPY.en), ...(AUTH_RECOVERY_COPY[key] || AUTH_RECOVERY_COPY.en), ...(LOCAL_COPY[key] || LOCAL_COPY.en), ...(IMAGINE_COPY[key] || IMAGINE_COPY.en), ...(ATLAS_COPY[key] || ATLAS_COPY.en), ...(MAGIC_HOUR_COPY[key] || MAGIC_HOUR_COPY.en) };
 }
 
 function getPuterAuthError(copy, connection) {
@@ -137,6 +154,16 @@ function getAtlasCloudError(copy, code, fallback) {
   if (code === "atlascloud_rate_limited") return copy.atlasRateLimited;
   if (code === "atlascloud_download_failed") return copy.atlasDownloadFailed;
   if (code?.startsWith("atlascloud_")) return copy.atlasRequestFailed;
+  return fallback;
+}
+
+function getMagicHourError(copy, code, fallback) {
+  if (code === "magichour_network_error") return copy.magicHourNetworkError;
+  if (code === "magichour_unauthorized" || code === "magichour_api_key_required") return copy.magicHourAuthError;
+  if (code === "magichour_rate_limited") return copy.magicHourRateLimited;
+  if (code === "magichour_insufficient_credits") return copy.magicHourCredits;
+  if (code === "magichour_download_failed") return copy.magicHourDownloadFailed;
+  if (code?.startsWith("magichour_")) return copy.magicHourRequestFailed;
   return fallback;
 }
 
@@ -442,12 +469,49 @@ function AtlasCloudInspector({ copy, plugins }) {
   );
 }
 
+function MagicHourInspector({ copy, plugins }) {
+  const [apiKey, setApiKey] = useState("");
+  const [mode, setMode] = useState("text-to-image");
+  const [prompt, setPrompt] = useState("");
+  const [ratio, setRatio] = useState("16:9");
+  const [duration, setDuration] = useState("5");
+  const connection = plugins.connections.magichour;
+  const running = plugins.job.providerId === "magichour" && ["queued", "running"].includes(plugins.job.state);
+  if (connection.state !== "connected") {
+    const busy = connection.state === "connecting";
+    return (
+      <div className="plugin-connect-view">
+        <span className="plugin-brand-mark large is-yellow"><FilmSlate size={28} weight="duotone" /></span>
+        <small>{copy.available}</small><h2>Magic Hour</h2><p>{copy.magicHourDescription}</p>
+        <div className="plugin-capability-grid"><span><ImageSquare size={17} /> T2I</span><span><VideoCamera size={17} /> T2V</span><span><UserCircle size={17} /> {copy.userPays}</span></div>
+        <label className="plugin-field plugin-local-endpoint"><span>{copy.magicHourApiKey}</span><input type="password" value={apiKey} onChange={(event) => setApiKey(event.target.value)} autoComplete="off" spellCheck={false} /></label>
+        <button type="button" className="plugin-button primary wide" disabled={busy || !apiKey.trim()} onClick={() => plugins.connectMagicHour(apiKey).catch(() => {})}>{busy ? <SpinnerGap className="spin" size={17} /> : <LinkSimple size={17} />}{copy.magicHourConnect}</button>
+        <a className="plugin-button secondary wide" style={{ marginTop: 8, textDecoration: "none" }} href="https://magichour.ai/developer" target="_blank" rel="noreferrer"><ArrowSquareOut size={17} />{copy.magicHourGetKey}</a>
+        <div className="plugin-secure-note"><ShieldCheck size={17} weight="duotone" /><span>{copy.magicHourNote}</span></div>
+        {connection.error ? <p className="plugin-error">{copy.connectionError}: {getMagicHourError(copy, connection.errorCode, connection.error)}</p> : null}
+      </div>
+    );
+  }
+  return (
+    <div className="plugin-generator">
+      <div className="plugin-connected-banner"><span><CheckCircle size={18} weight="fill" /><strong>Magic Hour</strong></span><button type="button" onClick={() => { setApiKey(""); plugins.disconnectMagicHour(); }}>{copy.disconnect}</button></div>
+      <label className="plugin-field"><span>{copy.mode}</span><div className="plugin-mode-tabs"><button type="button" className={mode === "text-to-image" ? "is-active" : ""} onClick={() => setMode("text-to-image")}>{copy.textImage}</button><button type="button" className={mode === "text-to-video" ? "is-active" : ""} onClick={() => setMode("text-to-video")}>{copy.textVideo}</button></div></label>
+      <label className="plugin-field"><span>{copy.prompt}</span><textarea value={prompt} onChange={(event) => setPrompt(event.target.value)} placeholder={copy.placeholder} maxLength={2000} /><small>{prompt.length}/2000</small></label>
+      <div className="plugin-field-row"><label className="plugin-field"><span>{copy.ratio}</span><select value={ratio} onChange={(event) => setRatio(event.target.value)}><option>16:9</option><option>9:16</option><option>1:1</option></select></label>{mode === "text-to-video" ? <label className="plugin-field"><span>{copy.duration}</span><select value={duration} onChange={(event) => setDuration(event.target.value)}><option value="5">5s</option><option value="10">10s</option></select></label> : null}</div>
+      {plugins.job.providerId === "magichour" ? <JobStatus copy={copy} plugins={plugins} errorMessage={getMagicHourError(copy, plugins.job.errorCode, plugins.job.message)} /> : null}
+      <button type="button" className="plugin-button primary wide generation" disabled={!prompt.trim() || running} onClick={() => plugins.generateWithMagicHour({ mode, prompt, ratio, duration: Number(duration) })}>{running ? <SpinnerGap className="spin" size={18} /> : <FilmSlate size={18} weight="fill" />}{running ? copy.generating : copy.generate}</button>
+      <p className="plugin-prototype-note">{copy.magicHourNote}</p>
+    </div>
+  );
+}
+
 export function PluginInspector({ language, plugins }) {
   const copy = getCopy(language);
   const Inspector = {
     puter: PuterInspector,
     imagineart: ImagineArtInspector,
     atlascloud: AtlasCloudInspector,
+    magichour: MagicHourInspector,
     comfyui: ComfyUIInspector,
     webui: WebUIInspector,
   }[plugins.selectedPluginId] || PuterInspector;

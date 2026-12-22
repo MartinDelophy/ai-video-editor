@@ -424,7 +424,8 @@ export function getCaptionTimeline(captionSegments, targetDuration = 0) {
         : getCaptionSegmentDuration(segment);
       const timelineItem = {
         start,
-        end: start + duration,
+        // Reconstructing an explicit end can round it past the next cue's start.
+        end: hasTiming && segment.start >= 0 ? segment.end : start + duration,
         duration,
       };
       cursor = timelineItem.end;
@@ -438,6 +439,10 @@ export function getCaptionTimeline(captionSegments, targetDuration = 0) {
   const scale = shouldAlignToTarget ? targetDuration / naturalTotal : 1;
   let cursor = 0;
   return captionSegments.map((segment, index) => {
+    // Avoid accumulating fractional seconds past the requested track end.
+    if (shouldAlignToTarget && index === captionSegments.length - 1) {
+      return { start: cursor, end: targetDuration, duration: targetDuration - cursor };
+    }
     const duration = naturalDurations[index] * scale;
     const timelineItem = {
       start: cursor,
@@ -471,7 +476,7 @@ export function getSegmentIndexAtTime(captionSegments, currentTime, targetDurati
   const timeline = getCaptionTimeline(captionSegments, targetDuration);
   const time = Math.max(0, currentTime);
   for (let index = 0; index < timeline.length; index += 1) {
-    if (time >= timeline[index].start && time <= timeline[index].end) {
+    if (time >= timeline[index].start && time < timeline[index].end) {
       return index;
     }
   }

@@ -79,7 +79,32 @@ async function readTurn(response, onDelta, signal) {
   return final;
 }
 
-export function ClaudeChat({ agent, language = "en" }) {
+export function ClaudeChat(props) {
+  const [available, setAvailable] = useState(false);
+  useEffect(() => {
+    const controller = new AbortController();
+    async function checkChat() {
+      try {
+        const response = await fetch("/api/chat/config", {
+          signal: controller.signal, cache: "no-store", headers: { Accept: "application/json" },
+        });
+        // Static hosts may serve index.html for unknown API routes.
+        if (!response.ok || !response.headers.get("content-type")?.includes("application/json")) return;
+        const config = await response.json();
+        if (!controller.signal.aborted && typeof config?.model === "string" && config.model.trim()) {
+          setAvailable(true);
+        }
+      } catch {
+        // The optional Claude server is not configured or is unreachable.
+      }
+    }
+    void checkChat();
+    return () => controller.abort();
+  }, []);
+  return available ? <ClaudeChatPanel {...props} /> : null;
+}
+
+function ClaudeChatPanel({ agent, language = "en" }) {
   const copy = CHAT_COPY[language] ?? CHAT_COPY.en;
   const [open, setOpen] = useState(() => store.get(OPEN_KEY, false));
   const [autoApply, setAutoApply] = useState(() => store.get(AUTO_APPLY_KEY, false));

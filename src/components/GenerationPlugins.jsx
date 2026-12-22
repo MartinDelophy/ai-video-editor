@@ -2,6 +2,7 @@ import {
   ArrowSquareOut,
   Check,
   CheckCircle,
+  Cloud,
   ImageSquare,
   LinkSimple,
   MagnifyingGlass,
@@ -92,9 +93,25 @@ const IMAGINE_COPY = {
   id: { imagineDescription: "Buat gambar dan video dengan kunci API Anda", imagineApiKey: "Kunci API ImagineArt", imagineConnect: "Hubungkan ImagineArt", imagineNote: "Gambar memakai imagineart-2.0 dan video memakai happy-wan. Kunci hanya disimpan di memori sesi ini dan hanya dikirim ke api.imagine.art.", imagineNetworkError: "Tidak dapat terhubung ke ImagineArt. Periksa koneksi Anda dan coba lagi.", imagineAuthError: "ImagineArt menolak kunci API ini. Periksa kunci dan coba lagi.", imagineRateLimited: "ImagineArt sedang membatasi permintaan. Tunggu sebentar dan coba lagi.", imagineRequestFailed: "ImagineArt tidak dapat menyelesaikan permintaan. Coba lagi.", imagineDownloadFailed: "Hasil telah dibuat tetapi tidak dapat diunduh. Coba lagi." },
 };
 
+const ATLAS_COPY = {
+  zh: { atlasDescription: "用自己的 API Key 生成图像与视频", atlasApiKey: "Atlas Cloud API Key", atlasConnect: "连接 Atlas Cloud", atlasNote: "图像使用 atlasart-2.0，视频使用 seedance-v1-pro-fast。Key 只保存在本次会话内存中，仅发送到 api.atlas.art。", atlasNetworkError: "无法连接 Atlas Cloud，请检查网络后重试。", atlasAuthError: "Atlas Cloud 拒绝了此 API Key，请检查后重试。", atlasRateLimited: "Atlas Cloud 正在限流，请稍等后重试。", atlasRequestFailed: "Atlas Cloud 未能完成请求，请重试。", atlasDownloadFailed: "结果已生成但下载失败，请重试。" },
+  en: { atlasDescription: "Generate images and video with your own API key", atlasApiKey: "Atlas Cloud API key", atlasConnect: "Connect Atlas Cloud", atlasNote: "Images use atlasart-2.0 and video uses seedance-v1-pro-fast. Your key stays in memory for this session and is sent only to api.atlas.art.", atlasNetworkError: "Could not reach Atlas Cloud. Check your connection and try again.", atlasAuthError: "Atlas Cloud rejected this API key. Check the key and try again.", atlasRateLimited: "Atlas Cloud is rate limiting requests. Wait a moment and try again.", atlasRequestFailed: "Atlas Cloud could not complete the request. Try again.", atlasDownloadFailed: "The result was generated but could not be downloaded. Try again." },
+  ja: { atlasDescription: "自分の API キーで画像と動画を生成", atlasApiKey: "Atlas Cloud API キー", atlasConnect: "Atlas Cloud に接続", atlasNote: "画像は atlasart-2.0、動画は seedance-v1-pro-fast を使用します。キーはこのセッションのメモリ内だけに保持され、api.atlas.art にのみ送信されます。", atlasNetworkError: "Atlas Cloud に接続できませんでした。接続を確認して再試行してください。", atlasAuthError: "Atlas Cloud がこの API キーを拒否しました。キーを確認して再試行してください。", atlasRateLimited: "Atlas Cloud がリクエストを制限しています。少し待って再試行してください。", atlasRequestFailed: "Atlas Cloud がリクエストを完了できませんでした。再試行してください。", atlasDownloadFailed: "結果は生成されましたがダウンロードできませんでした。再試行してください。" },
+  ko: { atlasDescription: "내 API 키로 이미지와 비디오 생성", atlasApiKey: "Atlas Cloud API 키", atlasConnect: "Atlas Cloud 연결", atlasNote: "이미지는 atlasart-2.0, 비디오는 seedance-v1-pro-fast을 사용합니다. 키는 이 세션 메모리에만 보관되며 api.atlas.art로만 전송됩니다.", atlasNetworkError: "Atlas Cloud에 연결할 수 없습니다. 연결을 확인하고 다시 시도하세요.", atlasAuthError: "Atlas Cloud가 이 API 키를 거부했습니다. 키를 확인하고 다시 시도하세요.", atlasRateLimited: "Atlas Cloud가 요청을 제한하고 있습니다. 잠시 기다렸다가 다시 시도하세요.", atlasRequestFailed: "Atlas Cloud가 요청을 완료하지 못했습니다. 다시 시도하세요.", atlasDownloadFailed: "결과는 생성되었지만 다운로드하지 못했습니다. 다시 시도하세요." },
+  es: { atlasDescription: "Genera imágenes y vídeo con tu propia clave API", atlasApiKey: "Clave API de Atlas Cloud", atlasConnect: "Conectar Atlas Cloud", atlasNote: "Las imágenes usan atlasart-2.0 y el vídeo seedance-v1-pro-fast. Tu clave queda en memoria durante esta sesión y solo se envía a api.atlas.art.", atlasNetworkError: "No se pudo conectar con Atlas Cloud. Revisa tu conexión e inténtalo de nuevo.", atlasAuthError: "Atlas Cloud rechazó esta clave API. Revisa la clave e inténtalo de nuevo.", atlasRateLimited: "Atlas Cloud está limitando las solicitudes. Espera un momento e inténtalo de nuevo.", atlasRequestFailed: "Atlas Cloud no pudo completar la solicitud. Inténtalo de nuevo.", atlasDownloadFailed: "El resultado se generó pero no se pudo descargar. Inténtalo de nuevo." },
+  fr: { atlasDescription: "Générez images et vidéos avec votre clé API", atlasApiKey: "Clé API Atlas Cloud", atlasConnect: "Connecter Atlas Cloud", atlasNote: "Images avec atlasart-2.0, vidéo avec seedance-v1-pro-fast. Votre clé reste en mémoire pour cette session et n’est envoyée qu’à api.atlas.art.", atlasNetworkError: "Impossible de joindre Atlas Cloud. Vérifiez votre connexion et réessayez.", atlasAuthError: "Atlas Cloud a rejeté cette clé API. Vérifiez la clé et réessayez.", atlasRateLimited: "Atlas Cloud limite les requêtes. Attendez un moment et réessayez.", atlasRequestFailed: "Atlas Cloud n’a pas pu terminer la requête. Réessayez.", atlasDownloadFailed: "Le résultat a été généré mais n’a pas pu être téléchargé. Réessayez." },
+  de: { atlasDescription: "Bilder und Video mit eigenem API-Schlüssel erzeugen", atlasApiKey: "Atlas Cloud-API-Schlüssel", atlasConnect: "Atlas Cloud verbinden", atlasNote: "Bilder nutzen atlasart-2.0, Video seedance-v1-pro-fast. Der Schlüssel bleibt nur im Sitzungsspeicher und geht nur an api.atlas.art.", atlasNetworkError: "Atlas Cloud war nicht erreichbar. Verbindung prüfen und erneut versuchen.", atlasAuthError: "Atlas Cloud hat diesen API-Schlüssel abgelehnt. Schlüssel prüfen und erneut versuchen.", atlasRateLimited: "Atlas Cloud begrenzt Anfragen. Kurz warten und erneut versuchen.", atlasRequestFailed: "Atlas Cloud konnte die Anfrage nicht abschließen. Erneut versuchen.", atlasDownloadFailed: "Das Ergebnis wurde erzeugt, konnte aber nicht heruntergeladen werden. Erneut versuchen." },
+  pt: { atlasDescription: "Gere imagens e vídeo com sua própria chave de API", atlasApiKey: "Chave de API do Atlas Cloud", atlasConnect: "Conectar Atlas Cloud", atlasNote: "Imagens usam atlasart-2.0 e vídeo usa seedance-v1-pro-fast. Sua chave fica na memória desta sessão e só é enviada para api.atlas.art.", atlasNetworkError: "Não foi possível conectar ao Atlas Cloud. Verifique sua conexão e tente novamente.", atlasAuthError: "O Atlas Cloud rejeitou esta chave de API. Verifique a chave e tente novamente.", atlasRateLimited: "O Atlas Cloud está limitando as solicitações. Aguarde um momento e tente novamente.", atlasRequestFailed: "O Atlas Cloud não conseguiu concluir a solicitação. Tente novamente.", atlasDownloadFailed: "O resultado foi gerado, mas não pôde ser baixado. Tente novamente." },
+  th: { atlasDescription: "สร้างภาพและวิดีโอด้วย API Key ของคุณ", atlasApiKey: "Atlas Cloud API Key", atlasConnect: "เชื่อมต่อ Atlas Cloud", atlasNote: "ภาพใช้ atlasart-2.0 วิดีโอใช้ seedance-v1-pro-fast คีย์อยู่ในหน่วยความจำของเซสชันนี้เท่านั้นและส่งไปยัง api.atlas.art เท่านั้น", atlasNetworkError: "เชื่อมต่อ Atlas Cloud ไม่ได้ โปรดตรวจสอบการเชื่อมต่อแล้วลองอีกครั้ง", atlasAuthError: "Atlas Cloud ปฏิเสธ API Key นี้ โปรดตรวจสอบคีย์แล้วลองอีกครั้ง", atlasRateLimited: "Atlas Cloud กำลังจำกัดคำขอ โปรดรอสักครู่แล้วลองอีกครั้ง", atlasRequestFailed: "Atlas Cloud ทำคำขอไม่สำเร็จ โปรดลองอีกครั้ง", atlasDownloadFailed: "สร้างผลลัพธ์แล้วแต่ดาวน์โหลดไม่ได้ โปรดลองอีกครั้ง" },
+  vi: { atlasDescription: "Tạo ảnh và video bằng API key của bạn", atlasApiKey: "API key Atlas Cloud", atlasConnect: "Kết nối Atlas Cloud", atlasNote: "Ảnh dùng atlasart-2.0, video dùng seedance-v1-pro-fast. Key chỉ nằm trong bộ nhớ phiên này và chỉ gửi tới api.atlas.art.", atlasNetworkError: "Không thể kết nối tới Atlas Cloud. Kiểm tra kết nối và thử lại.", atlasAuthError: "Atlas Cloud đã từ chối API key này. Kiểm tra key và thử lại.", atlasRateLimited: "Atlas Cloud đang giới hạn yêu cầu. Đợi một lát rồi thử lại.", atlasRequestFailed: "Atlas Cloud không thể hoàn thành yêu cầu. Thử lại.", atlasDownloadFailed: "Kết quả đã được tạo nhưng không tải xuống được. Thử lại." },
+  ru: { atlasDescription: "Генерация изображений и видео по вашему API-ключу", atlasApiKey: "API-ключ Atlas Cloud", atlasConnect: "Подключить Atlas Cloud", atlasNote: "Изображения: atlasart-2.0, видео: seedance-v1-pro-fast. Ключ хранится только в памяти сессии и отправляется только на api.atlas.art.", atlasNetworkError: "Не удалось подключиться к Atlas Cloud. Проверьте соединение и попробуйте снова.", atlasAuthError: "Atlas Cloud отклонил этот API-ключ. Проверьте ключ и попробуйте снова.", atlasRateLimited: "Atlas Cloud ограничивает запросы. Подождите немного и попробуйте снова.", atlasRequestFailed: "Atlas Cloud не смог завершить запрос. Попробуйте снова.", atlasDownloadFailed: "Результат создан, но его не удалось скачать. Попробуйте снова." },
+  it: { atlasDescription: "Genera immagini e video con la tua chiave API", atlasApiKey: "Chiave API Atlas Cloud", atlasConnect: "Connetti Atlas Cloud", atlasNote: "Immagini con atlasart-2.0, video con seedance-v1-pro-fast. La chiave resta in memoria per questa sessione e viene inviata solo a api.atlas.art.", atlasNetworkError: "Impossibile raggiungere Atlas Cloud. Controlla la connessione e riprova.", atlasAuthError: "Atlas Cloud ha rifiutato questa chiave API. Controlla la chiave e riprova.", atlasRateLimited: "Atlas Cloud sta limitando le richieste. Attendi un momento e riprova.", atlasRequestFailed: "Atlas Cloud non è riuscito a completare la richiesta. Riprova.", atlasDownloadFailed: "Il risultato è stato generato ma non è stato possibile scaricarlo. Riprova." },
+  id: { atlasDescription: "Buat gambar dan video dengan kunci API Anda", atlasApiKey: "Kunci API Atlas Cloud", atlasConnect: "Hubungkan Atlas Cloud", atlasNote: "Gambar memakai atlasart-2.0 dan video memakai seedance-v1-pro-fast. Kunci hanya disimpan di memori sesi ini dan hanya dikirim ke api.atlas.art.", atlasNetworkError: "Tidak dapat terhubung ke Atlas Cloud. Periksa koneksi Anda dan coba lagi.", atlasAuthError: "Atlas Cloud menolak kunci API ini. Periksa kunci dan coba lagi.", atlasRateLimited: "Atlas Cloud sedang membatasi permintaan. Tunggu sebentar dan coba lagi.", atlasRequestFailed: "Atlas Cloud tidak dapat menyelesaikan permintaan. Coba lagi.", atlasDownloadFailed: "Hasil telah dibuat tetapi tidak dapat diunduh. Coba lagi." },
+};
+
 function getCopy(language) {
   const key = String(language || "en").toLowerCase();
-  return { ...(COPY[key] || COPY.en), ...(AUTH_RECOVERY_COPY[key] || AUTH_RECOVERY_COPY.en), ...(LOCAL_COPY[key] || LOCAL_COPY.en), ...(IMAGINE_COPY[key] || IMAGINE_COPY.en) };
+  return { ...(COPY[key] || COPY.en), ...(AUTH_RECOVERY_COPY[key] || AUTH_RECOVERY_COPY.en), ...(LOCAL_COPY[key] || LOCAL_COPY.en), ...(IMAGINE_COPY[key] || IMAGINE_COPY.en), ...(ATLAS_COPY[key] || ATLAS_COPY.en) };
 }
 
 function getPuterAuthError(copy, connection) {
@@ -111,6 +128,15 @@ function getImagineArtError(copy, code, fallback) {
   if (code === "imagineart_rate_limited") return copy.imagineRateLimited;
   if (code === "imagineart_download_failed") return copy.imagineDownloadFailed;
   if (code?.startsWith("imagineart_")) return copy.imagineRequestFailed;
+  return fallback;
+}
+
+function getAtlasCloudError(copy, code, fallback) {
+  if (code === "atlascloud_network_error") return copy.atlasNetworkError;
+  if (code === "atlascloud_unauthorized" || code === "atlascloud_api_key_required") return copy.atlasAuthError;
+  if (code === "atlascloud_rate_limited") return copy.atlasRateLimited;
+  if (code === "atlascloud_download_failed") return copy.atlasDownloadFailed;
+  if (code?.startsWith("atlascloud_")) return copy.atlasRequestFailed;
   return fallback;
 }
 
@@ -381,11 +407,47 @@ function ImagineArtInspector({ copy, plugins }) {
   );
 }
 
+function AtlasCloudInspector({ copy, plugins }) {
+  const [apiKey, setApiKey] = useState("");
+  const [mode, setMode] = useState("text-to-image");
+  const [prompt, setPrompt] = useState("");
+  const [ratio, setRatio] = useState("16:9");
+  const [duration, setDuration] = useState("5");
+  const connection = plugins.connections.atlascloud;
+  const running = plugins.job.providerId === "atlascloud" && ["queued", "running"].includes(plugins.job.state);
+  if (connection.state !== "connected") {
+    const busy = connection.state === "connecting";
+    return (
+      <div className="plugin-connect-view">
+        <span className="plugin-brand-mark large is-blue"><Cloud size={28} weight="duotone" /></span>
+        <small>{copy.available}</small><h2>Atlas Cloud</h2><p>{copy.atlasDescription}</p>
+        <div className="plugin-capability-grid"><span><ImageSquare size={17} /> T2I</span><span><VideoCamera size={17} /> T2V</span><span><UserCircle size={17} /> {copy.userPays}</span></div>
+        <label className="plugin-field plugin-local-endpoint"><span>{copy.atlasApiKey}</span><input type="password" value={apiKey} onChange={(event) => setApiKey(event.target.value)} autoComplete="off" spellCheck={false} /></label>
+        <button type="button" className="plugin-button primary wide" disabled={busy || !apiKey.trim()} onClick={() => plugins.connectAtlasCloud(apiKey).catch(() => {})}>{busy ? <SpinnerGap className="spin" size={17} /> : <LinkSimple size={17} />}{copy.atlasConnect}</button>
+        <div className="plugin-secure-note"><ShieldCheck size={17} weight="duotone" /><span>{copy.atlasNote}</span></div>
+        {connection.error ? <p className="plugin-error">{copy.connectionError}: {getAtlasCloudError(copy, connection.errorCode, connection.error)}</p> : null}
+      </div>
+    );
+  }
+  return (
+    <div className="plugin-generator">
+      <div className="plugin-connected-banner"><span><CheckCircle size={18} weight="fill" /><strong>Atlas Cloud</strong></span><button type="button" onClick={() => { setApiKey(""); plugins.disconnectAtlasCloud(); }}>{copy.disconnect}</button></div>
+      <label className="plugin-field"><span>{copy.mode}</span><div className="plugin-mode-tabs"><button type="button" className={mode === "text-to-image" ? "is-active" : ""} onClick={() => setMode("text-to-image")}>{copy.textImage}</button><button type="button" className={mode === "text-to-video" ? "is-active" : ""} onClick={() => setMode("text-to-video")}>{copy.textVideo}</button></div></label>
+      <label className="plugin-field"><span>{copy.prompt}</span><textarea value={prompt} onChange={(event) => setPrompt(event.target.value)} placeholder={copy.placeholder} maxLength={2000} /><small>{prompt.length}/2000</small></label>
+      <div className="plugin-field-row"><label className="plugin-field"><span>{copy.ratio}</span><select value={ratio} onChange={(event) => setRatio(event.target.value)}><option>16:9</option><option>9:16</option><option>1:1</option><option>4:3</option><option>3:4</option></select></label>{mode === "text-to-video" ? <label className="plugin-field"><span>{copy.duration}</span><select value={duration} onChange={(event) => setDuration(event.target.value)}><option value="5">5s</option><option value="10">10s</option></select></label> : null}</div>
+      {plugins.job.providerId === "atlascloud" ? <JobStatus copy={copy} plugins={plugins} errorMessage={getAtlasCloudError(copy, plugins.job.errorCode, plugins.job.message)} /> : null}
+      <button type="button" className="plugin-button primary wide generation" disabled={!prompt.trim() || running} onClick={() => plugins.generateWithAtlasCloud({ mode, prompt, ratio, duration: Number(duration) })}>{running ? <SpinnerGap className="spin" size={18} /> : <Cloud size={18} weight="fill" />}{running ? copy.generating : copy.generate}</button>
+      <p className="plugin-prototype-note">{copy.atlasNote}</p>
+    </div>
+  );
+}
+
 export function PluginInspector({ language, plugins }) {
   const copy = getCopy(language);
   const Inspector = {
     puter: PuterInspector,
     imagineart: ImagineArtInspector,
+    atlascloud: AtlasCloudInspector,
     comfyui: ComfyUIInspector,
     webui: WebUIInspector,
   }[plugins.selectedPluginId] || PuterInspector;

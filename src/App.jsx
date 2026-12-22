@@ -2023,7 +2023,7 @@ export function App({ hostSession = null }) {
       />
 
       <WebMcpReview agent={webMcp} language={activeLanguage} />
-      <ClaudeChat agent={webMcp} />
+      <ClaudeChat language={activeLanguage} agent={webMcp} />
       <div hidden>
         {audioSegments.map((segment) => (
           <audio

@@ -139,7 +139,11 @@ function prepareChinesePiperText(rawText) {
 }
 
 function prepareKokoroText(rawText) {
-  const normalized = normalizeBaseText(rawText).replace(/\s+/g, " ");
+  const normalized = normalizeBaseText(rawText)
+    .replace(/\s+/g, " ")
+    // Kokoro reads "10-20" as "10 to 20" and pauses at an em dash, but knows no en dash.
+    .replace(/\u2010|(?<=\d) ?\u2013 ?(?=\d)/g, "-")
+    .replace(/\u2013/g, "\u2014");
   const hanCount = countMatches(normalized, /\p{Script=Han}/gu);
   const latinCount = countMatches(normalized, /[A-Za-z]/g);
 
@@ -147,7 +151,9 @@ function prepareKokoroText(rawText) {
     throw new TtsInputError("ttsErrorEnglishVoiceChineseText");
   }
 
-  const text = normalized.replace(/[^\p{Script=Latin}0-9\s.,!?;:'"()\-]/gu, "").trim();
+  // Curly quotes, dashes, currency, "%" and "&" are spoken or shape the speech:
+  // without them "we’re" is read as "were" and "$5" as "five".
+  const text = normalized.replace(/[^\p{Script=Latin}0-9\s.,!?;:'"()\-\u2018\u2019\u201c\u201d\u2014$£%&]/gu, "").trim();
   if (!text) {
     throw new TtsInputError("ttsErrorNoEnglishContent");
   }

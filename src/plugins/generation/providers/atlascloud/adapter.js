@@ -1,4 +1,5 @@
 import { extensionForImageMime } from "../../host.js";
+import { retryRead } from "../shared/retry.js";
 
 export const ATLASCLOUD_API_BASE = "https://api.atlascloud.ai/api/v1";
 // The OpenAI-compatible /v1/models listing is authenticated (a bad key gets a
@@ -161,6 +162,7 @@ export function createAtlasCloudAdapter({
         throw atlasCloudError("atlascloud_request_failed", "Atlas Cloud did not return a generation id.");
       }
 
+      const waitToRetry = (attempt) => sleep(pollIntervalMs * attempt, signal);
       const deadline = Date.now() + maxPollMs;
       while (!DONE_STATUSES.has(generation.status) && !FAILED_STATUSES.has(generation.status)) {
         if (Date.now() >= deadline) {
@@ -171,11 +173,10 @@ export function createAtlasCloudAdapter({
         }
         onState?.("running");
         await sleep(pollIntervalMs, signal);
-        generation = await requestJson(
-          apiKey,
-          `${ATLASCLOUD_API_BASE}/model/prediction/${encodeURIComponent(String(generation.id))}`,
-          { signal },
-        );
+        const statusUrl = `${ATLASCLOUD_API_BASE}/model/prediction/${encodeURIComponent(String(generation.id))}`;
+        const update = await retryRead(() => requestJson(apiKey, statusUrl, { signal }), waitToRetry);
+        // An answer cut off on the way has no id: keep the one from the submit.
+        generation = { id: generation.id, ...update };
       }
       if (FAILED_STATUSES.has(generation.status)) {
         const detail = typeof generation.error === "string" ? generation.error : generation.error?.message;
@@ -199,15 +200,17 @@ export function createAtlasCloudAdapter({
       for (const [index, url] of urls.entries()) {
         let blob;
         try {
-          const response = await fetchImpl(url, { signal });
-          if (!response.ok) {
-            throw atlasCloudError(
-              "atlascloud_download_failed",
-              `Could not download the generated ${kind} (${response.status}).`,
-              { status: response.status },
-            );
-          }
-          blob = await response.blob();
+          blob = await retryRead(async () => {
+            const response = await fetchImpl(url, { signal });
+            if (!response.ok) {
+              throw atlasCloudError(
+                "atlascloud_download_failed",
+                `Could not download the generated ${kind} (${response.status}).`,
+                { status: response.status },
+              );
+            }
+            return response.blob();
+          }, waitToRetry);
         } catch (error) {
           if (error?.name === "AbortError" || signal?.aborted || error?.code) throw error;
           throw atlasCloudError(

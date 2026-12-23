@@ -191,3 +191,39 @@ test("a failed result download surfaces a stable download error code", async () 
     (error) => error.code === "imagineart_download_failed" && error.status === 404,
   );
 });
+
+for (const stage of ["status check", "download"]) {
+  test(`a running generation is not lost to a failed ${stage}`, async () => {
+    const faults = [
+      () => { throw new TypeError("Failed to fetch"); },
+      () => jsonResponse({}, 503),
+    ];
+    if (stage === "status check") {
+      faults.push(() => ({ ok: true, status: 200, json: async () => { throw new SyntaxError("Unexpected end of JSON input"); } }));
+    }
+    const expectedCalls = faults.length + 1;
+    const calls = [];
+    const adapter = createImagineArtAdapter({
+      pollIntervalMs: 1,
+      fetchImpl: async (url, { method = "GET" } = {}) => {
+        const step = {
+          "https://api.imagine.art/v1/video/generate": "submit",
+          "https://api.imagine.art/v1/generations/gen-6/status": "status check",
+          "https://cdn.example/out.mp4": "download",
+        }[url];
+        if (!step) throw new Error(`Unexpected request: ${url}`);
+        calls.push(`${method} ${step}`);
+        if (step === stage && faults.length) return faults.shift()();
+        if (step === "submit") return jsonResponse({ data: { id: "gen-6", status: "processing" } });
+        return jsonResponse({ data: { id: "gen-6", status: "completed", videos: ["https://cdn.example/out.mp4"] } });
+      },
+    });
+    const { outputs } = await adapter.generate({
+      request: { mode: "text-to-video", prompt: "waves", ratio: "16:9", duration: 5 },
+      connection: { apiKey: "test-key" },
+    });
+    assert.equal(outputs[0].provenance.generationId, "gen-6");
+    assert.equal(calls.filter((call) => call === "POST submit").length, 1);
+    assert.equal(calls.filter((call) => call === `GET ${stage}`).length, expectedCalls);
+  });
+}

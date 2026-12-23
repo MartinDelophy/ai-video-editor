@@ -1,4 +1,5 @@
 import { extensionForImageMime } from "../../host.js";
+import { retryRead } from "../shared/retry.js";
 
 export const IMAGINEART_API_BASE = "https://api.imagine.art/v1";
 export const IMAGINEART_IMAGE_MODEL = "imagineart-2.0";
@@ -152,6 +153,7 @@ export function createImagineArtAdapter({
         throw imagineArtError("imagineart_request_failed", "ImagineArt did not return a generation id.");
       }
 
+      const waitToRetry = (attempt) => sleep(pollIntervalMs * attempt, signal);
       const deadline = Date.now() + maxPollMs;
       while (!TERMINAL_STATUSES.has(generation.status)) {
         if (Date.now() >= deadline) {
@@ -162,11 +164,10 @@ export function createImagineArtAdapter({
         }
         onState?.("running");
         await sleep(pollIntervalMs, signal);
-        generation = await requestJson(
-          apiKey,
-          `/generations/${encodeURIComponent(String(generation.id))}/status`,
-          { signal },
-        );
+        const statusPath = `/generations/${encodeURIComponent(String(generation.id))}/status`;
+        const update = await retryRead(() => requestJson(apiKey, statusPath, { signal }), waitToRetry);
+        // An answer cut off on the way has no id: keep the one from the submit.
+        generation = { id: generation.id, ...update };
       }
       if (generation.status === "failed") {
         const detail = typeof generation.error === "string" ? generation.error : generation.error?.message;
@@ -190,15 +191,17 @@ export function createImagineArtAdapter({
       for (const [index, url] of urls.entries()) {
         let blob;
         try {
-          const response = await fetchImpl(url, { signal });
-          if (!response.ok) {
-            throw imagineArtError(
-              "imagineart_download_failed",
-              `Could not download the generated ${kind} (${response.status}).`,
-              { status: response.status },
-            );
-          }
-          blob = await response.blob();
+          blob = await retryRead(async () => {
+            const response = await fetchImpl(url, { signal });
+            if (!response.ok) {
+              throw imagineArtError(
+                "imagineart_download_failed",
+                `Could not download the generated ${kind} (${response.status}).`,
+                { status: response.status },
+              );
+            }
+            return response.blob();
+          }, waitToRetry);
         } catch (error) {
           if (error?.name === "AbortError" || signal?.aborted || error?.code) throw error;
           throw imagineArtError(

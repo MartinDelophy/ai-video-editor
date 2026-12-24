@@ -1,3 +1,16 @@
+// The word segmenter cuts "10:30" at its colon. Rejoin times and ratios, so the
+// colon is not taken for the end of a phrase.
+function joinNumbersAtColons(tokens) {
+  const joined = [];
+  tokens.forEach((token, index) => {
+    const afterColon = /^\d/.test(token) && /\d[:：]$/u.test(joined.at(-1) ?? "");
+    const isInnerColon = /^[:：]$/u.test(token) && /\d$/.test(joined.at(-1) ?? "") && /^\d/.test(tokens[index + 1] ?? "");
+    if (afterColon || isInnerColon) joined[joined.length - 1] += token;
+    else joined.push(token);
+  });
+  return joined;
+}
+
 // Split before synthesis so each caption uses its own decoded audio duration.
 // This preserves the authored script instead of recognizing TTS back into text
 // or estimating word timing by distributing the total duration.
@@ -22,7 +35,7 @@ export function splitVoiceCaptionText(rawText) {
     const tokens = segmenter
       ? Array.from(segmenter.segment(paragraph), (part) => part.segment)
       : paragraph.match(/[\u3040-\u30ff\u3400-\u9fff]|[^\s\u3040-\u30ff\u3400-\u9fff]+|\s+/gu) || [];
-    for (const token of tokens) {
+    for (const token of joinNumbersAtColons(tokens)) {
       const punctuation = /^[\p{P}\p{S}\s]+$/u.test(token);
       // Keep words, numbers and closing punctuation intact. A single unusually
       // long word may exceed the target; never truncate or spell it out in TTS.

@@ -3,8 +3,8 @@
 function joinNumbersAtColons(tokens) {
   const joined = [];
   tokens.forEach((token, index) => {
-    const afterColon = /^\d/.test(token) && /\d[:：]$/u.test(joined.at(-1) ?? "");
-    const isInnerColon = /^[:：]$/u.test(token) && /\d$/.test(joined.at(-1) ?? "") && /^\d/.test(tokens[index + 1] ?? "");
+    const afterColon = /^\p{Nd}/u.test(token) && /\p{Nd}[:：]$/u.test(joined.at(-1) ?? "");
+    const isInnerColon = /^[:：]$/u.test(token) && /\p{Nd}$/u.test(joined.at(-1) ?? "") && /^\p{Nd}/u.test(tokens[index + 1] ?? "");
     if (afterColon || isInnerColon) joined[joined.length - 1] += token;
     else joined.push(token);
   });

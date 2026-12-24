@@ -67,6 +67,8 @@ test("text-to-image sends the aspect ratio and downloads the artifact with the k
 test("text-to-video polls the job through 202s and a 429, then downloads the result", async () => {
   const calls = [];
   let polls = 0;
+  let limitedAt = 0;
+  let retriedAfterMs = 0;
   const artifact = `${API}/media/artifacts/job-v1/0`;
   const states = [];
   const adapter = createMartLLMAdapter({
@@ -76,8 +78,14 @@ test("text-to-video polls the job through 202s and a 429, then downloads the res
       if (url === `${API}/video/generations`) return jsonResponse({ id: "job-v1", status: "queued", model: "pixverse/pixverse-v6" }, 202);
       if (url === `${API}/video/generations/job-v1`) {
         polls += 1;
-        if (polls === 1) return jsonResponse({ error: { code: "rate_limited" } }, 429, { "retry-after": "0" });
-        if (polls === 2) return jsonResponse({ id: "job-v1", status: "running" }, 202);
+        if (polls === 1) {
+          limitedAt = Date.now();
+          return jsonResponse({ error: { code: "rate_limited" } }, 429, { "retry-after": "0.08" });
+        }
+        if (polls === 2) {
+          retriedAfterMs = Date.now() - limitedAt;
+          return jsonResponse({ id: "job-v1", status: "running" }, 202);
+        }
         return jsonResponse({ id: "job-v1", status: "succeeded", model: "pixverse/pixverse-v6", results: [{ url: artifact, content_type: "video/mp4" }] });
       }
       if (url === artifact) return jsonResponse({ __type: "video/mp4" });
@@ -95,6 +103,8 @@ test("text-to-video polls the job through 202s and a 429, then downloads the res
   assert.equal(outputs[0].durationSeconds, 5);
   assert.equal(outputs[0].provenance.model, "pixverse/pixverse-v6");
   assert.ok(states.includes("running"));
+  // Retry-After (80 ms) is waited out, not the 1 ms poll interval.
+  assert.ok(retriedAfterMs >= 70, `retried after ${retriedAfterMs} ms`);
 });
 
 test("a failed job surfaces the API's reason; a 402 maps to insufficient credits", async () => {
@@ -157,4 +167,36 @@ test("the key is never sent to a result link on another host", async () => {
   await adapter.generate({ request: { mode: "text-to-image", prompt: "x" }, connection: { apiKey: "secret" } });
   assert.equal(seen[1][0], "https://cdn.example/out.png");
   assert.equal(seen[1][1].headers, undefined);
+});
+
+test("a status request that stalls past the poll limit times out and stops the job", async () => {
+  const deletes = [];
+  const adapter = createMartLLMAdapter({
+    pollIntervalMs: 1,
+    maxPollMs: 30,
+    fetchImpl: (url, options = {}) => {
+      if (options.method === "DELETE") { deletes.push(url); return Promise.resolve(jsonResponse({})); }
+      if (url === `${API}/video/generations`) return Promise.resolve(jsonResponse({ id: "job-s", status: "queued" }, 202));
+      // The status request never answers until its signal aborts.
+      return new Promise((_, reject) => options.signal.addEventListener("abort", () => reject(options.signal.reason), { once: true }));
+    },
+  });
+  await assert.rejects(
+    () => adapter.generate({ request: { mode: "text-to-video", prompt: "x" }, connection: { apiKey: "k" } }),
+    (error) => error.code === "martllm_generation_timeout",
+  );
+  assert.deepEqual(deletes, [`${API}/video/generations/job-s`]);
+});
+
+test("a download whose body cannot be read gets the stable download code", async () => {
+  const adapter = createMartLLMAdapter({
+    fetchImpl: async (url) => {
+      if (url === `${API}/images/generations`) return jsonResponse({ data: [{ url: `${API}/media/artifacts/j/0` }] });
+      return { ok: true, status: 200, blob: async () => { throw new TypeError("network error"); } };
+    },
+  });
+  await assert.rejects(
+    () => adapter.generate({ request: { mode: "text-to-image", prompt: "x" }, connection: { apiKey: "k" } }),
+    (error) => error.code === "martllm_download_failed",
+  );
 });

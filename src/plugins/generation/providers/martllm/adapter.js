@@ -105,20 +105,19 @@ export function createMartLLMAdapter({
   }
 
   async function download(apiKey, url, kind, signal) {
-    const { href, sameOrigin } = resolveResultUrl(url);
-    let response;
     try {
-      response = await fetchImpl(href, { signal, ...(sameOrigin ? { headers: { Authorization: `Bearer ${apiKey}` } } : {}) });
+      const { href, sameOrigin } = resolveResultUrl(url);
+      const response = await fetchImpl(href, { signal, ...(sameOrigin ? { headers: { Authorization: `Bearer ${apiKey}` } } : {}) });
+      if (!response.ok) {
+        throw martLLMError("martllm_download_failed", `Could not download the generated ${kind} (${response.status}).`, { status: response.status });
+      }
+      const blob = await response.blob();
+      if (!blob.size) throw martLLMError("martllm_download_failed", `MartLLM returned an empty ${kind}.`);
+      return blob;
     } catch (error) {
-      if (error?.name === "AbortError" || signal?.aborted) throw error;
+      if (error?.name === "AbortError" || signal?.aborted || error?.code) throw error;
       throw martLLMError("martllm_download_failed", `Could not download the generated ${kind}.`, { detail: error?.message });
     }
-    if (!response.ok) {
-      throw martLLMError("martllm_download_failed", `Could not download the generated ${kind} (${response.status}).`, { status: response.status });
-    }
-    const blob = await response.blob();
-    if (!blob.size) throw martLLMError("martllm_download_failed", `MartLLM returned an empty ${kind}.`);
-    return blob;
   }
 
   return {
@@ -151,26 +150,36 @@ export function createMartLLMAdapter({
         if (!job?.id) throw martLLMError("martllm_request_failed", "MartLLM did not return a job id.");
         generationId = String(job.id);
         const jobUrl = `${MARTLLM_API_BASE}/video/generations/${encodeURIComponent(generationId)}`;
-        const deadline = Date.now() + maxPollMs;
+        // The poll limit also covers a stalled status request or Retry-After
+        // wait: both run on a signal that aborts at the deadline.
+        const pollController = new AbortController();
+        const pollSignal = pollController.signal;
+        const onAbort = () => pollController.abort(signal.reason);
+        if (signal?.aborted) onAbort();
+        signal?.addEventListener("abort", onAbort, { once: true });
+        const timer = setTimeout(() => pollController.abort(
+          martLLMError("martllm_generation_timeout", `MartLLM job ${generationId} did not finish in time.`),
+        ), maxPollMs);
         try {
           while (job.status !== "succeeded" && !FAILED_STATUSES.has(job.status)) {
             if (!RUNNING_STATUSES.has(job.status)) {
               throw martLLMError("martllm_request_failed", `MartLLM job ${generationId} answered an unknown status (${job.status}).`);
             }
-            if (Date.now() >= deadline) {
-              throw martLLMError("martllm_generation_timeout", `MartLLM job ${generationId} did not finish in time.`);
-            }
             onState?.("running");
-            await sleep(pollIntervalMs, signal);
-            job = await requestJson(apiKey, jobUrl, { signal });
+            await sleep(pollIntervalMs, pollSignal);
+            job = await requestJson(apiKey, jobUrl, { signal: pollSignal });
           }
         } catch (error) {
-          // Leaving a job (closing, timing out) asks MartLLM to stop it; a job
-          // that is stopped before it is made costs nothing.
-          if (error?.name === "AbortError" || signal?.aborted || error?.code === "martllm_generation_timeout") {
+          // A cancelled or timed-out job is asked to stop; a job stopped
+          // before it is made costs nothing.
+          if (pollSignal.aborted) {
             fetchImpl(jobUrl, { method: "DELETE", headers: { Authorization: `Bearer ${apiKey}` } }).catch(() => {});
+            if (!signal?.aborted) throw pollSignal.reason;
           }
           throw error;
+        } finally {
+          clearTimeout(timer);
+          signal?.removeEventListener("abort", onAbort);
         }
         if (FAILED_STATUSES.has(job.status)) {
           const detail = errorMessage(job, "");

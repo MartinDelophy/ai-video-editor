@@ -12,6 +12,7 @@ import {
   ShieldCheck,
   Sparkle,
   SpinnerGap,
+  Storefront,
   UserCircle,
   VideoCamera,
   X,
@@ -126,9 +127,25 @@ const MAGIC_HOUR_COPY = {
   id: { magicHourDescription: "Buat gambar dan video dengan kunci API Anda", magicHourApiKey: "Kunci API Magic Hour", magicHourConnect: "Hubungkan Magic Hour", magicHourGetKey: "Dapatkan kunci API", magicHourNote: "Magic Hour memilih model yang tersedia untuk akun Anda. Kunci hanya disimpan di memori sesi ini dan hanya dikirim ke api.magichour.ai.", magicHourCredits: "Kredit akun Magic Hour ini tidak cukup. Tambahkan kredit lalu coba lagi.", magicHourNetworkError: "Tidak dapat terhubung ke Magic Hour. Periksa koneksi Anda dan coba lagi.", magicHourAuthError: "Magic Hour menolak kunci API ini. Periksa kunci dan coba lagi.", magicHourRateLimited: "Magic Hour sedang membatasi permintaan. Tunggu sebentar dan coba lagi.", magicHourRequestFailed: "Magic Hour tidak dapat menyelesaikan permintaan. Coba lagi.", magicHourDownloadFailed: "Hasil telah dibuat tetapi tidak dapat diunduh. Coba lagi." },
 };
 
+const MARTLLM_COPY = {
+  zh: { martllmDescription: "用一个 API Key 生成图像与视频", martllmApiKey: "MartLLM API Key", martllmConnect: "连接 MartLLM", martllmGetKey: "获取 API Key", martllmNote: "MartLLM 会选用当前能完成请求的最低价模型，结果中会注明所用模型。失败的任务不收费。Key 只保存在本次会话内存中，仅发送到 api.martllm.com。", martllmCredits: "MartLLM 余额不足，请充值后重试。", martllmNetworkError: "无法连接 MartLLM，请检查网络后重试。", martllmAuthError: "MartLLM 拒绝了此 API Key，请检查后重试。", martllmRateLimited: "MartLLM 正在限流，请稍等后重试。", martllmRequestFailed: "MartLLM 未能完成请求，请重试。", martllmDownloadFailed: "结果已生成但下载失败，请重试。" },
+  en: { martllmDescription: "Images and video from one API key", martllmApiKey: "MartLLM API key", martllmConnect: "Connect MartLLM", martllmGetKey: "Get an API key", martllmNote: "MartLLM uses the lowest-priced model that can take the request right now and names it on the result. A failed job costs nothing. Your key stays in memory for this session and is sent only to api.martllm.com.", martllmCredits: "This MartLLM account does not have enough balance. Top up and try again.", martllmNetworkError: "Could not reach MartLLM. Check your connection and try again.", martllmAuthError: "MartLLM rejected this API key. Check the key and try again.", martllmRateLimited: "MartLLM is rate limiting requests. Wait a moment and try again.", martllmRequestFailed: "MartLLM could not complete the request. Try again.", martllmDownloadFailed: "The result was generated but could not be downloaded. Try again." },
+  ja: { martllmDescription: "1つの API キーで画像と動画を生成", martllmApiKey: "MartLLM API キー", martllmConnect: "MartLLM に接続", martllmGetKey: "API キーを取得", martllmNote: "MartLLM はその時点でリクエストを処理できる最安のモデルを使い、使ったモデルを結果に表示します。失敗したジョブは無料です。キーはこのセッションのメモリ内だけに保持され、api.martllm.com にのみ送信されます。", martllmCredits: "MartLLM の残高が足りません。チャージしてから再試行してください。", martllmNetworkError: "MartLLM に接続できませんでした。接続を確認して再試行してください。", martllmAuthError: "MartLLM がこの API キーを拒否しました。キーを確認して再試行してください。", martllmRateLimited: "MartLLM がリクエストを制限しています。少し待って再試行してください。", martllmRequestFailed: "MartLLM がリクエストを完了できませんでした。再試行してください。", martllmDownloadFailed: "結果は生成されましたがダウンロードできませんでした。再試行してください。" },
+  ko: { martllmDescription: "API 키 하나로 이미지와 비디오 생성", martllmApiKey: "MartLLM API 키", martllmConnect: "MartLLM 연결", martllmGetKey: "API 키 받기", martllmNote: "MartLLM은 지금 요청을 처리할 수 있는 가장 저렴한 모델을 쓰고, 사용한 모델을 결과에 표시합니다. 실패한 작업은 비용이 없습니다. 키는 이 세션 메모리에만 보관되며 api.martllm.com로만 전송됩니다.", martllmCredits: "MartLLM 잔액이 부족합니다. 충전한 후 다시 시도하세요.", martllmNetworkError: "MartLLM에 연결할 수 없습니다. 연결을 확인하고 다시 시도하세요.", martllmAuthError: "MartLLM이 이 API 키를 거부했습니다. 키를 확인하고 다시 시도하세요.", martllmRateLimited: "MartLLM이 요청을 제한하고 있습니다. 잠시 기다렸다가 다시 시도하세요.", martllmRequestFailed: "MartLLM이 요청을 완료하지 못했습니다. 다시 시도하세요.", martllmDownloadFailed: "결과는 생성되었지만 다운로드하지 못했습니다. 다시 시도하세요." },
+  es: { martllmDescription: "Imágenes y vídeo con una sola clave API", martllmApiKey: "Clave API de MartLLM", martllmConnect: "Conectar MartLLM", martllmGetKey: "Obtener una clave API", martllmNote: "MartLLM usa el modelo de menor precio que puede atender la solicitud en ese momento y lo indica en el resultado. Un trabajo fallido no cuesta nada. Tu clave queda en memoria durante esta sesión y solo se envía a api.martllm.com.", martllmCredits: "Esta cuenta de MartLLM no tiene saldo suficiente. Recarga e inténtalo de nuevo.", martllmNetworkError: "No se pudo conectar con MartLLM. Revisa tu conexión e inténtalo de nuevo.", martllmAuthError: "MartLLM rechazó esta clave API. Revisa la clave e inténtalo de nuevo.", martllmRateLimited: "MartLLM está limitando las solicitudes. Espera un momento e inténtalo de nuevo.", martllmRequestFailed: "MartLLM no pudo completar la solicitud. Inténtalo de nuevo.", martllmDownloadFailed: "El resultado se generó pero no se pudo descargar. Inténtalo de nuevo." },
+  fr: { martllmDescription: "Images et vidéos avec une seule clé API", martllmApiKey: "Clé API MartLLM", martllmConnect: "Connecter MartLLM", martllmGetKey: "Obtenir une clé API", martllmNote: "MartLLM utilise le modèle le moins cher qui peut traiter la requête à ce moment et l’indique sur le résultat. Une tâche échouée ne coûte rien. Votre clé reste en mémoire pour cette session et n’est envoyée qu’à api.martllm.com.", martllmCredits: "Ce compte MartLLM n’a pas assez de solde. Rechargez et réessayez.", martllmNetworkError: "Impossible de joindre MartLLM. Vérifiez votre connexion et réessayez.", martllmAuthError: "MartLLM a rejeté cette clé API. Vérifiez la clé et réessayez.", martllmRateLimited: "MartLLM limite les requêtes. Attendez un moment et réessayez.", martllmRequestFailed: "MartLLM n’a pas pu terminer la requête. Réessayez.", martllmDownloadFailed: "Le résultat a été généré mais n’a pas pu être téléchargé. Réessayez." },
+  de: { martllmDescription: "Bilder und Video mit einem API-Schlüssel", martllmApiKey: "MartLLM-API-Schlüssel", martllmConnect: "MartLLM verbinden", martllmGetKey: "API-Schlüssel holen", martllmNote: "MartLLM nutzt das günstigste Modell, das die Anfrage gerade annehmen kann, und nennt es beim Ergebnis. Ein fehlgeschlagener Auftrag kostet nichts. Der Schlüssel bleibt nur im Sitzungsspeicher und geht nur an api.martllm.com.", martllmCredits: "Dieses MartLLM-Konto hat nicht genug Guthaben. Aufladen und erneut versuchen.", martllmNetworkError: "MartLLM war nicht erreichbar. Verbindung prüfen und erneut versuchen.", martllmAuthError: "MartLLM hat diesen API-Schlüssel abgelehnt. Schlüssel prüfen und erneut versuchen.", martllmRateLimited: "MartLLM begrenzt Anfragen. Kurz warten und erneut versuchen.", martllmRequestFailed: "MartLLM konnte die Anfrage nicht abschließen. Erneut versuchen.", martllmDownloadFailed: "Das Ergebnis wurde erzeugt, konnte aber nicht heruntergeladen werden. Erneut versuchen." },
+  pt: { martllmDescription: "Imagens e vídeo com uma única chave de API", martllmApiKey: "Chave de API do MartLLM", martllmConnect: "Conectar MartLLM", martllmGetKey: "Obter uma chave de API", martllmNote: "O MartLLM usa o modelo de menor preço que pode atender o pedido naquele momento e o indica no resultado. Um trabalho que falha não custa nada. Sua chave fica na memória desta sessão e só é enviada para api.martllm.com.", martllmCredits: "Esta conta do MartLLM não tem saldo suficiente. Recarregue e tente novamente.", martllmNetworkError: "Não foi possível conectar ao MartLLM. Verifique sua conexão e tente novamente.", martllmAuthError: "O MartLLM rejeitou esta chave de API. Verifique a chave e tente novamente.", martllmRateLimited: "O MartLLM está limitando as solicitações. Aguarde um momento e tente novamente.", martllmRequestFailed: "O MartLLM não conseguiu concluir a solicitação. Tente novamente.", martllmDownloadFailed: "O resultado foi gerado, mas não pôde ser baixado. Tente novamente." },
+  th: { martllmDescription: "สร้างภาพและวิดีโอด้วย API Key เดียว", martllmApiKey: "MartLLM API Key", martllmConnect: "เชื่อมต่อ MartLLM", martllmGetKey: "รับ API Key", martllmNote: "MartLLM ใช้โมเดลราคาต่ำสุดที่รับคำขอได้ในตอนนั้น และแสดงชื่อโมเดลไว้ในผลลัพธ์ งานที่ล้มเหลวไม่มีค่าใช้จ่าย คีย์อยู่ในหน่วยความจำของเซสชันนี้เท่านั้นและส่งไปยัง api.martllm.com เท่านั้น", martllmCredits: "ยอดเงิน MartLLM ไม่เพียงพอ โปรดเติมเงินแล้วลองอีกครั้ง", martllmNetworkError: "เชื่อมต่อ MartLLM ไม่ได้ โปรดตรวจสอบการเชื่อมต่อแล้วลองอีกครั้ง", martllmAuthError: "MartLLM ปฏิเสธ API Key นี้ โปรดตรวจสอบคีย์แล้วลองอีกครั้ง", martllmRateLimited: "MartLLM กำลังจำกัดคำขอ โปรดรอสักครู่แล้วลองอีกครั้ง", martllmRequestFailed: "MartLLM ทำคำขอไม่สำเร็จ โปรดลองอีกครั้ง", martllmDownloadFailed: "สร้างผลลัพธ์แล้วแต่ดาวน์โหลดไม่ได้ โปรดลองอีกครั้ง" },
+  vi: { martllmDescription: "Tạo ảnh và video bằng một API key", martllmApiKey: "API key MartLLM", martllmConnect: "Kết nối MartLLM", martllmGetKey: "Lấy API key", martllmNote: "MartLLM dùng model giá thấp nhất nhận được yêu cầu lúc đó và ghi tên model trên kết quả. Tác vụ lỗi không mất phí. Key chỉ nằm trong bộ nhớ phiên này và chỉ gửi tới api.martllm.com.", martllmCredits: "Tài khoản MartLLM không đủ số dư. Hãy nạp thêm rồi thử lại.", martllmNetworkError: "Không thể kết nối tới MartLLM. Kiểm tra kết nối và thử lại.", martllmAuthError: "MartLLM đã từ chối API key này. Kiểm tra key và thử lại.", martllmRateLimited: "MartLLM đang giới hạn yêu cầu. Đợi một lát rồi thử lại.", martllmRequestFailed: "MartLLM không thể hoàn thành yêu cầu. Thử lại.", martllmDownloadFailed: "Kết quả đã được tạo nhưng không tải xuống được. Thử lại." },
+  ru: { martllmDescription: "Изображения и видео по одному API-ключу", martllmApiKey: "API-ключ MartLLM", martllmConnect: "Подключить MartLLM", martllmGetKey: "Получить API-ключ", martllmNote: "MartLLM берёт самую дешёвую модель, которая может принять запрос сейчас, и называет её в результате. Неудачная задача ничего не стоит. Ключ хранится только в памяти сессии и отправляется только на api.martllm.com.", martllmCredits: "На аккаунте MartLLM недостаточно средств. Пополните баланс и попробуйте снова.", martllmNetworkError: "Не удалось подключиться к MartLLM. Проверьте соединение и попробуйте снова.", martllmAuthError: "MartLLM отклонил этот API-ключ. Проверьте ключ и попробуйте снова.", martllmRateLimited: "MartLLM ограничивает запросы. Подождите немного и попробуйте снова.", martllmRequestFailed: "MartLLM не смог завершить запрос. Попробуйте снова.", martllmDownloadFailed: "Результат создан, но его не удалось скачать. Попробуйте снова." },
+  it: { martllmDescription: "Immagini e video con una sola chiave API", martllmApiKey: "Chiave API MartLLM", martllmConnect: "Connetti MartLLM", martllmGetKey: "Ottieni una chiave API", martllmNote: "MartLLM usa il modello dal prezzo più basso che può gestire la richiesta in quel momento e lo indica nel risultato. Un lavoro non riuscito non costa nulla. La chiave resta in memoria per questa sessione e viene inviata solo a api.martllm.com.", martllmCredits: "Questo account MartLLM non ha saldo sufficiente. Ricarica e riprova.", martllmNetworkError: "Impossibile raggiungere MartLLM. Controlla la connessione e riprova.", martllmAuthError: "MartLLM ha rifiutato questa chiave API. Controlla la chiave e riprova.", martllmRateLimited: "MartLLM sta limitando le richieste. Attendi un momento e riprova.", martllmRequestFailed: "MartLLM non è riuscito a completare la richiesta. Riprova.", martllmDownloadFailed: "Il risultato è stato generato ma non è stato possibile scaricarlo. Riprova." },
+  id: { martllmDescription: "Gambar dan video dengan satu kunci API", martllmApiKey: "Kunci API MartLLM", martllmConnect: "Hubungkan MartLLM", martllmGetKey: "Dapatkan kunci API", martllmNote: "MartLLM memakai model termurah yang bisa menerima permintaan saat itu dan menyebutkannya pada hasil. Tugas yang gagal tidak dikenai biaya. Kunci hanya disimpan di memori sesi ini dan hanya dikirim ke api.martllm.com.", martllmCredits: "Saldo akun MartLLM ini tidak cukup. Isi saldo lalu coba lagi.", martllmNetworkError: "Tidak dapat terhubung ke MartLLM. Periksa koneksi Anda dan coba lagi.", martllmAuthError: "MartLLM menolak kunci API ini. Periksa kunci dan coba lagi.", martllmRateLimited: "MartLLM sedang membatasi permintaan. Tunggu sebentar dan coba lagi.", martllmRequestFailed: "MartLLM tidak dapat menyelesaikan permintaan. Coba lagi.", martllmDownloadFailed: "Hasil telah dibuat tetapi tidak dapat diunduh. Coba lagi." },
+};
+
 function getCopy(language) {
   const key = String(language || "en").toLowerCase();
-  return { ...(COPY[key] || COPY.en), ...(AUTH_RECOVERY_COPY[key] || AUTH_RECOVERY_COPY.en), ...(LOCAL_COPY[key] || LOCAL_COPY.en), ...(IMAGINE_COPY[key] || IMAGINE_COPY.en), ...(ATLAS_COPY[key] || ATLAS_COPY.en), ...(MAGIC_HOUR_COPY[key] || MAGIC_HOUR_COPY.en) };
+  return { ...(COPY[key] || COPY.en), ...(AUTH_RECOVERY_COPY[key] || AUTH_RECOVERY_COPY.en), ...(LOCAL_COPY[key] || LOCAL_COPY.en), ...(IMAGINE_COPY[key] || IMAGINE_COPY.en), ...(ATLAS_COPY[key] || ATLAS_COPY.en), ...(MAGIC_HOUR_COPY[key] || MAGIC_HOUR_COPY.en), ...(MARTLLM_COPY[key] || MARTLLM_COPY.en) };
 }
 
 function getPuterAuthError(copy, connection) {
@@ -164,6 +181,16 @@ function getMagicHourError(copy, code, fallback) {
   if (code === "magichour_insufficient_credits") return copy.magicHourCredits;
   if (code === "magichour_download_failed") return copy.magicHourDownloadFailed;
   if (code?.startsWith("magichour_")) return copy.magicHourRequestFailed;
+  return fallback;
+}
+
+function getMartLLMError(copy, code, fallback) {
+  if (code === "martllm_network_error") return copy.martllmNetworkError;
+  if (code === "martllm_unauthorized" || code === "martllm_api_key_required") return copy.martllmAuthError;
+  if (code === "martllm_rate_limited") return copy.martllmRateLimited;
+  if (code === "martllm_insufficient_credits") return copy.martllmCredits;
+  if (code === "martllm_download_failed") return copy.martllmDownloadFailed;
+  if (code?.startsWith("martllm_")) return copy.martllmRequestFailed;
   return fallback;
 }
 
@@ -505,6 +532,42 @@ function MagicHourInspector({ copy, plugins }) {
   );
 }
 
+function MartLLMInspector({ copy, plugins }) {
+  const [apiKey, setApiKey] = useState("");
+  const [mode, setMode] = useState("text-to-image");
+  const [prompt, setPrompt] = useState("");
+  const [ratio, setRatio] = useState("16:9");
+  const [duration, setDuration] = useState("5");
+  const connection = plugins.connections.martllm;
+  const running = plugins.job.providerId === "martllm" && ["queued", "running"].includes(plugins.job.state);
+  if (connection.state !== "connected") {
+    const busy = connection.state === "connecting";
+    return (
+      <div className="plugin-connect-view">
+        <span className="plugin-brand-mark large is-red"><Storefront size={28} weight="duotone" /></span>
+        <small>{copy.available}</small><h2>MartLLM</h2><p>{copy.martllmDescription}</p>
+        <div className="plugin-capability-grid"><span><ImageSquare size={17} /> T2I</span><span><VideoCamera size={17} /> T2V</span><span><UserCircle size={17} /> {copy.userPays}</span></div>
+        <label className="plugin-field plugin-local-endpoint"><span>{copy.martllmApiKey}</span><input type="password" value={apiKey} onChange={(event) => setApiKey(event.target.value)} autoComplete="off" spellCheck={false} /></label>
+        <button type="button" className="plugin-button primary wide" disabled={busy || !apiKey.trim()} onClick={() => plugins.connectMartLLM(apiKey).catch(() => {})}>{busy ? <SpinnerGap className="spin" size={17} /> : <LinkSimple size={17} />}{copy.martllmConnect}</button>
+        <a className="plugin-button secondary wide" style={{ marginTop: 8, textDecoration: "none" }} href="https://martllm.com/signup?ref=agent:ai-video-editor&next=/dashboard/keys" target="_blank" rel="noreferrer"><ArrowSquareOut size={17} />{copy.martllmGetKey}</a>
+        <div className="plugin-secure-note"><ShieldCheck size={17} weight="duotone" /><span>{copy.martllmNote}</span></div>
+        {connection.error ? <p className="plugin-error">{copy.connectionError}: {getMartLLMError(copy, connection.errorCode, connection.error)}</p> : null}
+      </div>
+    );
+  }
+  return (
+    <div className="plugin-generator">
+      <div className="plugin-connected-banner"><span><CheckCircle size={18} weight="fill" /><strong>MartLLM</strong></span><button type="button" onClick={() => { setApiKey(""); plugins.disconnectMartLLM(); }}>{copy.disconnect}</button></div>
+      <label className="plugin-field"><span>{copy.mode}</span><div className="plugin-mode-tabs"><button type="button" className={mode === "text-to-image" ? "is-active" : ""} onClick={() => setMode("text-to-image")}>{copy.textImage}</button><button type="button" className={mode === "text-to-video" ? "is-active" : ""} onClick={() => setMode("text-to-video")}>{copy.textVideo}</button></div></label>
+      <label className="plugin-field"><span>{copy.prompt}</span><textarea value={prompt} onChange={(event) => setPrompt(event.target.value)} placeholder={copy.placeholder} maxLength={2000} /><small>{prompt.length}/2000</small></label>
+      <div className="plugin-field-row"><label className="plugin-field"><span>{copy.ratio}</span><select value={ratio} onChange={(event) => setRatio(event.target.value)}><option>16:9</option><option>9:16</option><option>1:1</option><option>4:3</option><option>3:4</option></select></label>{mode === "text-to-video" ? <label className="plugin-field"><span>{copy.duration}</span><select value={duration} onChange={(event) => setDuration(event.target.value)}><option value="5">5s</option><option value="10">10s</option></select></label> : null}</div>
+      {plugins.job.providerId === "martllm" ? <JobStatus copy={copy} plugins={plugins} errorMessage={getMartLLMError(copy, plugins.job.errorCode, plugins.job.message)} /> : null}
+      <button type="button" className="plugin-button primary wide generation" disabled={!prompt.trim() || running} onClick={() => plugins.generateWithMartLLM({ mode, prompt, ratio, duration: Number(duration) })}>{running ? <SpinnerGap className="spin" size={18} /> : <Storefront size={18} weight="fill" />}{running ? copy.generating : copy.generate}</button>
+      <p className="plugin-prototype-note">{copy.martllmNote}</p>
+    </div>
+  );
+}
+
 export function PluginInspector({ language, plugins }) {
   const copy = getCopy(language);
   const Inspector = {
@@ -512,6 +575,7 @@ export function PluginInspector({ language, plugins }) {
     imagineart: ImagineArtInspector,
     atlascloud: AtlasCloudInspector,
     magichour: MagicHourInspector,
+    martllm: MartLLMInspector,
     comfyui: ComfyUIInspector,
     webui: WebUIInspector,
   }[plugins.selectedPluginId] || PuterInspector;

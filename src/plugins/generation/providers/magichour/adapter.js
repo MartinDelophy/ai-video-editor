@@ -210,7 +210,11 @@ export function createMagicHourAdapter({
                 { status: response.status },
               );
             }
-            return response.blob();
+            const file = await response.blob();
+            if (!file.size) {
+              throw magicHourError("magichour_download_failed", `Magic Hour returned an empty ${kind}.`);
+            }
+            return file;
           }, (attempt) => sleep(pollIntervalMs * attempt, signal));
         } catch (error) {
           if (error?.name === "AbortError" || signal?.aborted || error?.code) throw error;
@@ -219,9 +223,6 @@ export function createMagicHourAdapter({
             `Could not download the generated ${kind}.`,
             { detail: error?.message },
           );
-        }
-        if (!blob.size) {
-          throw magicHourError("magichour_download_failed", `Magic Hour returned an empty ${kind}.`);
         }
         const mimeType = blob.type || (isVideo ? "video/mp4" : "image/png");
         const extension = isVideo ? "mp4" : extensionForImageMime(mimeType);

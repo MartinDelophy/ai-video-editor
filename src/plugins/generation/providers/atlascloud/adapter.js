@@ -164,19 +164,25 @@ export function createAtlasCloudAdapter({
 
       const waitToRetry = (attempt) => sleep(pollIntervalMs * attempt, signal);
       const deadline = Date.now() + maxPollMs;
-      while (!DONE_STATUSES.has(generation.status) && !FAILED_STATUSES.has(generation.status)) {
-        if (Date.now() >= deadline) {
+      const checkDeadline = (waitMs = 0) => {
+        if (Date.now() + waitMs >= deadline) {
           throw atlasCloudError(
             "atlascloud_generation_timeout",
             `Atlas Cloud generation ${generation.id} did not finish in time.`,
           );
         }
+      };
+      while (!DONE_STATUSES.has(generation.status) && !FAILED_STATUSES.has(generation.status)) {
+        checkDeadline();
         onState?.("running");
         await sleep(pollIntervalMs, signal);
         const statusUrl = `${ATLASCLOUD_API_BASE}/model/prediction/${encodeURIComponent(String(generation.id))}`;
-        const update = await retryRead(() => requestJson(apiKey, statusUrl, { signal }), waitToRetry);
+        const update = await retryRead(() => requestJson(apiKey, statusUrl, { signal }), (attempt) => {
+          checkDeadline(pollIntervalMs * attempt);
+          return waitToRetry(attempt);
+        });
         // An answer cut off on the way has no id: keep the one from the submit.
-        generation = { id: generation.id, ...update };
+        generation = { ...update, id: generation.id };
       }
       if (FAILED_STATUSES.has(generation.status)) {
         const detail = typeof generation.error === "string" ? generation.error : generation.error?.message;
@@ -209,7 +215,11 @@ export function createAtlasCloudAdapter({
                 { status: response.status },
               );
             }
-            return response.blob();
+            const file = await response.blob();
+            if (!file.size) {
+              throw atlasCloudError("atlascloud_download_failed", `Atlas Cloud returned an empty ${kind}.`);
+            }
+            return file;
           }, waitToRetry);
         } catch (error) {
           if (error?.name === "AbortError" || signal?.aborted || error?.code) throw error;
@@ -218,9 +228,6 @@ export function createAtlasCloudAdapter({
             `Could not download the generated ${kind}.`,
             { detail: error?.message },
           );
-        }
-        if (!blob.size) {
-          throw atlasCloudError("atlascloud_download_failed", `Atlas Cloud returned an empty ${kind}.`);
         }
         const mimeType = blob.type || (isVideo ? "video/mp4" : "image/png");
         const extension = isVideo ? "mp4" : extensionForImageMime(mimeType);

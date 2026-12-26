@@ -9,6 +9,7 @@ test("the result download is tried again without a second create", async () => {
   const downloads = [
     () => { throw new TypeError("Failed to fetch"); },
     () => ({ ok: false, status: 503 }),
+    () => ({ ok: true, status: 200, blob: async () => new Blob([]) }),
     () => ({ ok: true, status: 200, blob: async () => new Blob(["x"], { type: "video/mp4" }) }),
   ];
   const adapter = createMagicHourAdapter({
@@ -31,5 +32,5 @@ test("the result download is tried again without a second create", async () => {
     connection: { apiKey: "test-key" },
   });
   assert.equal(outputs.length, 1);
-  assert.deepEqual(calls, ["POST https://api.magichour.ai/v1/text-to-video", ...Array(3).fill("GET https://cdn.example/out.mp4")]);
+  assert.deepEqual(calls, ["POST https://api.magichour.ai/v1/text-to-video", ...Array(4).fill("GET https://cdn.example/out.mp4")]);
 });

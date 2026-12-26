@@ -210,6 +210,8 @@ for (const stage of ["status check", "download"]) {
     ];
     if (stage === "status check") {
       faults.push(() => ({ ok: true, status: 200, json: async () => { throw new SyntaxError("Unexpected end of JSON input"); } }));
+    } else {
+      faults.push(() => ({ ok: true, status: 200, blob: async () => new Blob([]) }));
     }
     const expectedCalls = faults.length + 1;
     const artifact = `${API}/media/artifacts/job-r/0`;

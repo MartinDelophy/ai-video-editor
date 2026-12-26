@@ -200,7 +200,12 @@ for (const stage of ["status check", "download"]) {
       () => jsonResponse({}, 503),
     ];
     if (stage === "status check") {
-      faults.push(() => ({ ok: true, status: 200, json: async () => { throw new SyntaxError("Unexpected end of JSON input"); } }));
+      faults.push(
+        () => ({ ok: true, status: 200, json: async () => { throw new SyntaxError("Unexpected end of JSON input"); } }),
+        () => jsonResponse({ data: { id: null, status: "processing" } }),
+      );
+    } else {
+      faults.push(() => ({ ok: true, status: 200, blob: async () => new Blob([]) }));
     }
     const expectedCalls = faults.length + 1;
     const calls = [];
@@ -228,3 +233,24 @@ for (const stage of ["status check", "download"]) {
     assert.equal(calls.filter((call) => call === `GET ${stage}`).length, expectedCalls);
   });
 }
+
+test("retries of a failed status check stay inside the poll limit", async () => {
+  let statusChecks = 0;
+  const adapter = createAtlasCloudAdapter({
+    pollIntervalMs: 20,
+    maxPollMs: 30,
+    fetchImpl: async (url) => {
+      if (url === "https://api.atlascloud.ai/api/v1/model/generateVideo") return jsonResponse({ data: { id: "gen-7", status: "processing" } });
+      statusChecks += 1;
+      throw new TypeError("Failed to fetch");
+    },
+  });
+  await assert.rejects(
+    adapter.generate({
+      request: { mode: "text-to-video", prompt: "waves", ratio: "16:9", duration: 5 },
+      connection: { apiKey: "test-key" },
+    }),
+    (error) => error.code === "atlascloud_generation_timeout",
+  );
+  assert.equal(statusChecks, 1);
+});

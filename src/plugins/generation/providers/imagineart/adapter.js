@@ -155,19 +155,25 @@ export function createImagineArtAdapter({
 
       const waitToRetry = (attempt) => sleep(pollIntervalMs * attempt, signal);
       const deadline = Date.now() + maxPollMs;
-      while (!TERMINAL_STATUSES.has(generation.status)) {
-        if (Date.now() >= deadline) {
+      const checkDeadline = (waitMs = 0) => {
+        if (Date.now() + waitMs >= deadline) {
           throw imagineArtError(
             "imagineart_generation_timeout",
             `ImagineArt generation ${generation.id} did not finish in time.`,
           );
         }
+      };
+      while (!TERMINAL_STATUSES.has(generation.status)) {
+        checkDeadline();
         onState?.("running");
         await sleep(pollIntervalMs, signal);
         const statusPath = `/generations/${encodeURIComponent(String(generation.id))}/status`;
-        const update = await retryRead(() => requestJson(apiKey, statusPath, { signal }), waitToRetry);
+        const update = await retryRead(() => requestJson(apiKey, statusPath, { signal }), (attempt) => {
+          checkDeadline(pollIntervalMs * attempt);
+          return waitToRetry(attempt);
+        });
         // An answer cut off on the way has no id: keep the one from the submit.
-        generation = { id: generation.id, ...update };
+        generation = { ...update, id: generation.id };
       }
       if (generation.status === "failed") {
         const detail = typeof generation.error === "string" ? generation.error : generation.error?.message;
@@ -200,7 +206,11 @@ export function createImagineArtAdapter({
                 { status: response.status },
               );
             }
-            return response.blob();
+            const file = await response.blob();
+            if (!file.size) {
+              throw imagineArtError("imagineart_download_failed", `ImagineArt returned an empty ${kind}.`);
+            }
+            return file;
           }, waitToRetry);
         } catch (error) {
           if (error?.name === "AbortError" || signal?.aborted || error?.code) throw error;
@@ -209,9 +219,6 @@ export function createImagineArtAdapter({
             `Could not download the generated ${kind}.`,
             { detail: error?.message },
           );
-        }
-        if (!blob.size) {
-          throw imagineArtError("imagineart_download_failed", `ImagineArt returned an empty ${kind}.`);
         }
         const mimeType = blob.type || (isVideo ? "video/mp4" : "image/png");
         const extension = isVideo ? "mp4" : extensionForImageMime(mimeType);

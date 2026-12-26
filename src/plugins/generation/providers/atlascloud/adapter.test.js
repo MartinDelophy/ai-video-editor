@@ -192,3 +192,65 @@ test("a failed result download surfaces a stable download error code", async () 
     (error) => error.code === "atlascloud_download_failed" && error.status === 404,
   );
 });
+
+for (const stage of ["status check", "download"]) {
+  test(`a running generation is not lost to a failed ${stage}`, async () => {
+    const faults = [
+      () => { throw new TypeError("Failed to fetch"); },
+      () => jsonResponse({}, 503),
+    ];
+    if (stage === "status check") {
+      faults.push(
+        () => ({ ok: true, status: 200, json: async () => { throw new SyntaxError("Unexpected end of JSON input"); } }),
+        () => jsonResponse({ data: { id: null, status: "processing" } }),
+      );
+    } else {
+      faults.push(() => ({ ok: true, status: 200, blob: async () => new Blob([]) }));
+    }
+    const expectedCalls = faults.length + 1;
+    const calls = [];
+    const adapter = createAtlasCloudAdapter({
+      pollIntervalMs: 1,
+      fetchImpl: async (url, { method = "GET" } = {}) => {
+        const step = {
+          "https://api.atlascloud.ai/api/v1/model/generateVideo": "submit",
+          "https://api.atlascloud.ai/api/v1/model/prediction/gen-6": "status check",
+          "https://cdn.example/out.mp4": "download",
+        }[url];
+        if (!step) throw new Error(`Unexpected request: ${url}`);
+        calls.push(`${method} ${step}`);
+        if (step === stage && faults.length) return faults.shift()();
+        if (step === "submit") return jsonResponse({ data: { id: "gen-6", status: "processing" } });
+        return jsonResponse({ data: { id: "gen-6", status: "completed", outputs: ["https://cdn.example/out.mp4"] } });
+      },
+    });
+    const { outputs } = await adapter.generate({
+      request: { mode: "text-to-video", prompt: "waves", ratio: "16:9", duration: 5 },
+      connection: { apiKey: "test-key" },
+    });
+    assert.equal(outputs[0].provenance.generationId, "gen-6");
+    assert.equal(calls.filter((call) => call === "POST submit").length, 1);
+    assert.equal(calls.filter((call) => call === `GET ${stage}`).length, expectedCalls);
+  });
+}
+
+test("retries of a failed status check stay inside the poll limit", async () => {
+  let statusChecks = 0;
+  const adapter = createAtlasCloudAdapter({
+    pollIntervalMs: 20,
+    maxPollMs: 30,
+    fetchImpl: async (url) => {
+      if (url === "https://api.atlascloud.ai/api/v1/model/generateVideo") return jsonResponse({ data: { id: "gen-7", status: "processing" } });
+      statusChecks += 1;
+      throw new TypeError("Failed to fetch");
+    },
+  });
+  await assert.rejects(
+    adapter.generate({
+      request: { mode: "text-to-video", prompt: "waves", ratio: "16:9", duration: 5 },
+      connection: { apiKey: "test-key" },
+    }),
+    (error) => error.code === "atlascloud_generation_timeout",
+  );
+  assert.equal(statusChecks, 1);
+});

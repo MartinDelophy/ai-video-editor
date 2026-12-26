@@ -1,4 +1,5 @@
 import { extensionForImageMime } from "../../host.js";
+import { retryRead } from "../shared/retry.js";
 
 export const IMAGINEART_API_BASE = "https://api.imagine.art/v1";
 export const IMAGINEART_IMAGE_MODEL = "imagineart-2.0";
@@ -152,21 +153,27 @@ export function createImagineArtAdapter({
         throw imagineArtError("imagineart_request_failed", "ImagineArt did not return a generation id.");
       }
 
+      const waitToRetry = (attempt) => sleep(pollIntervalMs * attempt, signal);
       const deadline = Date.now() + maxPollMs;
-      while (!TERMINAL_STATUSES.has(generation.status)) {
-        if (Date.now() >= deadline) {
+      const checkDeadline = (waitMs = 0) => {
+        if (Date.now() + waitMs >= deadline) {
           throw imagineArtError(
             "imagineart_generation_timeout",
             `ImagineArt generation ${generation.id} did not finish in time.`,
           );
         }
+      };
+      while (!TERMINAL_STATUSES.has(generation.status)) {
+        checkDeadline();
         onState?.("running");
         await sleep(pollIntervalMs, signal);
-        generation = await requestJson(
-          apiKey,
-          `/generations/${encodeURIComponent(String(generation.id))}/status`,
-          { signal },
-        );
+        const statusPath = `/generations/${encodeURIComponent(String(generation.id))}/status`;
+        const update = await retryRead(() => requestJson(apiKey, statusPath, { signal }), (attempt) => {
+          checkDeadline(pollIntervalMs * attempt);
+          return waitToRetry(attempt);
+        });
+        // An answer cut off on the way has no id: keep the one from the submit.
+        generation = { ...update, id: generation.id };
       }
       if (generation.status === "failed") {
         const detail = typeof generation.error === "string" ? generation.error : generation.error?.message;
@@ -190,15 +197,21 @@ export function createImagineArtAdapter({
       for (const [index, url] of urls.entries()) {
         let blob;
         try {
-          const response = await fetchImpl(url, { signal });
-          if (!response.ok) {
-            throw imagineArtError(
-              "imagineart_download_failed",
-              `Could not download the generated ${kind} (${response.status}).`,
-              { status: response.status },
-            );
-          }
-          blob = await response.blob();
+          blob = await retryRead(async () => {
+            const response = await fetchImpl(url, { signal });
+            if (!response.ok) {
+              throw imagineArtError(
+                "imagineart_download_failed",
+                `Could not download the generated ${kind} (${response.status}).`,
+                { status: response.status },
+              );
+            }
+            const file = await response.blob();
+            if (!file.size) {
+              throw imagineArtError("imagineart_download_failed", `ImagineArt returned an empty ${kind}.`);
+            }
+            return file;
+          }, waitToRetry);
         } catch (error) {
           if (error?.name === "AbortError" || signal?.aborted || error?.code) throw error;
           throw imagineArtError(
@@ -206,9 +219,6 @@ export function createImagineArtAdapter({
             `Could not download the generated ${kind}.`,
             { detail: error?.message },
           );
-        }
-        if (!blob.size) {
-          throw imagineArtError("imagineart_download_failed", `ImagineArt returned an empty ${kind}.`);
         }
         const mimeType = blob.type || (isVideo ? "video/mp4" : "image/png");
         const extension = isVideo ? "mp4" : extensionForImageMime(mimeType);

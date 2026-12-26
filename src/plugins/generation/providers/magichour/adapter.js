@@ -1,4 +1,5 @@
 import { extensionForImageMime } from "../../host.js";
+import { retryRead } from "../shared/retry.js";
 
 export const MAGIC_HOUR_API_BASE = "https://api.magichour.ai/v1";
 // "default" lets Magic Hour pick a model the connected account can use.
@@ -200,15 +201,21 @@ export function createMagicHourAdapter({
       for (const [index, url] of urls.entries()) {
         let blob;
         try {
-          const response = await fetchImpl(url, { signal });
-          if (!response.ok) {
-            throw magicHourError(
-              "magichour_download_failed",
-              `Could not download the generated ${kind} (${response.status}).`,
-              { status: response.status },
-            );
-          }
-          blob = await response.blob();
+          blob = await retryRead(async () => {
+            const response = await fetchImpl(url, { signal });
+            if (!response.ok) {
+              throw magicHourError(
+                "magichour_download_failed",
+                `Could not download the generated ${kind} (${response.status}).`,
+                { status: response.status },
+              );
+            }
+            const file = await response.blob();
+            if (!file.size) {
+              throw magicHourError("magichour_download_failed", `Magic Hour returned an empty ${kind}.`);
+            }
+            return file;
+          }, (attempt) => sleep(pollIntervalMs * attempt, signal));
         } catch (error) {
           if (error?.name === "AbortError" || signal?.aborted || error?.code) throw error;
           throw magicHourError(
@@ -216,9 +223,6 @@ export function createMagicHourAdapter({
             `Could not download the generated ${kind}.`,
             { detail: error?.message },
           );
-        }
-        if (!blob.size) {
-          throw magicHourError("magichour_download_failed", `Magic Hour returned an empty ${kind}.`);
         }
         const mimeType = blob.type || (isVideo ? "video/mp4" : "image/png");
         const extension = isVideo ? "mp4" : extensionForImageMime(mimeType);

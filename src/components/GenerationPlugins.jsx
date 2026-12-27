@@ -1,5 +1,6 @@
 import {
   ArrowSquareOut,
+  ArrowsSplit,
   CaretDown,
   Check,
   CheckCircle,
@@ -201,12 +202,17 @@ const HARYAI_COPY = {
   id: { haryaiDescription: "Buat video dengan kunci API Anda", haryaiApiKey: "Kunci API HaryAI", haryaiConnect: "Hubungkan HaryAI", haryaiGetKey: "Dapatkan kunci API", haryaiNote: "Daftar model berasal dari HaryAI. Kunci hanya disimpan di memori selama sesi ini dan hanya dikirim ke api.haryai.com.", haryaiImageVideo: "Gambar ke video", haryaiFirstFrame: "Bingkai pertama", haryaiResolution: "Resolusi", haryaiNetworkError: "Tidak dapat menghubungi HaryAI. Periksa koneksi lalu coba lagi.", haryaiAuthError: "HaryAI menolak kunci API ini. Periksa kunci lalu coba lagi.", haryaiRefused: "HaryAI tidak menerima permintaan ini", haryaiFailed: "HaryAI tidak dapat membuat video ini", haryaiSubmitUnclear: "HaryAI belum mengonfirmasi apakah video ini sudah dimulai. Periksa dasbor HaryAI sebelum membuat lagi agar tidak membayar dua kali.", haryaiUnresolved: "HaryAI belum mengonfirmasi hasilnya dan video mungkin masih dibuat. Biarkan halaman ini terbuka lalu buat lagi dengan pengaturan yang sama untuk mengambilnya. Ini tidak memulai video kedua.", haryaiDownloadFailed: "Video sudah siap, tetapi tidak dapat diunduh. Biarkan halaman ini terbuka lalu buat lagi dengan pengaturan yang sama untuk mengunduhnya. Ini tidak memulai video kedua." },
 };
 
+// English only for now: getCopy falls back to it for every other language.
+const LITELLM_COPY = {
+  en: { litellmDescription: "Images and video from the models on your LiteLLM proxy", litellmEndpoint: "LiteLLM proxy address", litellmApiKey: "LiteLLM API key (optional)", litellmConnect: "Connect LiteLLM", litellmNote: "Lists the image and video models this key can use. Your key stays in memory for this session and is sent only to your proxy.", litellmNoModels: "This proxy has no image or video models for this key. Set model_info.mode to image_generation or video_generation in the proxy config.", litellmNetworkError: "Could not reach the LiteLLM proxy. Check the address and that it allows this editor's origin (CORS).", litellmAuthError: "The LiteLLM proxy rejected this API key. Check the key and try again.", litellmRateLimited: "The LiteLLM proxy is rate limiting requests. Wait a moment and try again.", litellmDownloadFailed: "The result was generated but could not be downloaded. Try again." },
+};
+
 const pluginCopies = new Map();
 function getCopy(language) {
   const key = String(language || "en").toLowerCase();
   if (pluginCopies.has(key)) return pluginCopies.get(key);
   const t = createTranslator(key);
-  const copy = { ref: REFERENCE_COPY[key] || REFERENCE_COPY.en, ...(COPY[key] || COPY.en), ...(AUTH_RECOVERY_COPY[key] || AUTH_RECOVERY_COPY.en), ...(LOCAL_COPY[key] || LOCAL_COPY.en), ...(IMAGINE_COPY[key] || IMAGINE_COPY.en), ...(ATLAS_COPY[key] || ATLAS_COPY.en), ...(MAGIC_HOUR_COPY[key] || MAGIC_HOUR_COPY.en), ...(MARTLLM_COPY[key] || MARTLLM_COPY.en), ...(LOOPLING_COPY[key] || LOOPLING_COPY.en), ...(STUDIO_ROUTER_COPY[key] || STUDIO_ROUTER_COPY.en), ...(HARYAI_COPY[key] || HARYAI_COPY.en), ...(WAN_COPY[key] || WAN_COPY.en) };
+  const copy = { ref: REFERENCE_COPY[key] || REFERENCE_COPY.en, ...(COPY[key] || COPY.en), ...(AUTH_RECOVERY_COPY[key] || AUTH_RECOVERY_COPY.en), ...(LOCAL_COPY[key] || LOCAL_COPY.en), ...(IMAGINE_COPY[key] || IMAGINE_COPY.en), ...(ATLAS_COPY[key] || ATLAS_COPY.en), ...(MAGIC_HOUR_COPY[key] || MAGIC_HOUR_COPY.en), ...(MARTLLM_COPY[key] || MARTLLM_COPY.en), ...(LOOPLING_COPY[key] || LOOPLING_COPY.en), ...(STUDIO_ROUTER_COPY[key] || STUDIO_ROUTER_COPY.en), ...(HARYAI_COPY[key] || HARYAI_COPY.en), ...(WAN_COPY[key] || WAN_COPY.en), ...(LITELLM_COPY[key] || LITELLM_COPY.en) };
   const assets = t("mineTab");
   for (const [field, value] of Object.entries(copy)) {
     if (typeof value === "string") copy[field] = value.replaceAll(key === "zh" ? / *My assets/g : "My assets", assets);
@@ -281,6 +287,17 @@ function getMartLLMError(copy, code, fallback) {
   if (code === "martllm_insufficient_credits") return copy.martllmCredits;
   if (code === "martllm_download_failed") return copy.martllmDownloadFailed;
   if (code?.startsWith("martllm_")) return copy.martllmRequestFailed;
+  return fallback;
+}
+
+// Proxy errors (unknown model, budget exceeded, key not allowed) say what to
+// change, so they are shown as sent.
+function getLiteLLMError(copy, code, fallback) {
+  if (code === "litellm_network_error") return copy.litellmNetworkError;
+  if (code === "litellm_unauthorized") return copy.litellmAuthError;
+  if (code === "litellm_rate_limited") return copy.litellmRateLimited;
+  if (code === "litellm_download_failed") return copy.litellmDownloadFailed;
+  if (code === "litellm_no_models") return copy.litellmNoModels;
   return fallback;
 }
 
@@ -475,7 +492,7 @@ export function PluginCatalogPanel({ language, plugins, onOpenInspector, onOpenA
 const providerErrors = {
   imagineart: getImagineArtError, atlascloud: getAtlasCloudError, magichour: getMagicHourError,
   martllm: getMartLLMError, loopling: getLooplingError, studiorouter: getStudioRouterError,
-  haryai: getHaryAIError, wan: getWanError,
+  haryai: getHaryAIError, wan: getWanError, litellm: getLiteLLMError,
 };
 
 function GenerationBody({ copy, plugins, mode, setMode, modes, prompt, setPrompt, children }) {
@@ -1022,6 +1039,57 @@ function WanInspector({ copy, plugins }) {
   );
 }
 
+const LITELLM_IMAGE_RATIOS = ["16:9", "9:16", "1:1", "4:3", "3:4"];
+const LITELLM_VIDEO_RATIOS = ["16:9", "9:16"];
+
+function LiteLLMInspector({ copy, plugins }) {
+  const connection = plugins.connections.litellm;
+  const [endpoint, setEndpoint] = useState(connection.endpoint);
+  const [apiKey, setApiKey] = useState("");
+  const [mode, setMode] = useState("text-to-image");
+  const [model, setModel] = useState("");
+  const [prompt, setPrompt] = useState("");
+  const [ratio, setRatio] = useState("16:9");
+  const [duration, setDuration] = useState("4");
+  const running = plugins.job.providerId === "litellm" && ["queued", "running"].includes(plugins.job.state);
+  if (connection.state !== "connected") {
+    const busy = connection.state === "connecting";
+    return (
+      <div className="plugin-connect-view">
+        <span className="plugin-brand-mark large is-violet"><ArrowsSplit size={28} weight="duotone" /></span>
+        <h2>LiteLLM</h2><p>{copy.litellmDescription}</p>
+        <PluginCapabilities copy={copy} provider="litellm" />
+        <label className="plugin-field plugin-local-endpoint"><span>{copy.litellmEndpoint}</span><input value={endpoint} onChange={(event) => setEndpoint(event.target.value)} placeholder={connection.endpoint} spellCheck={false} /></label>
+        <label className="plugin-field plugin-local-endpoint"><span>{copy.litellmApiKey}</span><input type="password" value={apiKey} onChange={(event) => setApiKey(event.target.value)} autoComplete="off" spellCheck={false} /></label>
+        <button type="button" className="plugin-button primary wide" disabled={busy} onClick={() => plugins.connectLiteLLM(endpoint, apiKey).catch(() => {})}>{busy ? <SpinnerGap className="spin" size={17} /> : <LinkSimple size={17} />}{copy.litellmConnect}</button>
+        <div className="plugin-secure-note"><ShieldCheck size={17} weight="duotone" /><span>{copy.litellmNote}</span></div>
+        {connection.error ? <p className="plugin-error">{copy.connectionError}: {getLiteLLMError(copy, connection.errorCode, connection.error)}</p> : null}
+      </div>
+    );
+  }
+  const imageModels = connection.imageModels || [];
+  const videoModels = connection.videoModels || [];
+  const activeMode = (mode === "text-to-video" ? videoModels : imageModels).length ? mode : imageModels.length ? "text-to-image" : "text-to-video";
+  const isVideo = activeMode === "text-to-video";
+  const models = isVideo ? videoModels : imageModels;
+  const activeModel = models.includes(model) ? model : models[0];
+  const ratios = isVideo ? LITELLM_VIDEO_RATIOS : LITELLM_IMAGE_RATIOS;
+  const activeRatio = ratios.includes(ratio) ? ratio : ratios[0];
+  return (
+    <div className="plugin-generator">
+      <LocalConnectedBanner copy={copy} name="LiteLLM" endpoint={connection.endpoint} onDisconnect={() => { setApiKey(""); plugins.disconnectLiteLLM(); }} />
+      <GenerationBody {...{ copy, plugins, prompt, setPrompt }} mode={activeMode} setMode={setMode} modes={[imageModels.length ? ["text-to-image", copy.textImage] : null, videoModels.length ? ["text-to-video", copy.textVideo] : null].filter(Boolean)}>
+        <label className="plugin-field"><span>{copy.model}</span><select value={activeModel} onChange={(event) => setModel(event.target.value)}>{models.map((item) => <option key={item}>{item}</option>)}</select></label>
+        <label className="plugin-field"><span>{copy.prompt}</span><textarea value={prompt} onChange={(event) => setPrompt(event.target.value)} placeholder={copy.placeholder} maxLength={2000} /><small>{prompt.length}/2000</small></label>
+        <div className="plugin-field-row"><label className="plugin-field"><span>{copy.ratio}</span><select value={activeRatio} onChange={(event) => setRatio(event.target.value)}>{ratios.map((item) => <option key={item}>{item}</option>)}</select></label>{isVideo ? <label className="plugin-field"><span>{copy.duration}</span><select value={duration} onChange={(event) => setDuration(event.target.value)}><option value="4">4s</option><option value="8">8s</option></select></label> : null}</div>
+        {plugins.job.providerId === "litellm" ? <JobStatus copy={copy} plugins={plugins} errorMessage={getLiteLLMError(copy, plugins.job.errorCode, plugins.job.message)} /> : null}
+        <button type="button" className="plugin-button primary wide generation" disabled={!prompt.trim() || running} onClick={() => plugins.generateWithLiteLLM({ mode: activeMode, model: activeModel, prompt, ratio: activeRatio, duration: Number(duration) })}>{running ? <SpinnerGap className="spin" size={18} /> : <ArrowsSplit size={18} weight="fill" />}{running ? copy.generating : copy.generate}</button>
+        <p className="plugin-prototype-note">{copy.litellmNote}</p>
+      </GenerationBody>
+    </div>
+  );
+}
+
 export function PluginInspector({ language, plugins }) {
   const copy = getCopy(language);
   const Inspector = {
@@ -1030,6 +1098,7 @@ export function PluginInspector({ language, plugins }) {
     atlascloud: AtlasCloudInspector,
     magichour: MagicHourInspector,
     martllm: MartLLMInspector,
+    litellm: LiteLLMInspector,
     loopling: LooplingInspector,
     studiorouter: StudioRouterInspector,
     haryai: HaryAIInspector,

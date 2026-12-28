@@ -1,6 +1,6 @@
 # Timeline Studio — Editor de vídeo con IA en el navegador
 
-[English](README.md) | [中文](README.zh-CN.md) | [日本語](README.ja.md) | [한국어](README.ko.md) | **Español** | [Français](README.fr.md) | [Deutsch](README.de.md) | [Português](README.pt-BR.md) | [ไทย](README.th.md) | [Tiếng Việt](README.vi.md) | [Русский](README.ru.md) | [العربية](README.ar.md) | [Bahasa Indonesia](README.id.md)
+[English](README.md) | [中文](README.zh-CN.md) | [日本語](README.ja.md) | [한국어](README.ko.md) | **Español** | [Français](README.fr.md) | [Deutsch](README.de.md) | [Português](README.pt-BR.md) | [ไทย](README.th.md) | [Tiếng Việt](README.vi.md) | [Русский](README.ru.md) | [العربية](README.ar.md) | [Bahasa Indonesia](README.id.md) | [Italiano](README.it.md)
 
 [![skills.sh](https://skills.sh/b/MartinDelophy/ai-video-editor)](https://skills.sh/MartinDelophy/ai-video-editor)
 [![Ver todas las personas que han contribuido](https://img.shields.io/github/contributors/MartinDelophy/ai-video-editor?style=flat-square)](https://github.com/MartinDelophy/ai-video-editor/graphs/contributors)
@@ -32,11 +32,27 @@ El usuario será el único responsable de cualquier consecuencia legal derivada 
 
 ## Novedades del proyecto
 
+- **2026-12-28** — El flujo óptico suaviza el parpadeo y los movimientos de los labios del avatar. Si WebGPU se interrumpe, el editor vuelve a intentarlo. En «Alta calidad» puedes reanudar la generación tras recargar la página con los mismos archivos y ajustes en el mismo navegador.
+  - Tres nuevos efectos siguen el rostro en movimiento — Mariposas de cristal, Corona lunar y Visor cibernético.
+  - Con loopling puedes generar vídeos a partir de texto o imágenes. Los subtítulos WebVTT importados muestran correctamente las comillas y las referencias numéricas de caracteres.
+- **2026-12-27** — Ante un fallo temporal de red, los complementos de generación vuelven a consultar el estado o a descargar el archivo sin enviar una nueva tarea.
+- **2026-12-24** — Se incorpora MartLLM. La narración mantiene las horas y las proporciones en un mismo segmento y reconoce los apóstrofos tipográficos y las rayas en inglés.
+- **2026-12-22** — Se incorporan ImagineArt, Atlas Cloud y Magic Hour. El chat de Claude está disponible en 13 idiomas y solo aparece cuando el servidor configurado responde. Al exportar, los subtítulos cambian en el fotograma exacto del corte.
+- **2026-12-21** — [v1.1.0](https://github.com/MartinDelophy/ai-video-editor/releases/tag/v1.1.0) añade el guardado automático en el navegador, la búsqueda y sustitución en todos los subtítulos y la importación y exportación de capítulos mediante marcas de tiempo de YouTube o WebVTT.
+
+[Últimos commits de main](https://github.com/MartinDelophy/ai-video-editor/commits/main/)
+
+<details>
+<summary>Novedades anteriores</summary>
+
 - **2026-11-13** — Al importar vídeos, las miniaturas de la línea de tiempo se extraen por lotes. La vista previa responde antes al arrastrar el cabezal y conserva los tiempos de los fotogramas. Al arrastrar el cabezal se evitan cálculos repetidos, especialmente en proyectos con muchos clips.
 - **2026-11-10** — La biblioteca multimedia incluye 120 efectos de sonido que puedes buscar, escuchar y añadir a la línea de tiempo. Los efectos y la música comparten una curva. Arrastra el centro para ajustar el volumen y los dos puntos para cambiar los fundidos. Vórtice de recuerdos añade efectos en los golpes clave. Al arrastrar varios clips seleccionados aparece una guía de alineación y el grupo se ajusta sin cambiar la distancia entre ellos.
 - **2026-11-09** — Añadimos dos plantillas rítmicas editables. Perspectiva 3D combina cuatro franjas que se abren y cierran con 16 tarjetas de imagen en imagen sustituibles. Vórtice de recuerdos construye el túnel de vidrieras con fotos o fotogramas de los 48 espacios y luego muestra los planos completos. Las ruedas de color de escritorio incluyen un desfile RGB para comprobar los niveles SDR tras la corrección. La exportación 4K sin conexión carga solo los medios necesarios y reduce el uso de memoria al guardar archivos MP4 y MOV grandes.
 - **2026-11-08** — En el diálogo Reemplazar clip, arrastra los tiradores para ajustar cada extremo o arrastra el intervalo seleccionado para moverlo sin cambiar su duración ni su velocidad. El icono de cierre queda centrado en ordenador y móvil. El panel de propiedades sigue al clip seleccionado en la línea de tiempo o en la vista previa. Los ajustes de imagen en imagen aprovechan toda la altura disponible y se pueden desplazar. La vista previa resalta los clips visuales seleccionados y los rombos marcan sus fotogramas clave. Los nombres de pistas VFX caben en la columna y la vista previa de efectos es más ligera al arrastrar el cabezal. Añadimos Cartas giratorias, una plantilla cuadrada con una intro de neón, diez cortes sustituibles y música al tempo. Arrastra un rombo de un clip visual o de superposición para ajustar el tiempo de su fotograma clave. Cada palo de Cartas giratorias admite fotos o vídeos. Añadimos cuatro plantillas editables: siete paneles, película neón, ondas concéntricas y máscaras escalonadas. WebMCP permite revisar y añadir plantillas rítmicas, consultar efectos de la línea de tiempo y configurar transiciones de máscara. La Skill de Timeline Studio explica el flujo.
 - **2026-11-07** — Añadimos Plantillas después de Efectos especiales. Usa tus imágenes, vídeos y música opcional en el montaje editable de tres paneles y ajusta el tempo antes de añadirlo a la línea de tiempo. Mejoramos la fluidez de la trama y de los paneles en la vista previa. Los ajustes de la plantilla están en el panel derecho y la música incluida sigue el BPM. Haz clic derecho en un clip principal o superpuesto para sustituirlo por un intervalo elegido sin cambiar su posición ni duración. La vista previa decodifica con antelación el siguiente plano y los clips superpuestos para suavizar los cortes. El cuadro de sustitución muestra miniaturas y nombres, una barra horizontal a partir de cinco elementos y la velocidad necesaria para ajustar el intervalo seleccionado.
+
+</details>
+
 Consulta el [Roadmap](ROADMAP.md) para el trabajo planificado, [Releases](https://github.com/MartinDelophy/ai-video-editor/releases) para los cambios publicados e [Issues](https://github.com/MartinDelophy/ai-video-editor/issues) para tareas y errores.
 
 ## ¿Qué puede producir?

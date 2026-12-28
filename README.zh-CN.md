@@ -1,6 +1,6 @@
 # Timeline Studio — 浏览器 AI 视频编辑器
 
-[English](README.md) | **中文** | [日本語](README.ja.md) | [한국어](README.ko.md) | [Español](README.es.md) | [Français](README.fr.md) | [Deutsch](README.de.md) | [Português](README.pt-BR.md) | [ไทย](README.th.md) | [Tiếng Việt](README.vi.md) | [Русский](README.ru.md) | [العربية](README.ar.md) | [Bahasa Indonesia](README.id.md)
+[English](README.md) | **中文** | [日本語](README.ja.md) | [한국어](README.ko.md) | [Español](README.es.md) | [Français](README.fr.md) | [Deutsch](README.de.md) | [Português](README.pt-BR.md) | [ไทย](README.th.md) | [Tiếng Việt](README.vi.md) | [Русский](README.ru.md) | [العربية](README.ar.md) | [Bahasa Indonesia](README.id.md) | [Italiano](README.it.md)
 
 [![在线体验](https://img.shields.io/badge/在线体验-Timeline_Studio-35ead9?style=flat-square)](https://video-editor.ai-creator.top/)
 [![GitHub Release](https://img.shields.io/github/v/release/MartinDelophy/ai-video-editor?style=flat-square)](https://github.com/MartinDelophy/ai-video-editor/releases)
@@ -35,11 +35,27 @@ Anna 版将 AI 辅助剪辑与工程续作接入同一体验：
 
 ## 项目动态
 
+- **2026-12-28** — 数字人口播通过光流平滑眨眼和口型变化。WebGPU 中断后会自动重试。选择「高质量」生成时，即使刷新页面，也能在同一浏览器用原素材和设置从断点继续。
+  - 「人物特效」新增「琉璃蝶」「月神冠」和「赛博风镜」，会跟随脸部动作。
+  - 用 loopling 可从文字或图片生成视频。导入 WebVTT 字幕时，引号和用数字编码的字符能正确显示。
+- **2026-12-27** — 生成插件遇到临时网络故障时，会重试任务状态查询和文件下载，无需重新提交生成任务。
+- **2026-12-24** — 生成插件新增 MartLLM。配音分段时不会再拆开 `12:30`、`16:9` 这样的时间或比例，英文配音也能正确处理弯撇号和破折号。
+- **2026-12-22** — 新增 ImagineArt、Atlas Cloud 和 Magic Hour。Claude 对话支持 13 种界面语言，仅在已配置的服务可用时显示。导出时字幕在剪切点准确切换。
+- **2026-12-21** — [v1.1.0](https://github.com/MartinDelophy/ai-video-editor/releases/tag/v1.1.0) 支持在浏览器本地自动保存项目、批量查找替换字幕，以及通过 YouTube 时间戳或 WebVTT 导入导出章节。
+
+[查看 main 的最新提交](https://github.com/MartinDelophy/ai-video-editor/commits/main/)
+
+<details>
+<summary>更早的项目动态</summary>
+
 - **2026-11-13** — 导入视频时批量提取时间线缩略图。拖动播放头时预览更新更及时，帧时间点保持不变。 拖动播放头时减少重复计算，片段较多的工程响应更快。
 - **2026-11-10** — 媒体素材库新增 120 个音效，可搜索、试听并添加到时间轴。音效和背景音乐共用一条曲线，竖拖中段调音量，横拖两端圆点调淡入淡出。「回忆漩涡卡点」在关键节拍加入音效。 多选片段整体拖动时显示对齐辅助线，吸附后保留组内间距。
 - **2026-11-09** — 新增两个可编辑卡点模板。「3D 透视卡点」包含四组收放横幅和 16 张可单独替换的画中画卡片。「回忆漩涡卡点」用 48 个素材位的照片或视频帧拼成玻璃隧道，再逐段卡点切换。 桌面端色轮新增 RGB 示波器，可检查调色后的 SDR 通道电平。4K 离线导出按需加载当前画面素材，大体积 MP4 和 MOV 在编码过程中写入容器，减轻内存压力。
 - **2026-11-08** — 在「替换片段」弹窗中，拖动两端手柄可分别调整起点和终点，拖动中间选区可整体平移，取用时长和倍速保持不变。关闭图标在桌面和手机上均居中。 右侧属性跟随时间轴或播放器中选中的片段，画中画设置会填满可用空间并支持滚动。 选中画面或画中画片段时，预览会高亮对应图层，时间轴在关键帧的位置显示菱形。特效轨道名限制在左栏内，拖动播放头时降低特效预览开销。 新增「扑克牌旋转卡点」方屏模板，包含霓虹四花色开场、10 个可替换的卡点片段和随 BPM 调整的配乐。画面和画中画片段上的菱形可横向拖动，调整关键帧时间。 扑克牌旋转卡点支持为四个花色设置照片或视频。新增七分屏卡点、幻觉胶片卡点、水波纹蒙版卡点、错位蒙版卡点四个可换素材的模板。 WebMCP 支持审阅并追加卡点模板、读取时间轴特效和设置蒙版转场，Timeline Studio Skill 已同步操作流程。
 - **2026-11-07** — 在「特效」后新增「模板」工作区。三分屏卡点可换入自己的图片、视频和可选配乐，调整 BPM 后生成可编辑的时间轴。优化网点和多画面叠加的预览性能。 模板配置移到右侧，内置配乐随 BPM 卡点。主画面和画中画可右键选择「替换片段」，取用新素材指定的时间段并保留原有时间轴位置和时长。 预览会提前解码下一镜和即将入场的画中画，减少接缝处的停顿。 替换片段弹窗显示素材缩略图与文件名，超过四项可拖动自定义横向滚动条，取用区间会实时计算所需倍速。
+
+</details>
+
 在公开 [Roadmap](ROADMAP.md) 查看计划与 TODO，在 [Releases](https://github.com/MartinDelophy/ai-video-editor/releases) 查看已发布功能，在 [Issues](https://github.com/MartinDelophy/ai-video-editor/issues) 跟踪具体任务和缺陷。
 
 ## 它能制作什么？

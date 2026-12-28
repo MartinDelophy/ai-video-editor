@@ -1,6 +1,6 @@
 # Timeline Studio — Editor de vídeo com IA no navegador
 
-[English](README.md) | [中文](README.zh-CN.md) | [日本語](README.ja.md) | [한국어](README.ko.md) | [Español](README.es.md) | [Français](README.fr.md) | [Deutsch](README.de.md) | **Português** | [ไทย](README.th.md) | [Tiếng Việt](README.vi.md) | [Русский](README.ru.md) | [العربية](README.ar.md) | [Bahasa Indonesia](README.id.md)
+[English](README.md) | [中文](README.zh-CN.md) | [日本語](README.ja.md) | [한국어](README.ko.md) | [Español](README.es.md) | [Français](README.fr.md) | [Deutsch](README.de.md) | **Português** | [ไทย](README.th.md) | [Tiếng Việt](README.vi.md) | [Русский](README.ru.md) | [العربية](README.ar.md) | [Bahasa Indonesia](README.id.md) | [Italiano](README.it.md)
 
 [![skills.sh](https://skills.sh/b/MartinDelophy/ai-video-editor)](https://skills.sh/MartinDelophy/ai-video-editor)
 [![Ver todas as pessoas que contribuíram](https://img.shields.io/github/contributors/MartinDelophy/ai-video-editor?style=flat-square)](https://github.com/MartinDelophy/ai-video-editor/graphs/contributors)
@@ -32,11 +32,27 @@ O usuário é o único responsável por quaisquer consequências legais decorren
 
 ## Novidades do projeto
 
+- **2026-12-28** — O fluxo óptico suaviza as piscadas e os movimentos dos lábios do avatar. Se o WebGPU for interrompido, o editor tenta novamente. No modo “Alta qualidade”, você pode retomar a geração após recarregar a página usando os mesmos arquivos e ajustes no mesmo navegador.
+  - Três novos efeitos acompanham os movimentos do rosto — Borboletas de vidro, Coroa lunar e Visor cibernético.
+  - Com o loopling, você pode gerar vídeos a partir de textos ou imagens. As legendas WebVTT importadas agora exibem corretamente as aspas e as referências numéricas de caracteres.
+- **2026-12-27** — Em caso de falha temporária na rede, os plugins de geração repetem a consulta de status ou o download sem enviar uma nova solicitação de geração.
+- **2026-12-24** — Adicionamos o MartLLM. A narração mantém horários e proporções no mesmo segmento e reconhece apóstrofos tipográficos e travessões em inglês.
+- **2026-12-22** — Adicionamos ImagineArt, Atlas Cloud e Magic Hour. O chat do Claude está disponível em 13 idiomas e só aparece quando o servidor configurado está acessível. Na exportação, as legendas mudam no quadro exato do corte.
+- **2026-12-21** — [v1.1.0](https://github.com/MartinDelophy/ai-video-editor/releases/tag/v1.1.0) traz salvamento automático no navegador, busca e substituição em todas as legendas e importação e exportação de capítulos com marcações de tempo do YouTube ou WebVTT.
+
+[Últimos commits na main](https://github.com/MartinDelophy/ai-video-editor/commits/main/)
+
+<details>
+<summary>Atualizações anteriores</summary>
+
 - **2026-11-13** — Na importação de vídeos, as miniaturas da linha do tempo são extraídas em lote. A prévia acompanha melhor o cursor de reprodução ao arrastá-lo e mantém os mesmos tempos dos quadros. Arrastar o cursor de reprodução exige menos cálculos repetidos, especialmente em projetos com muitos clipes.
 - **2026-11-10** — A biblioteca de mídia agora tem 120 efeitos sonoros para buscar, ouvir e adicionar à linha do tempo. Efeitos e músicas usam a mesma curva. Arraste o centro para ajustar o volume e os dois pontos para ajustar a entrada e a saída graduais. Redemoinho de memórias adiciona efeitos sonoros nas batidas principais. Ao arrastar vários clipes selecionados, uma guia indica o alinhamento e o grupo encaixa sem alterar o espaçamento entre eles.
 - **2026-11-09** — Adicionamos dois modelos rítmicos editáveis. Perspectiva 3D combina quatro faixas que abrem e fecham com 16 cartões de imagem sobre imagem substituíveis. Redemoinho de memórias monta um túnel de vitrais com fotos ou quadros dos 48 espaços e depois mostra as cenas completas. As rodas de cor no desktop agora têm uma parada RGB para conferir os níveis SDR após a correção. A exportação 4K offline carrega a mídia sob demanda e reduz o uso de memória ao gravar arquivos MP4 e MOV grandes.
 - **2026-11-08** — Na janela Substituir clipe, arraste as alças para ajustar cada extremidade ou arraste o trecho selecionado para movê-lo mantendo a duração e a velocidade de reprodução. O ícone de fechar fica centralizado no computador e no celular. O painel de propriedades acompanha o clipe selecionado na linha do tempo ou na prévia. Os ajustes de imagem sobre imagem ocupam a altura disponível e podem ser rolados. A prévia destaca o clipe visual selecionado, e losangos marcam os quadros-chave nas faixas de imagem e sobreposição. Os nomes das faixas VFX cabem na coluna, e a prévia dos efeitos fica mais leve ao arrastar o cursor da linha do tempo. Adicionamos Cartas giratórias, um modelo quadrado com abertura neon, dez cortes substituíveis e trilha sincronizada com o BPM. Arraste um losango em um clipe de imagem ou sobreposição para mudar o tempo do quadro-chave. Cada naipe das cartas giratórias pode mostrar uma foto ou um vídeo. Quatro modelos editáveis foram adicionados: sete painéis, filme neon, ondas concêntricas e máscaras em degraus. O WebMCP permite revisar e anexar modelos rítmicos, inspecionar efeitos da linha do tempo e configurar transições de máscara. A Skill do Timeline Studio descreve o fluxo.
 - **2026-11-07** — Adicionamos Modelos depois dos efeitos especiais. Insira suas imagens, vídeos e música opcional na montagem editável em três painéis e ajuste o tempo antes de adicionar à linha do tempo. A prévia de retícula e de vários painéis ficou mais fluida. As configurações do modelo ficam no painel direito, e a trilha integrada acompanha o BPM. Clique com o botão direito em um clipe principal ou sobreposto para substituí-lo por um trecho escolhido sem alterar sua posição nem duração. A prévia decodifica antes do corte o plano seguinte e os próximos clipes sobrepostos para suavizar a reprodução. A janela de substituição mostra miniaturas, uma barra horizontal quando há mais de quatro mídias e a velocidade necessária para ajustar o trecho selecionado.
+
+</details>
+
 Consulte o [Roadmap](ROADMAP.md) para o trabalho planejado, [Releases](https://github.com/MartinDelophy/ai-video-editor/releases) para mudanças publicadas e [Issues](https://github.com/MartinDelophy/ai-video-editor/issues) para tarefas e erros.
 
 ## O que ele pode produzir?

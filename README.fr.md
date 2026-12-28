@@ -1,6 +1,6 @@
 # Timeline Studio — Éditeur vidéo IA dans le navigateur
 
-[English](README.md) | [中文](README.zh-CN.md) | [日本語](README.ja.md) | [한국어](README.ko.md) | [Español](README.es.md) | **Français** | [Deutsch](README.de.md) | [Português](README.pt-BR.md) | [ไทย](README.th.md) | [Tiếng Việt](README.vi.md) | [Русский](README.ru.md) | [العربية](README.ar.md) | [Bahasa Indonesia](README.id.md)
+[English](README.md) | [中文](README.zh-CN.md) | [日本語](README.ja.md) | [한국어](README.ko.md) | [Español](README.es.md) | **Français** | [Deutsch](README.de.md) | [Português](README.pt-BR.md) | [ไทย](README.th.md) | [Tiếng Việt](README.vi.md) | [Русский](README.ru.md) | [العربية](README.ar.md) | [Bahasa Indonesia](README.id.md) | [Italiano](README.it.md)
 
 [![skills.sh](https://skills.sh/b/MartinDelophy/ai-video-editor)](https://skills.sh/MartinDelophy/ai-video-editor)
 [![Voir toutes les personnes qui ont contribué](https://img.shields.io/github/contributors/MartinDelophy/ai-video-editor?style=flat-square)](https://github.com/MartinDelophy/ai-video-editor/graphs/contributors)
@@ -32,11 +32,27 @@ L’utilisateur assume seul toute responsabilité juridique découlant du non-re
 
 ## Actualités du projet
 
+- **2026-12-28** — Le flux optique rend les clignements des yeux et les mouvements des lèvres de l’avatar plus fluides. Le rendu redémarre automatiquement si WebGPU s’interrompt. En mode « Haute qualité », vous pouvez reprendre après avoir rechargé la page avec les mêmes fichiers et réglages dans le même navigateur.
+  - Trois nouveaux effets suivent les mouvements du visage — Papillons de verre, Couronne lunaire et Visière cyber.
+  - Générez une vidéo à partir de texte ou d’images avec loopling. Les guillemets et les références numériques de caractères s’affichent correctement dans les sous-titres WebVTT importés.
+- **2026-12-27** — En cas de panne réseau passagère, les modules de génération réessaient de vérifier l’état de la tâche ou de télécharger le fichier sans lancer une nouvelle génération.
+- **2026-12-24** — Ajout de MartLLM. Les heures et les rapports numériques restent dans un même segment de voix off. Les apostrophes typographiques et les tirets sont mieux pris en charge en anglais.
+- **2026-12-22** — Ajout d’ImagineArt, d’Atlas Cloud et de Magic Hour. Le chat Claude est disponible en 13 langues et ne s’affiche que si le serveur configuré est accessible. À l’export, les sous-titres changent à l’image exacte de la coupe.
+- **2026-12-21** — [v1.1.0](https://github.com/MartinDelophy/ai-video-editor/releases/tag/v1.1.0) ajoute la sauvegarde automatique dans le navigateur, la recherche et le remplacement dans tous les sous-titres ainsi que l’import et l’export de chapitres au format WebVTT ou avec des horodatages YouTube.
+
+[Derniers commits sur main](https://github.com/MartinDelophy/ai-video-editor/commits/main/)
+
+<details>
+<summary>Mises à jour précédentes</summary>
+
 - **2026-11-13** — Les vignettes de la timeline sont extraites par lot à l’importation. L’aperçu suit plus rapidement le déplacement de la tête de lecture et conserve les mêmes horodatages. Le déplacement de la tête de lecture évite des calculs répétés, surtout dans les projets contenant de nombreux clips.
 - **2026-11-10** — La bibliothèque de médias propose 120 effets sonores à rechercher, écouter et ajouter à la timeline. Les effets et la musique partagent une courbe. Faites glisser le milieu pour régler le volume et les deux points pour régler les fondus. Tourbillon de souvenirs ajoute des effets sonores aux temps forts. Le déplacement d’une sélection affiche un repère d’alignement et conserve l’espacement entre les clips lors de l’aimantation.
 - **2026-11-09** — Deux modèles rythmiques modifiables font leur arrivée. Perspective 3D combine quatre ouvertures en bande et 16 cartes en incrustation remplaçables. Tourbillon de souvenirs assemble les photos ou images vidéo des 48 emplacements en un tunnel de vitraux avant de montrer les plans entiers. Les roues chromatiques sur ordinateur intègrent une parade RVB pour contrôler les niveaux SDR après étalonnage. L’exportation 4K hors ligne charge les médias à la demande et réduit la pression sur la mémoire pour les gros fichiers MP4 et MOV.
 - **2026-11-08** — Dans la fenêtre Remplacer le clip, faites glisser les poignées pour ajuster chaque extrémité, ou la plage sélectionnée pour la déplacer en conservant sa durée et sa vitesse de lecture. L’icône de fermeture est centrée sur ordinateur et mobile. Le panneau des propriétés suit le clip sélectionné dans la timeline ou l’aperçu. Les réglages d’incrustation occupent la hauteur disponible et défilent. L’aperçu met en évidence le clip visuel sélectionné et des losanges repèrent ses images clés. Les noms des pistes VFX tiennent dans la colonne et l’aperçu des effets est allégé pendant le déplacement de la tête de lecture. Ajout de Cartes tournantes, un modèle carré avec une intro néon, dix plans remplaçables et une musique calée sur le tempo. Faites glisser un losange sur un clip visuel ou incrusté pour déplacer son image clé dans le temps. Chaque enseigne des cartes tournantes accepte une photo ou une vidéo. Quatre modèles modifiables ont été ajoutés : sept volets, pellicule néon, ondulations concentriques et masques décalés. WebMCP permet de vérifier et d’ajouter des modèles rythmiques, d’inspecter les effets et de régler les transitions par masque. La Skill Timeline Studio décrit la procédure.
 - **2026-11-07** — Ajout de l’espace Modèles après les effets spéciaux. Insérez vos images, vidéos et une musique facultative dans le montage à trois panneaux, puis réglez le tempo avant de l’ajouter à la timeline. L’aperçu de la trame et des panneaux est plus fluide. Les réglages du modèle sont à droite, avec une musique intégrée calée sur le BPM. Un clic droit sur un clip principal ou incrusté permet de le remplacer par un intervalle choisi sans modifier sa position ni sa durée. L’aperçu décode à l’avance le plan suivant et les incrustations à venir pour fluidifier les coupes. La fenêtre de remplacement affiche des vignettes, une barre horizontale au-delà de quatre médias et la vitesse requise pour ajuster la plage choisie.
+
+</details>
+
 Consultez la [Roadmap](ROADMAP.md) pour les travaux prévus, les [Releases](https://github.com/MartinDelophy/ai-video-editor/releases) pour les changements publiés et les [Issues](https://github.com/MartinDelophy/ai-video-editor/issues) pour les tâches et anomalies.
 
 ## Que peut-il produire ?

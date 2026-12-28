@@ -1,6 +1,6 @@
 # Timeline Studio — Editor video AI di peramban
 
-[English](README.md) | [中文](README.zh-CN.md) | [日本語](README.ja.md) | [한국어](README.ko.md) | [Español](README.es.md) | [Français](README.fr.md) | [Deutsch](README.de.md) | [Português](README.pt-BR.md) | [ไทย](README.th.md) | [Tiếng Việt](README.vi.md) | [Русский](README.ru.md) | [العربية](README.ar.md) | **Bahasa Indonesia**
+[English](README.md) | [中文](README.zh-CN.md) | [日本語](README.ja.md) | [한국어](README.ko.md) | [Español](README.es.md) | [Français](README.fr.md) | [Deutsch](README.de.md) | [Português](README.pt-BR.md) | [ไทย](README.th.md) | [Tiếng Việt](README.vi.md) | [Русский](README.ru.md) | [العربية](README.ar.md) | **Bahasa Indonesia** | [Italiano](README.it.md)
 
 [![Live Demo](https://img.shields.io/badge/Live_Demo-Timeline_Studio-35ead9?style=flat-square)](https://video-editor.ai-creator.top/)
 [![skills.sh](https://skills.sh/b/MartinDelophy/ai-video-editor)](https://skills.sh/MartinDelophy/ai-video-editor)
@@ -16,6 +16,29 @@ Timeline Studio adalah editor video yang mengutamakan pemrosesan lokal di peramb
 ## Penggunaan teknologi sintesis secara bertanggung jawab
 
 Alat ini hanya ditujukan untuk penelitian teknis dan pembelajaran. Gunakan foto atau video wajah Anda sendiri atau milik orang yang telah memberikan izin yang sah. Jangan membuat atau menyebarkan konten ilegal, melanggar hak orang lain, memalsukan identitas, atau menyajikan hasil sintesis sebagai rekaman asli. Pengguna bertanggung jawab atas konsekuensi hukum dari pelanggaran ketentuan ini.
+
+## Pembaruan proyek
+
+- **2026-12-28** — Aliran optik memperhalus kedipan mata dan gerakan bibir avatar. Jika WebGPU terputus, editor otomatis mencoba lagi. Dalam mode “Kualitas tinggi”, Anda dapat melanjutkan proses setelah memuat ulang halaman dengan berkas dan pengaturan yang sama di peramban yang sama.
+  - Tiga efek baru mengikuti gerakan wajah — Kupu-kupu kaca, Mahkota bulan, dan Visor siber.
+  - Gunakan loopling untuk membuat video dari teks atau gambar. Takarir WebVTT yang diimpor kini menampilkan tanda kutip dan karakter yang ditulis sebagai referensi numerik dengan benar.
+- **2026-12-27** — Jika jaringan mengalami gangguan sementara, plugin akan mengulangi pemeriksaan status atau pengunduhan berkas tanpa mengirim permintaan pembuatan baru.
+- **2026-12-24** — Editor kini mendukung MartLLM. Saat membagi narasi, editor mempertahankan penulisan waktu dan rasio dalam satu segmen serta menangani apostrof melengkung dan tanda pisah dalam bahasa Inggris.
+- **2026-12-22** — Editor kini mendukung ImagineArt, Atlas Cloud, dan Magic Hour. Obrolan Claude tersedia dalam 13 bahasa dan hanya muncul saat server yang dikonfigurasi dapat diakses. Saat video diekspor, takarir berganti tepat pada bingkai pemotongan.
+- **2026-12-21** — [v1.1.0](https://github.com/MartinDelophy/ai-video-editor/releases/tag/v1.1.0) menambahkan penyimpanan otomatis di peramban, pencarian dan penggantian teks di seluruh takarir, serta impor dan ekspor bab dengan penanda waktu YouTube atau WebVTT.
+
+[Commit terbaru di cabang main](https://github.com/MartinDelophy/ai-video-editor/commits/main/)
+
+<details>
+<summary>Pembaruan terdahulu</summary>
+
+- **2026-11-13** — Gambar mini video diproses secara berkelompok agar pratinjau lebih responsif saat Anda menggeser kursor pemutaran pada proyek dengan banyak klip.
+- **2026-11-10** — Pustaka media menyediakan 120 efek suara yang bisa dicari dan dipratinjau. Atur volume dan efek pudar langsung di linimasa.
+- **2026-11-09** — Dua templat baru menyelaraskan foto dan video dengan irama musik. Ekspor 4K secara luring kini memakai lebih sedikit memori.
+- **2026-11-08** — Pilih bagian dari sumber saat mengganti klip dan geser bingkai kunci untuk mengubah waktunya.
+- **2026-11-07** — Ruang kerja templat memungkinkan Anda membuat montase tiga panel dengan media sendiri dan mengatur tempo dalam BPM.
+
+</details>
 
 ## Fitur utama
 

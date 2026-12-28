@@ -12,11 +12,15 @@ function sleep(ms, signal) {
       reject(signal.reason || new DOMException("Aborted", "AbortError"));
       return;
     }
-    const timeoutId = setTimeout(resolve, ms);
-    signal?.addEventListener("abort", () => {
+    const onAbort = () => {
       clearTimeout(timeoutId);
       reject(signal.reason || new DOMException("Aborted", "AbortError"));
-    }, { once: true });
+    };
+    const timeoutId = setTimeout(() => {
+      signal?.removeEventListener("abort", onAbort);
+      resolve();
+    }, ms);
+    signal?.addEventListener("abort", onAbort, { once: true });
   });
 }
 
@@ -88,10 +92,12 @@ export function createHaryAIAdapter({
   }
 
   // Sent once: the API has no idempotency key, so a repeat could be a second paid clip.
-  async function submit(apiKey, body, signal) {
+  // It takes no signal: a cancelled submit may still have started a clip, so its task ID
+  // is waited for and kept, and the same request picks that clip up.
+  async function submit(apiKey, body) {
     let id;
     try {
-      ({ id } = await requestJson(apiKey, TASKS_PATH, { method: "POST", body, signal }));
+      ({ id } = await requestJson(apiKey, TASKS_PATH, { method: "POST", body }));
     } catch (error) {
       if (!error.unclear) throw error;
     }
@@ -164,8 +170,10 @@ export function createHaryAIAdapter({
         duration: Number(request.duration),
       });
 
-      const taskId = unsaved.get(body) || await submit(apiKey, body, signal);
+      signal?.throwIfAborted();
+      const taskId = unsaved.get(body) || await submit(apiKey, body);
       unsaved.set(body, taskId);
+      signal?.throwIfAborted();
       const task = await waitForEnd(apiKey, taskId, { signal, onState });
       if (task.status === "failed") {
         unsaved.delete(body);

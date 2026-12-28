@@ -83,6 +83,14 @@ test("an unclear submit is not repeated", async () => {
   }
 });
 
+test("cancelling during the submit keeps the clip for the same request", async () => {
+  const controller = new AbortController();
+  const { adapter, count } = fakeFetch({ [SUBMIT]: [() => { controller.abort(); return json({ id: "task_1" }); }] });
+  await assert.rejects(adapter.generate({ request, connection, signal: controller.signal }), { name: "AbortError" });
+  assert.equal((await adapter.generate({ request, connection })).outputs.length, 1);
+  assert.equal(count(SUBMIT), 1);
+});
+
 test("a refusal and a failed clip show HaryAI's message, and the next try is new", async () => {
   const { adapter, count } = fakeFetch({
     [SUBMIT]: [refusal(402, "x".repeat(900)), () => json({ id: "task_1" })],

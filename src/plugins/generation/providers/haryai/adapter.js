@@ -171,17 +171,19 @@ export function createHaryAIAdapter({
       });
 
       signal?.throwIfAborted();
-      const taskId = unsaved.get(body) || await submit(apiKey, body);
-      unsaved.set(body, taskId);
+      // The key is part of the job, so another account never picks up this clip.
+      const job = `${apiKey} ${body}`;
+      const taskId = unsaved.get(job) || await submit(apiKey, body);
+      unsaved.set(job, taskId);
       signal?.throwIfAborted();
       const task = await waitForEnd(apiKey, taskId, { signal, onState });
       if (task.status === "failed") {
-        unsaved.delete(body);
+        unsaved.delete(job);
         throw haryaiError("haryai_generation_failed", String(task.error?.message || task.status).slice(0, 300));
       }
       if (!task.content?.video_url) throw haryaiError("haryai_download_failed", DOWNLOAD_FAILED);
       const blob = await download(task.content.video_url, signal);
-      unsaved.delete(body);
+      unsaved.delete(job);
 
       return {
         outputs: [{

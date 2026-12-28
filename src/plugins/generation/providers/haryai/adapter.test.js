@@ -91,6 +91,15 @@ test("cancelling during the submit keeps the clip for the same request", async (
   assert.equal(count(SUBMIT), 1);
 });
 
+test("another key never picks up a kept clip", async () => {
+  const { adapter, count } = fakeFetch({ [CLIP]: [() => new Response("", { status: 403 }), () => new Response("clip")] });
+  await assert.rejects(adapter.generate({ request, connection }), { code: "haryai_download_failed" });
+  await adapter.generate({ request, connection: { apiKey: "other-key" } });
+  assert.equal(count(SUBMIT), 2);
+  await adapter.generate({ request, connection });
+  assert.equal(count(SUBMIT), 2);
+});
+
 test("a refusal and a failed clip show HaryAI's message, and the next try is new", async () => {
   const { adapter, count } = fakeFetch({
     [SUBMIT]: [refusal(402, "x".repeat(900)), () => json({ id: "task_1" })],

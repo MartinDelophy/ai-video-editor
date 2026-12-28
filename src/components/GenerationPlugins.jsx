@@ -3,6 +3,7 @@ import {
   Check,
   CheckCircle,
   Cloud,
+  FilmReel,
   FilmSlate,
   ImageSquare,
   LinkSimple,
@@ -143,9 +144,25 @@ const MARTLLM_COPY = {
   id: { martllmDescription: "Gambar dan video dengan satu kunci API", martllmApiKey: "Kunci API MartLLM", martllmConnect: "Hubungkan MartLLM", martllmGetKey: "Dapatkan kunci API", martllmNote: "MartLLM memakai model termurah yang bisa menerima permintaan saat itu dan menyebutkannya pada hasil. Tugas yang gagal tidak dikenai biaya. Kunci hanya disimpan di memori sesi ini dan hanya dikirim ke api.martllm.com.", martllmCredits: "Saldo akun MartLLM ini tidak cukup. Isi saldo lalu coba lagi.", martllmNetworkError: "Tidak dapat terhubung ke MartLLM. Periksa koneksi Anda dan coba lagi.", martllmAuthError: "MartLLM menolak kunci API ini. Periksa kunci dan coba lagi.", martllmRateLimited: "MartLLM sedang membatasi permintaan. Tunggu sebentar dan coba lagi.", martllmRequestFailed: "MartLLM tidak dapat menyelesaikan permintaan. Coba lagi.", martllmDownloadFailed: "Hasil telah dibuat tetapi tidak dapat diunduh. Coba lagi." },
 };
 
+const LOOPLING_COPY = {
+  zh: { looplingDescription: "用自己的 API Key 生成视频", looplingApiKey: "loopling API Key", looplingConnect: "连接 loopling", looplingGetKey: "获取 API Key", looplingNote: "模型列表来自 loopling。Key 仅在本次会话中保存在内存里，只发送到 loopling.ai。", looplingImageVideo: "图生视频", looplingFirstFrame: "首帧图片", looplingResolution: "分辨率", looplingNetworkError: "无法连接 loopling。请检查网络后重试。", looplingAuthError: "loopling 拒绝了此 API Key。请检查后重试。", looplingRefused: "loopling 未接受此请求", looplingFailed: "loopling 未能生成此视频", looplingUnresolved: "loopling 没有确认此视频的结果，它可能仍在生成。请保持此页面打开，用相同设置再次生成即可取回，不会重复生成。", looplingDownloadFailed: "视频已生成，但下载失败。请保持此页面打开，用相同设置再次生成即可重新下载，不会重复生成。" },
+  en: { looplingDescription: "Generate video with your own API key", looplingApiKey: "loopling API key", looplingConnect: "Connect loopling", looplingGetKey: "Get an API key", looplingNote: "The model list comes from loopling. Your key stays in memory for this session and is sent only to loopling.ai.", looplingImageVideo: "Image to video", looplingFirstFrame: "First frame", looplingResolution: "Resolution", looplingNetworkError: "Could not reach loopling. Check your connection and try again.", looplingAuthError: "loopling rejected this API key. Check the key and try again.", looplingRefused: "loopling did not accept this request", looplingFailed: "loopling could not make this clip", looplingUnresolved: "loopling did not confirm the result, and the clip may still be rendering. Keep this page open and generate again with the same settings to pick it up. This does not start a second clip.", looplingDownloadFailed: "The clip is ready but could not be downloaded. Keep this page open and generate again with the same settings to download it. This does not start a second clip." },
+  ja: { looplingDescription: "自分の API キーで動画を生成", looplingApiKey: "loopling API キー", looplingConnect: "loopling に接続", looplingGetKey: "API キーを取得", looplingNote: "モデル一覧は loopling から取得します。キーはこのセッション中だけメモリに保持され、loopling.ai にのみ送信されます。", looplingImageVideo: "画像から動画", looplingFirstFrame: "最初のフレーム", looplingResolution: "解像度", looplingNetworkError: "loopling に接続できません。ネットワークを確認して再試行してください。", looplingAuthError: "loopling がこの API キーを拒否しました。キーを確認して再試行してください。", looplingRefused: "loopling がこのリクエストを受け付けませんでした", looplingFailed: "loopling がこの動画を生成できませんでした", looplingUnresolved: "loopling から結果を確認できませんでした。動画はまだ生成中の可能性があります。このページを開いたまま、同じ設定でもう一度生成すると受け取れます。二重に生成されることはありません。", looplingDownloadFailed: "動画は完成しましたが、ダウンロードできませんでした。このページを開いたまま、同じ設定でもう一度生成するとダウンロードできます。二重に生成されることはありません。" },
+  ko: { looplingDescription: "내 API 키로 비디오 생성", looplingApiKey: "loopling API 키", looplingConnect: "loopling 연결", looplingGetKey: "API 키 받기", looplingNote: "모델 목록은 loopling에서 가져옵니다. 키는 이 세션 동안 메모리에만 보관되며 loopling.ai로만 전송됩니다.", looplingImageVideo: "이미지로 비디오 생성", looplingFirstFrame: "첫 프레임", looplingResolution: "해상도", looplingNetworkError: "loopling에 연결할 수 없습니다. 네트워크를 확인하고 다시 시도하세요.", looplingAuthError: "loopling이 이 API 키를 거부했습니다. 키를 확인하고 다시 시도하세요.", looplingRefused: "loopling이 이 요청을 받아들이지 않았습니다", looplingFailed: "loopling이 이 비디오를 만들지 못했습니다", looplingUnresolved: "loopling이 결과를 확인해 주지 않았으며 비디오가 아직 생성 중일 수 있습니다. 이 페이지를 열어 둔 채 같은 설정으로 다시 생성하면 받아올 수 있습니다. 중복 생성되지 않습니다.", looplingDownloadFailed: "비디오가 완성되었지만 다운로드하지 못했습니다. 이 페이지를 열어 둔 채 같은 설정으로 다시 생성하면 다운로드됩니다. 중복 생성되지 않습니다." },
+  es: { looplingDescription: "Genera vídeo con tu propia clave API", looplingApiKey: "Clave API de loopling", looplingConnect: "Conectar loopling", looplingGetKey: "Obtener una clave API", looplingNote: "La lista de modelos viene de loopling. Tu clave permanece en memoria durante esta sesión y solo se envía a loopling.ai.", looplingImageVideo: "Imagen a vídeo", looplingFirstFrame: "Primer fotograma", looplingResolution: "Resolución", looplingNetworkError: "No se pudo conectar con loopling. Revisa tu conexión e inténtalo de nuevo.", looplingAuthError: "loopling rechazó esta clave API. Revísala e inténtalo de nuevo.", looplingRefused: "loopling no aceptó esta solicitud", looplingFailed: "loopling no pudo crear este vídeo", looplingUnresolved: "loopling no confirmó el resultado y el vídeo puede seguir generándose. Mantén esta página abierta y vuelve a generar con los mismos ajustes para recuperarlo. No se inicia un segundo vídeo.", looplingDownloadFailed: "El vídeo está listo, pero no se pudo descargar. Mantén esta página abierta y vuelve a generar con los mismos ajustes para descargarlo. No se inicia un segundo vídeo." },
+  fr: { looplingDescription: "Générez des vidéos avec votre clé API", looplingApiKey: "Clé API loopling", looplingConnect: "Connecter loopling", looplingGetKey: "Obtenir une clé API", looplingNote: "La liste des modèles vient de loopling. Votre clé reste en mémoire pendant cette session et n’est envoyée qu’à loopling.ai.", looplingImageVideo: "Image vers vidéo", looplingFirstFrame: "Première image", looplingResolution: "Résolution", looplingNetworkError: "Impossible de joindre loopling. Vérifiez votre connexion et réessayez.", looplingAuthError: "loopling a refusé cette clé API. Vérifiez-la et réessayez.", looplingRefused: "loopling n’a pas accepté cette demande", looplingFailed: "loopling n’a pas pu créer cette vidéo", looplingUnresolved: "loopling n’a pas confirmé le résultat et la vidéo est peut-être encore en cours de génération. Gardez cette page ouverte et relancez avec les mêmes réglages pour la récupérer. Aucune seconde vidéo n’est lancée.", looplingDownloadFailed: "La vidéo est prête, mais n’a pas pu être téléchargée. Gardez cette page ouverte et relancez avec les mêmes réglages pour la télécharger. Aucune seconde vidéo n’est lancée." },
+  de: { looplingDescription: "Videos mit eigenem API-Schlüssel erzeugen", looplingApiKey: "loopling-API-Schlüssel", looplingConnect: "loopling verbinden", looplingGetKey: "API-Schlüssel holen", looplingNote: "Die Modellliste kommt von loopling. Dein Schlüssel bleibt nur für diese Sitzung im Speicher und wird nur an loopling.ai gesendet.", looplingImageVideo: "Bild zu Video", looplingFirstFrame: "Erstes Bild", looplingResolution: "Auflösung", looplingNetworkError: "loopling ist nicht erreichbar. Prüfe die Verbindung und versuche es erneut.", looplingAuthError: "loopling hat diesen API-Schlüssel abgelehnt. Prüfe ihn und versuche es erneut.", looplingRefused: "loopling hat diese Anfrage nicht angenommen", looplingFailed: "loopling konnte dieses Video nicht erstellen", looplingUnresolved: "loopling hat das Ergebnis nicht bestätigt, das Video wird möglicherweise noch erzeugt. Lass diese Seite geöffnet und starte erneut mit denselben Einstellungen, um es abzuholen. Es wird kein zweites Video gestartet.", looplingDownloadFailed: "Das Video ist fertig, konnte aber nicht heruntergeladen werden. Lass diese Seite geöffnet und starte erneut mit denselben Einstellungen, um es herunterzuladen. Es wird kein zweites Video gestartet." },
+  pt: { looplingDescription: "Gere vídeo com sua própria chave de API", looplingApiKey: "Chave de API do loopling", looplingConnect: "Conectar loopling", looplingGetKey: "Obter uma chave de API", looplingNote: "A lista de modelos vem do loopling. Sua chave fica na memória durante esta sessão e é enviada apenas para loopling.ai.", looplingImageVideo: "Imagem para vídeo", looplingFirstFrame: "Primeiro quadro", looplingResolution: "Resolução", looplingNetworkError: "Não foi possível acessar o loopling. Verifique sua conexão e tente novamente.", looplingAuthError: "O loopling recusou esta chave de API. Verifique-a e tente novamente.", looplingRefused: "O loopling não aceitou esta solicitação", looplingFailed: "O loopling não conseguiu criar este vídeo", looplingUnresolved: "O loopling não confirmou o resultado e o vídeo pode ainda estar sendo gerado. Mantenha esta página aberta e gere novamente com as mesmas configurações para recuperá-lo. Isso não inicia um segundo vídeo.", looplingDownloadFailed: "O vídeo está pronto, mas não pôde ser baixado. Mantenha esta página aberta e gere novamente com as mesmas configurações para baixá-lo. Isso não inicia um segundo vídeo." },
+  th: { looplingDescription: "สร้างวิดีโอด้วย API Key ของคุณ", looplingApiKey: "loopling API Key", looplingConnect: "เชื่อมต่อ loopling", looplingGetKey: "รับ API Key", looplingNote: "รายการโมเดลมาจาก loopling คีย์ของคุณจะอยู่ในหน่วยความจำเฉพาะเซสชันนี้และส่งไปยัง loopling.ai เท่านั้น", looplingImageVideo: "ภาพเป็นวิดีโอ", looplingFirstFrame: "เฟรมแรก", looplingResolution: "ความละเอียด", looplingNetworkError: "เชื่อมต่อ loopling ไม่ได้ ตรวจสอบเครือข่ายแล้วลองอีกครั้ง", looplingAuthError: "loopling ปฏิเสธ API Key นี้ ตรวจสอบคีย์แล้วลองอีกครั้ง", looplingRefused: "loopling ไม่รับคำขอนี้", looplingFailed: "loopling สร้างวิดีโอนี้ไม่สำเร็จ", looplingUnresolved: "loopling ยังไม่ยืนยันผลลัพธ์ และวิดีโออาจยังสร้างอยู่ เปิดหน้านี้ไว้แล้วกดสร้างอีกครั้งด้วยการตั้งค่าเดิมเพื่อรับวิดีโอ ระบบจะไม่สร้างวิดีโอซ้ำ", looplingDownloadFailed: "วิดีโอพร้อมแล้วแต่ดาวน์โหลดไม่สำเร็จ เปิดหน้านี้ไว้แล้วกดสร้างอีกครั้งด้วยการตั้งค่าเดิมเพื่อดาวน์โหลด ระบบจะไม่สร้างวิดีโอซ้ำ" },
+  vi: { looplingDescription: "Tạo video bằng API key của bạn", looplingApiKey: "API key loopling", looplingConnect: "Kết nối loopling", looplingGetKey: "Lấy API key", looplingNote: "Danh sách mô hình lấy từ loopling. Key chỉ lưu trong bộ nhớ của phiên này và chỉ gửi đến loopling.ai.", looplingImageVideo: "Ảnh thành video", looplingFirstFrame: "Khung hình đầu", looplingResolution: "Độ phân giải", looplingNetworkError: "Không thể kết nối loopling. Kiểm tra mạng rồi thử lại.", looplingAuthError: "loopling từ chối API key này. Kiểm tra key rồi thử lại.", looplingRefused: "loopling không chấp nhận yêu cầu này", looplingFailed: "loopling không tạo được video này", looplingUnresolved: "loopling chưa xác nhận kết quả và video có thể vẫn đang được tạo. Giữ trang này mở và tạo lại với cùng thiết lập để nhận video. Thao tác này không tạo thêm video thứ hai.", looplingDownloadFailed: "Video đã xong nhưng không tải xuống được. Giữ trang này mở và tạo lại với cùng thiết lập để tải xuống. Thao tác này không tạo thêm video thứ hai." },
+  ru: { looplingDescription: "Генерация видео по вашему API-ключу", looplingApiKey: "API-ключ loopling", looplingConnect: "Подключить loopling", looplingGetKey: "Получить API-ключ", looplingNote: "Список моделей приходит от loopling. Ключ хранится в памяти только в этой сессии и отправляется только на loopling.ai.", looplingImageVideo: "Изображение в видео", looplingFirstFrame: "Первый кадр", looplingResolution: "Разрешение", looplingNetworkError: "Не удалось связаться с loopling. Проверьте подключение и повторите попытку.", looplingAuthError: "loopling отклонил этот API-ключ. Проверьте ключ и повторите попытку.", looplingRefused: "loopling не принял этот запрос", looplingFailed: "loopling не смог создать это видео", looplingUnresolved: "loopling не подтвердил результат, видео может ещё создаваться. Не закрывайте страницу и запустите генерацию с теми же настройками, чтобы получить его. Второе видео не создаётся.", looplingDownloadFailed: "Видео готово, но его не удалось скачать. Не закрывайте страницу и запустите генерацию с теми же настройками, чтобы скачать его. Второе видео не создаётся." },
+  it: { looplingDescription: "Genera video con la tua chiave API", looplingApiKey: "Chiave API loopling", looplingConnect: "Connetti loopling", looplingGetKey: "Ottieni una chiave API", looplingNote: "L’elenco dei modelli arriva da loopling. La chiave resta in memoria per questa sessione e viene inviata solo a loopling.ai.", looplingImageVideo: "Da immagine a video", looplingFirstFrame: "Primo fotogramma", looplingResolution: "Risoluzione", looplingNetworkError: "Impossibile raggiungere loopling. Controlla la connessione e riprova.", looplingAuthError: "loopling ha rifiutato questa chiave API. Controllala e riprova.", looplingRefused: "loopling non ha accettato questa richiesta", looplingFailed: "loopling non è riuscito a creare questo video", looplingUnresolved: "loopling non ha confermato il risultato e il video potrebbe essere ancora in creazione. Tieni aperta questa pagina e genera di nuovo con le stesse impostazioni per recuperarlo. Non viene avviato un secondo video.", looplingDownloadFailed: "Il video è pronto, ma non è stato possibile scaricarlo. Tieni aperta questa pagina e genera di nuovo con le stesse impostazioni per scaricarlo. Non viene avviato un secondo video." },
+  id: { looplingDescription: "Buat video dengan kunci API Anda", looplingApiKey: "Kunci API loopling", looplingConnect: "Hubungkan loopling", looplingGetKey: "Dapatkan kunci API", looplingNote: "Daftar model berasal dari loopling. Kunci hanya disimpan di memori selama sesi ini dan hanya dikirim ke loopling.ai.", looplingImageVideo: "Gambar ke video", looplingFirstFrame: "Bingkai pertama", looplingResolution: "Resolusi", looplingNetworkError: "Tidak dapat menghubungi loopling. Periksa koneksi lalu coba lagi.", looplingAuthError: "loopling menolak kunci API ini. Periksa kunci lalu coba lagi.", looplingRefused: "loopling tidak menerima permintaan ini", looplingFailed: "loopling tidak dapat membuat video ini", looplingUnresolved: "loopling belum mengonfirmasi hasilnya dan video mungkin masih dibuat. Biarkan halaman ini terbuka lalu buat lagi dengan pengaturan yang sama untuk mengambilnya. Ini tidak memulai video kedua.", looplingDownloadFailed: "Video sudah siap, tetapi tidak dapat diunduh. Biarkan halaman ini terbuka lalu buat lagi dengan pengaturan yang sama untuk mengunduhnya. Ini tidak memulai video kedua." },
+};
+
 function getCopy(language) {
   const key = String(language || "en").toLowerCase();
-  return { ...(COPY[key] || COPY.en), ...(AUTH_RECOVERY_COPY[key] || AUTH_RECOVERY_COPY.en), ...(LOCAL_COPY[key] || LOCAL_COPY.en), ...(IMAGINE_COPY[key] || IMAGINE_COPY.en), ...(ATLAS_COPY[key] || ATLAS_COPY.en), ...(MAGIC_HOUR_COPY[key] || MAGIC_HOUR_COPY.en), ...(MARTLLM_COPY[key] || MARTLLM_COPY.en) };
+  return { ...(COPY[key] || COPY.en), ...(AUTH_RECOVERY_COPY[key] || AUTH_RECOVERY_COPY.en), ...(LOCAL_COPY[key] || LOCAL_COPY.en), ...(IMAGINE_COPY[key] || IMAGINE_COPY.en), ...(ATLAS_COPY[key] || ATLAS_COPY.en), ...(MAGIC_HOUR_COPY[key] || MAGIC_HOUR_COPY.en), ...(MARTLLM_COPY[key] || MARTLLM_COPY.en), ...(LOOPLING_COPY[key] || LOOPLING_COPY.en) };
 }
 
 function getPuterAuthError(copy, connection) {
@@ -192,6 +209,16 @@ function getMartLLMError(copy, code, fallback) {
   if (code === "martllm_download_failed") return copy.martllmDownloadFailed;
   if (code?.startsWith("martllm_")) return copy.martllmRequestFailed;
   return fallback;
+}
+
+function getLooplingError(copy, code, message) {
+  if (code === "loopling_unauthorized" || code === "loopling_api_key_required") return copy.looplingAuthError;
+  if (code === "loopling_refused") return `${copy.looplingRefused}: ${message}`;
+  if (code === "loopling_generation_failed") return `${copy.looplingFailed}: ${message}`;
+  if (code === "loopling_unresolved") return copy.looplingUnresolved;
+  if (code === "loopling_download_failed") return copy.looplingDownloadFailed;
+  if (code?.startsWith("loopling_")) return copy.looplingNetworkError;
+  return message;
 }
 
 function AuthDialog({ copy, busy, error, onCancel, onContinue }) {
@@ -568,6 +595,57 @@ function MartLLMInspector({ copy, plugins }) {
   );
 }
 
+const LOOPLING_DURATIONS = [2, 3, 4, 5, 8, 10, 15, 20, 30, 45, 60];
+
+function LooplingInspector({ copy, plugins }) {
+  const [apiKey, setApiKey] = useState("");
+  const [mode, setMode] = useState("text-to-video");
+  const [prompt, setPrompt] = useState("");
+  const [image, setImage] = useState(null);
+  const [modelId, setModelId] = useState("");
+  const [resolution, setResolution] = useState("");
+  const [ratio, setRatio] = useState("16:9");
+  const [duration, setDuration] = useState("5");
+  const connection = plugins.connections.loopling;
+  if (connection.state !== "connected") {
+    const busy = connection.state === "connecting";
+    return (
+      <div className="plugin-connect-view">
+        <span className="plugin-brand-mark large is-mint"><FilmReel size={28} weight="duotone" /></span>
+        <small>{copy.available}</small><h2>loopling</h2><p>{copy.looplingDescription}</p>
+        <div className="plugin-capability-grid"><span><VideoCamera size={17} /> T2V</span><span><ImageSquare size={17} /> I2V</span><span><UserCircle size={17} /> {copy.userPays}</span></div>
+        <label className="plugin-field plugin-local-endpoint"><span>{copy.looplingApiKey}</span><input type="password" value={apiKey} onChange={(event) => setApiKey(event.target.value)} autoComplete="off" spellCheck={false} /></label>
+        <button type="button" className="plugin-button primary wide" disabled={busy || !apiKey.trim()} onClick={() => plugins.connectLoopling(apiKey).catch(() => {})}>{busy ? <SpinnerGap className="spin" size={17} /> : <LinkSimple size={17} />}{copy.looplingConnect}</button>
+        <a className="plugin-button secondary wide" style={{ marginTop: 8, textDecoration: "none" }} href="https://loopling.ai/developers/keys" target="_blank" rel="noreferrer"><ArrowSquareOut size={17} />{copy.looplingGetKey}</a>
+        <div className="plugin-secure-note"><ShieldCheck size={17} weight="duotone" /><span>{copy.looplingNote}</span></div>
+        {connection.error ? <p className="plugin-error">{copy.connectionError}: {getLooplingError(copy, connection.errorCode, connection.error)}</p> : null}
+      </div>
+    );
+  }
+  const fromImage = mode === "image-to-video";
+  const models = connection.models.filter((item) => !fromImage || item.firstFrame);
+  const model = models.find((item) => item.id === modelId) || models[0];
+  const durations = LOOPLING_DURATIONS.filter((item) => item >= model?.minDuration && item <= model?.maxDuration).map(String);
+  // Models differ, so a choice the current model lacks falls back to its first.
+  const pick = (value, options = []) => (options.includes(value) ? value : options[0]);
+  const settings = { model: model?.id, resolution: pick(resolution, model?.resolutions), ratio: pick(ratio, model?.ratios), duration: pick(duration, durations) };
+  const running = ["queued", "running"].includes(plugins.job.state);
+  const ownJob = plugins.job.providerId === "loopling";
+  return (
+    <div className="plugin-generator">
+      <div className="plugin-connected-banner"><span><CheckCircle size={18} weight="fill" /><strong>loopling</strong></span><button type="button" onClick={() => { setApiKey(""); plugins.disconnectLoopling(); }}>{copy.disconnect}</button></div>
+      <label className="plugin-field"><span>{copy.mode}</span><div className="plugin-mode-tabs"><button type="button" className={fromImage ? "" : "is-active"} onClick={() => setMode("text-to-video")}>{copy.textVideo}</button><button type="button" className={fromImage ? "is-active" : ""} onClick={() => setMode("image-to-video")}>{copy.looplingImageVideo}</button></div></label>
+      <label className="plugin-field"><span>{copy.prompt}</span><textarea value={prompt} onChange={(event) => setPrompt(event.target.value)} placeholder={copy.placeholder} maxLength={2000} /><small>{prompt.length}/2000</small></label>
+      {fromImage ? <label className="plugin-field plugin-file-field"><span>{copy.looplingFirstFrame}</span><input type="file" accept="image/*" onChange={(event) => setImage(event.target.files?.[0] || null)} /><em>{image?.name || copy.chooseImage}</em></label> : null}
+      <div className="plugin-field-row"><label className="plugin-field"><span>{copy.model}</span><select value={settings.model} onChange={(event) => setModelId(event.target.value)}>{models.map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}</select></label><label className="plugin-field"><span>{copy.looplingResolution}</span><select value={settings.resolution} onChange={(event) => setResolution(event.target.value)}>{model?.resolutions.map((item) => <option key={item}>{item}</option>)}</select></label></div>
+      <div className="plugin-field-row"><label className="plugin-field"><span>{copy.ratio}</span><select value={settings.ratio} onChange={(event) => setRatio(event.target.value)}>{model?.ratios.map((item) => <option key={item}>{item}</option>)}</select></label><label className="plugin-field"><span>{copy.duration}</span><select value={settings.duration} onChange={(event) => setDuration(event.target.value)}>{durations.map((item) => <option key={item} value={item}>{item}s</option>)}</select></label></div>
+      {ownJob ? <JobStatus copy={copy} plugins={plugins} errorMessage={getLooplingError(copy, plugins.job.errorCode, plugins.job.message)} /> : null}
+      <button type="button" className="plugin-button primary wide generation" disabled={!prompt.trim() || !model || (fromImage && !image) || running} onClick={() => plugins.generateWithLoopling({ mode, prompt, image, ...settings })}>{running && ownJob ? <SpinnerGap className="spin" size={18} /> : <FilmReel size={18} weight="fill" />}{running && ownJob ? copy.generating : copy.generate}</button>
+      <p className="plugin-prototype-note">{copy.looplingNote}</p>
+    </div>
+  );
+}
+
 export function PluginInspector({ language, plugins }) {
   const copy = getCopy(language);
   const Inspector = {
@@ -576,6 +654,7 @@ export function PluginInspector({ language, plugins }) {
     atlascloud: AtlasCloudInspector,
     magichour: MagicHourInspector,
     martllm: MartLLMInspector,
+    loopling: LooplingInspector,
     comfyui: ComfyUIInspector,
     webui: WebUIInspector,
   }[plugins.selectedPluginId] || PuterInspector;

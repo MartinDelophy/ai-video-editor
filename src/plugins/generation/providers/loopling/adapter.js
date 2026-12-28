@@ -24,10 +24,11 @@ function sleep(ms, signal) {
 
 // Stable codes let the UI show a localized message. `unclear` marks a request
 // whose outcome is not known.
-function looplingError(code, message, { status, unclear = false } = {}) {
+function looplingError(code, message, { status, unclear = false, retryAfterMs = 0 } = {}) {
   const error = new Error(message);
   error.code = code;
   error.unclear = unclear;
+  error.retryAfterMs = retryAfterMs;
   if (status) error.status = status;
   return error;
 }
@@ -75,16 +76,18 @@ export function createLooplingAdapter({
     }
     if (response?.ok && payload) return payload;
     const status = response?.status;
+    // In seconds. Cut to the grace time, so one answer cannot hold the job past its deadline.
+    const retryAfterMs = Math.min((Number(response?.headers.get("Retry-After")) || 0) * 1000, DEADLINE_GRACE_MS);
     const refusal = payload?.error?.type && payload.error.message;
     // An error in loopling's own format is final and costs nothing, except 409
     // and 500. Those, a gateway page and no answer leave the outcome open.
     if (!refusal || status === 409 || status === 500) {
-      throw looplingError("loopling_network_error", "Could not reach loopling. Try again.", { status, unclear: true });
+      throw looplingError("loopling_network_error", "Could not reach loopling. Try again.", { status, unclear: true, retryAfterMs });
     }
     if (status === 401) {
       throw looplingError("loopling_unauthorized", "loopling rejected this API key.", { status });
     }
-    throw looplingError("loopling_refused", String(refusal).slice(0, 300), { status });
+    throw looplingError("loopling_refused", String(refusal).slice(0, 300), { status, retryAfterMs });
   }
 
   async function submit(apiKey, json, pending, signal) {
@@ -110,6 +113,7 @@ export function createLooplingAdapter({
     const startedAt = Date.now();
     let generation = submitted;
     let maxWaitMs = FALLBACK_WAIT_MS;
+    let retryAfterMs = 0;
     while (!ENDED_STATUSES.has(generation.status)) {
       // The API says how long a clip may take, and may move that later. The span
       // is used, not the time of day, so a wrong local clock does no harm.
@@ -120,12 +124,14 @@ export function createLooplingAdapter({
       }
       onState?.(generation.status === "queued" ? "queued" : "running");
       onProgress?.(generation.progress);
-      await sleep(Math.max(pollIntervalMs, (generation.estimated_seconds || 0) * 100), signal);
+      await sleep(Math.max(pollIntervalMs, (generation.estimated_seconds || 0) * 100, retryAfterMs), signal);
+      retryAfterMs = 0;
       try {
         generation = await requestJson(apiKey, `/video/generations/${encodeURIComponent(submitted.id)}`, { signal });
       } catch (error) {
         // The clip goes on rendering while one status check fails.
         if (!error.unclear && error.status !== 429 && !(error.status > 500)) throw error;
+        retryAfterMs = error.retryAfterMs;
       }
     }
     return generation;
@@ -177,8 +183,11 @@ export function createLooplingAdapter({
       if (request.mode === "image-to-video") {
         const form = new FormData();
         form.append("file", request.image);
+        const file = await requestJson(apiKey, "/files", { method: "POST", form, signal });
+        // Without its first frame the request would be a paid text-to-video clip.
+        if (!file.id) throw looplingError("loopling_network_error", "loopling did not confirm the first frame. Try again.");
         // The same bytes get the same id, so a repeated request has the same body.
-        body.first_frame_url = (await requestJson(apiKey, "/files", { method: "POST", form, signal })).id;
+        body.first_frame_url = file.id;
       }
 
       const json = JSON.stringify(body);

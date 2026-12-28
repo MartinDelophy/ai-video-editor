@@ -102,6 +102,13 @@ test("image to video uploads the picture and sends its file id", async () => {
   assert.equal(JSON.parse(calls[1].body).first_frame_url, "file_1");
 });
 
+test("an upload without an id stops before anything is ordered", async () => {
+  const { adapter, submits } = fakeFetch({ ...finishing, [`POST ${API}/files`]: [() => json({ object: "file" }, 201)] });
+  const picture = { ...request, mode: "image-to-video", image: new Blob(["png"], { type: "image/png" }) };
+  await assert.rejects(adapter.generate({ request: picture, connection }), { code: "loopling_network_error" });
+  assert.equal(submits().length, 0);
+});
+
 test("an unclear submit is repeated with the same key and body", async () => {
   for (const unclear of [dropped, gatewayPage, () => refusal(409), () => refusal(500)]) {
     const { adapter, submits } = fakeFetch({ ...finishing, [SUBMIT]: [unclear, unclear, () => json(running, 202)] });
@@ -147,6 +154,19 @@ test("failed status checks do not end the job", async () => {
   assert.equal(submits().length, 1);
 });
 
+test("a status check told to wait waits that long, a minute at most", async (t) => {
+  const waits = [];
+  t.mock.method(globalThis, "setTimeout", (done, ms) => { waits.push(ms); queueMicrotask(done); });
+  const wait = (seconds, answer) => () => { const response = answer(); response.headers.set("Retry-After", seconds); return response; };
+  const { adapter } = fakeFetch({
+    ...finishing,
+    [STATUS]: [wait("7", () => refusal(429)), wait("3600", gatewayPage), wait("9", () => json(running)), () => json(succeeded)],
+  });
+  await adapter.generate({ request, connection });
+  // The first wait and the one after a good answer keep the usual pace.
+  assert.deepEqual(waits, [1, 7_000, 60_000, 1]);
+});
+
 test("polling follows the deadline the API gives, also when it moves", async (t) => {
   let clock = 0;
   t.mock.method(Date, "now", () => clock);
@@ -177,7 +197,7 @@ test("a failed download is collected later without a second clip", async () => {
   assert.equal(submits().length, 2);
 });
 
-test("disconnect stops the wait and forgets open requests", async () => {
+test("after a disconnect the same request is a new clip", async () => {
   const { adapter, submits } = fakeFetch({ ...finishing, [STATUS]: [() => json(running)] });
   const controller = new AbortController();
   const job = adapter.generate({ request, connection, signal: controller.signal, onProgress: (value) => value && controller.abort() });

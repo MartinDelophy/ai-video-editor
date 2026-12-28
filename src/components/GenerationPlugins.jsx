@@ -595,7 +595,7 @@ function MartLLMInspector({ copy, plugins }) {
   );
 }
 
-const LOOPLING_DURATIONS = [3, 4, 5, 8, 10, 15, 20, 30, 45, 60];
+const LOOPLING_DURATIONS = [2, 3, 4, 5, 8, 10, 15, 20, 30, 45, 60];
 
 function LooplingInspector({ copy, plugins }) {
   const [apiKey, setApiKey] = useState("");

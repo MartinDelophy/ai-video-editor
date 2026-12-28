@@ -36,6 +36,13 @@ test("parseSrt reads WebVTT cues without counting metadata blocks as skipped", (
   assert.deepEqual(captions.map((caption) => caption.text), ["Hello & welcome", "Line one\nline <two>"]);
 });
 
+test("parseSrt decodes quotes and numeric character references in WebVTT cues", () => {
+  const text = (cue) => parseSrt(`WEBVTT\n\n00:00.000 --> 00:01.000\n${cue}\n`).captions[0].text;
+  assert.equal(text("Don&#39;t say &quot;hi&quot;, it&apos;s &#x1F600; &#X2019;"), "Don't say \"hi\", it's \u{1F600} \u2019");
+  // An escaped ampersand is decoded once, and numbers that are no character stay as written.
+  assert.equal(text("&amp;#39; &#0; &#xD800; &#1114112;"), "&#39; &#0; &#xD800; &#1114112;");
+});
+
 test("parseSrt treats whitespace-only lines as cue separators", () => {
   const { captions } = parseSrt("WEBVTT\n\n00:00.000 --> 00:01.000\nA\n  \n00:01.000 --> 00:02.000\nB\n");
   assert.deepEqual(captions.map((caption) => caption.text), ["A", "B"]);

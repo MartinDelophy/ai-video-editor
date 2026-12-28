@@ -5,7 +5,7 @@ export const STUDIO_ROUTER_API_BASE = "https://api.studiorouter.com/v1";
 
 const API_MODES = { "text-to-image": "text_to_image", "text-to-video": "text", "image-to-video": "first_frame" };
 const PENDING_STATUSES = new Set(["queued", "running"]);
-const MAX_SUBMIT_TRIES = 3;
+const MAX_TRIES = 3;
 const MAX_RETRY_AFTER_MS = 60_000;
 const DOWNLOAD_FAILED = "Could not download the finished file.";
 
@@ -27,6 +27,12 @@ function sleep(ms, signal) {
     }, ms);
     signal?.addEventListener("abort", onAbort, { once: true });
   });
+}
+
+// Tells two pictures apart even when their name, size and date match.
+async function contentHash(file) {
+  const digest = await crypto.subtle.digest("SHA-256", await file.arrayBuffer());
+  return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join("");
 }
 
 // Stable codes let the UI show a localized message. `retry` marks an answer
@@ -104,7 +110,7 @@ export function createStudioRouterAdapter({
 
   async function submit(apiKey, body, pending, signal) {
     let lastError;
-    for (let attempt = 1; attempt <= MAX_SUBMIT_TRIES; attempt += 1) {
+    for (let attempt = 1; attempt <= MAX_TRIES; attempt += 1) {
       if (lastError) await sleep(Math.max(pollIntervalMs * (attempt - 1), lastError.retryAfterMs), signal);
       try {
         const job = await requestJson(apiKey, "/generations", {
@@ -165,11 +171,15 @@ export function createStudioRouterAdapter({
   }
 
   // Safe to repeat. A generation that has started answers 409.
-  function cancelJob(apiKey, id) {
-    return retryRead(
-      () => requestJson(apiKey, `/jobs/${encodeURIComponent(id)}/cancel`, { method: "POST" }),
-      (attempt) => sleep(pollIntervalMs * attempt),
-    );
+  async function cancelJob(apiKey, id) {
+    for (let attempt = 1; ; attempt += 1) {
+      try {
+        return await requestJson(apiKey, `/jobs/${encodeURIComponent(id)}/cancel`, { method: "POST" });
+      } catch (error) {
+        if (!error.retry || attempt >= MAX_TRIES) throw error;
+        await sleep(Math.max(pollIntervalMs * attempt, error.retryAfterMs));
+      }
+    }
   }
 
   return {
@@ -211,16 +221,17 @@ export function createStudioRouterAdapter({
       const isVideo = request.mode !== "text-to-image";
       const image = request.mode === "image-to-video" ? request.image : null;
       const options = { resolution: request.resolution };
-      if (isVideo) options.duration = Number(request.duration);
+      // A model that lists no lengths gets its default one.
+      if (isVideo && request.duration) options.duration = Number(request.duration);
       // Without a ratio, a clip made from a picture keeps the picture's shape.
       if (!image && request.ratio) options.aspect_ratio = request.ratio;
       const body = { model: request.model, mode: API_MODES[request.mode], prompt, options };
 
-      const settings = JSON.stringify([body, image && [image.name, image.size, image.lastModified]]);
-      const pending = unresolved.get(settings) || { idempotencyKey: crypto.randomUUID() };
-      unresolved.set(settings, pending);
       const run = { cancelAsked: false, canceled: false, submission: null };
       activeRun = run;
+      const settings = JSON.stringify([body, image && await contentHash(image)]);
+      const pending = unresolved.get(settings) || { idempotencyKey: crypto.randomUUID() };
+      unresolved.set(settings, pending);
       let job;
       let blob;
       try {
@@ -271,7 +282,7 @@ export function createStudioRouterAdapter({
           blob,
           mimeType,
           fileName: `${prompt.slice(0, 34) || "Studio Router generation"}.${extension}`,
-          ...(isVideo ? { durationSeconds: options.duration } : {}),
+          ...(options.duration ? { durationSeconds: options.duration } : {}),
           prompt,
           providerLabel: `Studio Router · ${body.model}`,
           provenance: {

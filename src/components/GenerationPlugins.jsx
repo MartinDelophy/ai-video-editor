@@ -721,9 +721,11 @@ function StudioRouterInspector({ copy, plugins }) {
   };
   const cancel = () => {
     setCancelState("asking");
+    // An answer that arrives after a new generation has begun is not about it.
+    const settle = (next) => setCancelState((current) => (current === "asking" ? next : current));
     plugins.cancelGeneration().then(
-      (stopped) => setCancelState(stopped === false ? "late" : ""),
-      (error) => setCancelState(error?.code || "studiorouter_network_error"),
+      (stopped) => settle(stopped === false ? "late" : ""),
+      (error) => settle(error?.code || "studiorouter_network_error"),
     );
   };
   return (
@@ -733,7 +735,7 @@ function StudioRouterInspector({ copy, plugins }) {
       <label className="plugin-field"><span>{copy.prompt}</span><textarea value={prompt} onChange={(event) => setPrompt(event.target.value)} placeholder={copy.placeholder} maxLength={2000} /><small>{prompt.length}/2000</small></label>
       {fromImage ? <label className="plugin-field plugin-file-field"><span>{copy.studioRouterFirstFrame}</span><input type="file" accept="image/*" onChange={(event) => setImage(event.target.files?.[0] || null)} /><em>{image?.name || copy.chooseImage}</em></label> : null}
       <div className="plugin-field-row"><label className="plugin-field"><span>{copy.model}</span><select value={settings.model} onChange={(event) => (isVideo ? setVideoModel : setImageModel)(event.target.value)}>{models.map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}</select></label><label className="plugin-field"><span>{copy.studioRouterResolution}</span><select value={settings.resolution} onChange={(event) => setResolution(event.target.value)}>{resolutions.map((item) => <option key={item}>{item}</option>)}</select></label></div>
-      <div className="plugin-field-row">{fromImage ? null : <label className="plugin-field"><span>{copy.ratio}</span><select value={settings.ratio} onChange={(event) => setRatio(event.target.value)}>{ratios.map((item) => <option key={item}>{item}</option>)}</select></label>}{isVideo ? <label className="plugin-field"><span>{copy.duration}</span><select value={settings.duration} onChange={(event) => setDuration(event.target.value)}>{durations.map((item) => <option key={item} value={item}>{item}s</option>)}</select></label> : null}</div>
+      <div className="plugin-field-row">{fromImage ? null : <label className="plugin-field"><span>{copy.ratio}</span><select value={settings.ratio} onChange={(event) => setRatio(event.target.value)}>{ratios.map((item) => <option key={item}>{item}</option>)}</select></label>}{durations.length ? <label className="plugin-field"><span>{copy.duration}</span><select value={settings.duration} onChange={(event) => setDuration(event.target.value)}>{durations.map((item) => <option key={item} value={item}>{item}s</option>)}</select></label> : null}</div>
       {ownJob ? <JobStatus copy={copy} plugins={plugins} errorMessage={getStudioRouterError(copy, plugins.job.errorCode, plugins.job.message)} /> : null}
       {running && ownJob && cancelNote ? <div className="plugin-secure-note" style={{ marginTop: 0 }}><span>{cancelNote}</span></div> : null}
       <div className="plugin-generation-actions">

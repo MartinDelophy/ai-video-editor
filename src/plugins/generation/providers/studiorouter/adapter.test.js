@@ -134,6 +134,26 @@ test("an unconfirmed submit is picked up by the same request, with one upload", 
   assert.equal(new Set(keys()).size, 2);
 });
 
+test("another picture with the same name, size and date is a new request", async () => {
+  const other = { ...animate, image: new File(["gif"], "kite.png", { type: "image/png", lastModified: 1 }) };
+  const { adapter, count, keys } = fakeFetch({
+    ...finishing(),
+    [UPLOAD]: [() => json({ url: "https://files.example/kite.png" }, 201)],
+    [SUBMIT]: [dropped, dropped, dropped, queued],
+  });
+  await assert.rejects(adapter.generate({ request: animate, connection }), { code: "studiorouter_unresolved" });
+  await adapter.generate({ request: other, connection });
+  assert.equal(count(UPLOAD), 2);
+  assert.equal(new Set(keys()).size, 2);
+});
+
+test("a video model that lists no lengths gets its default one", async () => {
+  const { adapter, calls } = fakeFetch(finishing());
+  const { outputs } = await adapter.generate({ request: { ...video, duration: undefined }, connection });
+  assert.deepEqual(JSON.parse(calls[0].body).options, { resolution: "720p", aspect_ratio: "9:16" });
+  assert.equal("durationSeconds" in outputs[0], false);
+});
+
 test("refusals end at once with their own code", async () => {
   const cases = [[401, "unauthorized", "unauthorized"], [402, "insufficient_credits", "insufficient_credits"], [422, "invalid", "refused"], [429, "too_many_jobs", "refused"]];
   await Promise.all(cases.map(async ([status, code, expected]) => {
@@ -203,6 +223,19 @@ test("cancel stops a job that has not started, and the next try is new", async (
   assert.equal(new Set(run.keys()).size, 2);
 });
 
+test("a rate limited cancel waits for Retry-After and is repeated", async () => {
+  const run = await startWaiting({ [CANCEL]: [refusal(429, "rate_limited", { "Retry-After": "0.05" }), canceled] });
+  const startedAt = performance.now();
+  assert.equal(await run.adapter.cancel({ connection }), true);
+  assert.ok(performance.now() - startedAt >= 45);
+  assert.equal(run.count(CANCEL), 2);
+  const always = await startWaiting({ [CANCEL]: [refusal(429, "rate_limited")] });
+  await assert.rejects(always.adapter.cancel({ connection }), { code: "studiorouter_rate_limited" });
+  assert.equal(always.count(CANCEL), 3);
+  always.answerStatus(succeeded);
+  assert.equal((await always.result).outputs.length, 1);
+});
+
 test("a job that has started cannot be canceled and is still delivered", async () => {
   const run = await startWaiting({ [CANCEL]: [refusal(409, "already_started")] });
   assert.equal(await run.adapter.cancel({ connection }), false);
@@ -230,8 +263,11 @@ test("an unanswered cancel reports an error and keeps waiting", async () => {
 
 test("canceling during the upload orders nothing", async () => {
   let answerUpload;
-  const { adapter, count } = fakeFetch({ ...finishing(), [UPLOAD]: [() => new Promise((resolve) => { answerUpload = () => resolve(json({ url: "https://files.example/kite.png" }, 201)); })] });
+  let uploadStarted;
+  const uploading = new Promise((resolve) => { uploadStarted = resolve; });
+  const { adapter, count } = fakeFetch({ ...finishing(), [UPLOAD]: [() => new Promise((resolve) => { answerUpload = () => resolve(json({ url: "https://files.example/kite.png" }, 201)); uploadStarted(); })] });
   const result = adapter.generate({ request: animate, connection });
+  await uploading;
   assert.equal(await adapter.cancel({ connection }), true);
   answerUpload();
   await assert.rejects(result, { name: "AbortError" });

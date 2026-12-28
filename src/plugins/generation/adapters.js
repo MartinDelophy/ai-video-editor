@@ -1,5 +1,6 @@
 import { createAtlasCloudAdapter } from "./providers/atlascloud/adapter.js";
 import { createComfyUIAdapter } from "./providers/comfyui/adapter.js";
+import { createHaryAIAdapter } from "./providers/haryai/adapter.js";
 import { createImagineArtAdapter } from "./providers/imagineart/adapter.js";
 import { createLooplingAdapter } from "./providers/loopling/adapter.js";
 import { createMagicHourAdapter } from "./providers/magichour/adapter.js";
@@ -10,6 +11,7 @@ import { createWebUIAdapter } from "./providers/webui/adapter.js";
 const ADAPTERS = new Map([
   ["atlascloud", createAtlasCloudAdapter()],
   ["comfyui", createComfyUIAdapter()],
+  ["haryai", createHaryAIAdapter()],
   ["imagineart", createImagineArtAdapter()],
   ["loopling", createLooplingAdapter()],
   ["magichour", createMagicHourAdapter()],

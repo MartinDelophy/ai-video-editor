@@ -1,5 +1,6 @@
 import { atlasCloudManifest } from "./providers/atlascloud/manifest.js";
 import { comfyuiManifest } from "./providers/comfyui/manifest.js";
+import { haryaiManifest } from "./providers/haryai/manifest.js";
 import { imagineArtManifest } from "./providers/imagineart/manifest.js";
 import { looplingManifest } from "./providers/loopling/manifest.js";
 import { magicHourManifest } from "./providers/magichour/manifest.js";
@@ -8,7 +9,7 @@ import { puterManifest } from "./providers/puter/manifest.js";
 import { studioRouterManifest } from "./providers/studiorouter/manifest.js";
 import { webuiManifest } from "./providers/webui/manifest.js";
 
-export const GENERATION_PROVIDERS = Object.freeze([puterManifest, imagineArtManifest, atlasCloudManifest, magicHourManifest, martLLMManifest, looplingManifest, studioRouterManifest, comfyuiManifest, webuiManifest]);
+export const GENERATION_PROVIDERS = Object.freeze([puterManifest, imagineArtManifest, atlasCloudManifest, magicHourManifest, martLLMManifest, looplingManifest, studioRouterManifest, haryaiManifest, comfyuiManifest, webuiManifest]);
 
 const PROVIDERS_BY_ID = new Map(GENERATION_PROVIDERS.map((provider) => [provider.id, provider]));
 

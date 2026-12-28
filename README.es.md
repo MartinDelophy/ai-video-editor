@@ -32,6 +32,7 @@ El usuario será el único responsable de cualquier consecuencia legal derivada 
 
 ## Novedades del proyecto
 
+- **2026-12-29** — Conecta HaryAI con tu propia clave de API para generar vídeos a partir de texto o de una imagen. Studio Router permite generar imágenes y vídeos.
 - **2026-12-28** — El flujo óptico suaviza el parpadeo y los movimientos de los labios del avatar. Si WebGPU se interrumpe, el editor vuelve a intentarlo. En «Alta calidad» puedes reanudar la generación tras recargar la página con los mismos archivos y ajustes en el mismo navegador.
   - Tres nuevos efectos siguen el rostro en movimiento — Mariposas de cristal, Corona lunar y Visor cibernético.
   - Con loopling puedes generar vídeos a partir de texto o imágenes. Los subtítulos WebVTT importados muestran correctamente las comillas y las referencias numéricas de caracteres.
@@ -150,6 +151,8 @@ Si este proyecto te resulta útil, considera darle una ⭐ Star. Si encuentras a
 ## ❤️ Gracias a quienes contribuyen
 
 Gracias a quienes escriben código, corrigen errores, mejoran las traducciones y la documentación, informan de problemas o aportan ideas. Con su ayuda, cada vez más personas pueden editar vídeos con facilidad en Timeline Studio.
+
+<a href="https://github.com/sunsiyuan"><img src="docs/images/contributors/sunsiyuan.png" width="48" height="48" alt="@sunsiyuan" align="middle" /></a> [@sunsiyuan](https://github.com/sunsiyuan) · [HaryAI #159](https://github.com/MartinDelophy/ai-video-editor/pull/159)
 
 [![Ver todas las personas que han contribuido](https://contrib.rocks/image?repo=MartinDelophy/ai-video-editor)](https://github.com/MartinDelophy/ai-video-editor/graphs/contributors)
 

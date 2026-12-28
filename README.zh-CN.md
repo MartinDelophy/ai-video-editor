@@ -35,6 +35,7 @@ Anna 版将 AI 辅助剪辑与工程续作接入同一体验：
 
 ## 项目动态
 
+- **2026-12-29** — 生成插件新增 HaryAI 和 Studio Router。使用自己的 API Key 连接 HaryAI，可通过文字或图片生成视频。Studio Router 支持生成图片和视频。
 - **2026-12-28** — 数字人口播通过光流平滑眨眼和口型变化。WebGPU 中断后会自动重试。选择「高质量」生成时，即使刷新页面，也能在同一浏览器用原素材和设置从断点继续。
   - 「人物特效」新增「琉璃蝶」「月神冠」和「赛博风镜」，会跟随脸部动作。
   - 用 loopling 可从文字或图片生成视频。导入 WebVTT 字幕时，引号和用数字编码的字符能正确显示。
@@ -232,6 +233,8 @@ Timeline Studio 的原创源代码采用 [MIT License](LICENSE)。
 ## ❤️ 感谢贡献者
 
 感谢每一位为 Timeline Studio 编写代码、修复问题、完善翻译和文档、反馈使用体验或分享想法的朋友。你们的贡献让更多人能轻松上手视频剪辑。
+
+<a href="https://github.com/sunsiyuan"><img src="docs/images/contributors/sunsiyuan.png" width="48" height="48" alt="@sunsiyuan" align="middle" /></a> [@sunsiyuan](https://github.com/sunsiyuan) · [HaryAI #159](https://github.com/MartinDelophy/ai-video-editor/pull/159)
 
 [![查看所有贡献者](https://contrib.rocks/image?repo=MartinDelophy/ai-video-editor)](https://github.com/MartinDelophy/ai-video-editor/graphs/contributors)
 

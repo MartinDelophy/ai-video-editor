@@ -32,6 +32,7 @@ Für sämtliche rechtlichen Folgen eines Verstoßes gegen diese Anforderungen is
 
 ## Projektneuigkeiten
 
+- **2026-12-29** — Verbinde HaryAI mit deinem eigenen API-Schlüssel, um aus Text oder einem Bild Videos zu erstellen. Mit Studio Router kannst du Bilder und Videos erzeugen.
 - **2026-12-28** — Optischer Fluss sorgt bei sprechenden Avataren für flüssigere Blinzel- und Lippenbewegungen. Nach einem WebGPU-Ausfall versucht der Editor es automatisch erneut. Im Modus „Hohe Qualität“ lässt sich das Rendern nach einem Neuladen im selben Browser mit denselben Medien und Einstellungen fortsetzen.
   - Drei neue Effekte folgen den Gesichtsbewegungen — Glasfalter, Mondkrone und Cybervisier.
   - Mit loopling lassen sich Videos aus Text oder Bildern erstellen. Beim Import von WebVTT-Untertiteln werden Anführungszeichen und numerische Zeichenreferenzen korrekt dargestellt.
@@ -150,6 +151,8 @@ Tritt unserer [Discord-Community](https://discord.gg/uq2uvUTBr) bei, um Fragen z
 ## ❤️ Danke an alle Mitwirkenden
 
 Vielen Dank an alle, die Code schreiben, Fehler beheben oder melden, Übersetzungen und Dokumentation verbessern oder Ideen einbringen. Dank euch können immer mehr Menschen mit Timeline Studio einfacher Videos schneiden.
+
+<a href="https://github.com/sunsiyuan"><img src="docs/images/contributors/sunsiyuan.png" width="48" height="48" alt="@sunsiyuan" align="middle" /></a> [@sunsiyuan](https://github.com/sunsiyuan) · [HaryAI #159](https://github.com/MartinDelophy/ai-video-editor/pull/159)
 
 [![Alle Mitwirkenden anzeigen](https://contrib.rocks/image?repo=MartinDelophy/ai-video-editor)](https://github.com/MartinDelophy/ai-video-editor/graphs/contributors)
 

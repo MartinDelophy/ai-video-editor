@@ -32,6 +32,7 @@ L’utilisateur assume seul toute responsabilité juridique découlant du non-re
 
 ## Actualités du projet
 
+- **2026-12-29** — Connectez HaryAI avec votre propre clé API pour créer des vidéos à partir de texte ou d’une image. Studio Router permet de générer des images et des vidéos.
 - **2026-12-28** — Le flux optique rend les clignements des yeux et les mouvements des lèvres de l’avatar plus fluides. Le rendu redémarre automatiquement si WebGPU s’interrompt. En mode « Haute qualité », vous pouvez reprendre après avoir rechargé la page avec les mêmes fichiers et réglages dans le même navigateur.
   - Trois nouveaux effets suivent les mouvements du visage — Papillons de verre, Couronne lunaire et Visière cyber.
   - Générez une vidéo à partir de texte ou d’images avec loopling. Les guillemets et les références numériques de caractères s’affichent correctement dans les sous-titres WebVTT importés.
@@ -150,6 +151,8 @@ Rejoignez notre [communauté Discord](https://discord.gg/uq2uvUTBr) pour poser d
 ## ❤️ Merci à toutes et à tous
 
 Merci à celles et ceux qui écrivent du code, corrigent des bugs, améliorent les traductions et la documentation, signalent des problèmes ou proposent des idées. Grâce à vous, le montage vidéo avec Timeline Studio devient accessible à davantage de personnes.
+
+<a href="https://github.com/sunsiyuan"><img src="docs/images/contributors/sunsiyuan.png" width="48" height="48" alt="@sunsiyuan" align="middle" /></a> [@sunsiyuan](https://github.com/sunsiyuan) · [HaryAI #159](https://github.com/MartinDelophy/ai-video-editor/pull/159)
 
 [![Voir toutes les personnes qui ont contribué](https://contrib.rocks/image?repo=MartinDelophy/ai-video-editor)](https://github.com/MartinDelophy/ai-video-editor/graphs/contributors)
 

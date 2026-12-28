@@ -32,6 +32,7 @@ Anna 版では、AI による編集支援とプロジェクトの継続を利用
 
 ## プロジェクト更新
 
+- **2026-12-29** — 自分の API キーで HaryAI に接続すると、テキストや画像から動画を生成できます。Studio Router では画像と動画を生成できます。
 - **2026-12-28** — デジタルヒューマンのまばたきと口の動きがオプティカルフローで滑らかになりました。WebGPU が中断すると自動で再試行します。「高品質」では、ページを再読み込みしても同じブラウザーで同じ素材と設定を使えば途中から再開できます。
   - 顔の動きに追従する人物エフェクト「ガラスの蝶」「月の王冠」「サイバーバイザー」を追加しました。
   - loopling でテキストや画像から動画を生成できます。WebVTT 字幕の読み込み時に引用符と数値文字参照が正しく表示されます。
@@ -150,6 +151,8 @@ npm run check
 ## ❤️ 貢献してくださった皆さんへ
 
 コードの開発やバグ修正、翻訳、ドキュメントの改善、不具合の報告、アイデアの提案など、さまざまな形で Timeline Studio を支えてくださる皆さんに感謝します。皆さんのおかげで、より多くの人が気軽に動画編集を楽しめるようになりました。
+
+<a href="https://github.com/sunsiyuan"><img src="docs/images/contributors/sunsiyuan.png" width="48" height="48" alt="@sunsiyuan" align="middle" /></a> [@sunsiyuan](https://github.com/sunsiyuan) · [HaryAI #159](https://github.com/MartinDelophy/ai-video-editor/pull/159)
 
 [![貢献者一覧](https://contrib.rocks/image?repo=MartinDelophy/ai-video-editor)](https://github.com/MartinDelophy/ai-video-editor/graphs/contributors)
 

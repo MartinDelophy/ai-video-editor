@@ -43,6 +43,7 @@ Users are solely responsible for any legal liability arising from violations of 
 
 ## Project updates
 
+- **2026-12-29** — Connect HaryAI with your own API key to generate videos from text or an image. Studio Router supports both image and video generation.
 - **2026-12-28** — Optical flow smooths blinks and lip movements in talking avatars. Rendering retries automatically after a WebGPU interruption. In High quality mode, you can resume after a reload using the same media and settings in the same browser.
   - Glass butterflies, Moon crown and Cyber visor are three new effects that follow your face as you move.
   - Generate video from text or images with loopling. Imported WebVTT captions now display quotes and numeric character references correctly.
@@ -258,6 +259,8 @@ or commercial use.
 ## ❤️ Contributors
 
 Thank you to everyone who writes code, fixes bugs, improves translations and documentation, reports issues, or shares ideas. Your contributions make it easier for more people to edit videos with Timeline Studio.
+
+<a href="https://github.com/sunsiyuan"><img src="docs/images/contributors/sunsiyuan.png" width="48" height="48" alt="@sunsiyuan" align="middle" /></a> [@sunsiyuan](https://github.com/sunsiyuan) · [HaryAI #159](https://github.com/MartinDelophy/ai-video-editor/pull/159)
 
 [![View all contributors](https://contrib.rocks/image?repo=MartinDelophy/ai-video-editor)](https://github.com/MartinDelophy/ai-video-editor/graphs/contributors)
 

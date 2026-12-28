@@ -45,6 +45,7 @@
 
 ## تحديثات المشروع
 
+- **2026-12-29** — اربط HaryAI بمفتاح API الخاص بك لإنشاء فيديو من نص أو صورة. يدعم Studio Router إنشاء الصور والفيديوهات.
 - **2026-12-28** — تجعل تقنية التدفق البصري رمش العينين وحركة الشفاه أكثر سلاسة في الأفاتار الناطق. يعيد المحرر المحاولة تلقائيًا عند انقطاع WebGPU. وفي وضع «جودة عالية»، يمكنك استئناف التوليد بعد إعادة تحميل الصفحة باستخدام الملفات والإعدادات نفسها في المتصفح نفسه.
   - أضفنا ثلاثة تأثيرات تتبع حركة الوجه، وهي «فراشات زجاجية» و«تاج القمر» و«نظارة سايبر».
   - يمكنك إنشاء فيديو من نص أو صورة باستخدام loopling. تظهر الآن علامات الاقتباس والأحرف الممثلة بمراجع رقمية بشكل صحيح عند استيراد ترجمات WebVTT.
@@ -255,6 +256,8 @@ npx netlify-cli deploy --prod --dir=dist
 ## ❤️ شكرًا للمساهمين
 
 شكرًا لكل من كتب الشيفرة أو أصلح الأخطاء أو حسّن الترجمة والتوثيق أو أبلغ عن مشكلة أو شارك فكرة. بفضلكم أصبح تحرير الفيديو باستخدام Timeline Studio أسهل لعدد أكبر من الناس.
+
+<a href="https://github.com/sunsiyuan"><img src="docs/images/contributors/sunsiyuan.png" width="48" height="48" alt="@sunsiyuan" align="middle" /></a> [@sunsiyuan](https://github.com/sunsiyuan) · [HaryAI #159](https://github.com/MartinDelophy/ai-video-editor/pull/159)
 
 [![عرض جميع المساهمين](https://contrib.rocks/image?repo=MartinDelophy/ai-video-editor)](https://github.com/MartinDelophy/ai-video-editor/graphs/contributors)
 

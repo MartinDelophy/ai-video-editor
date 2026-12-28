@@ -32,6 +32,7 @@ Người dùng tự chịu mọi trách nhiệm pháp lý phát sinh từ việc
 
 ## Cập nhật dự án
 
+- **2026-12-29** — Kết nối HaryAI bằng khóa API của bạn để tạo video từ văn bản hoặc hình ảnh. Studio Router hỗ trợ tạo cả hình ảnh và video.
 - **2026-12-28** — Luồng quang học giúp nhân vật chớp mắt và cử động môi mượt hơn. Trình biên tập tự thử lại khi WebGPU bị gián đoạn. Ở chế độ “Chất lượng cao”, sau khi tải lại trang, bạn có thể tiếp tục tạo video trên cùng trình duyệt với các tệp và thiết lập ban đầu.
   - Ba hiệu ứng mới chuyển động theo khuôn mặt — Bướm thủy tinh, Vương miện trăng và Kính viễn tưởng.
   - Bạn có thể tạo video từ văn bản hoặc hình ảnh bằng loopling. Phụ đề WebVTT nhập vào hiển thị đúng dấu ngoặc kép và các ký tự được mã hóa bằng tham chiếu số.
@@ -150,6 +151,8 @@ Hãy tham gia [cộng đồng Discord](https://discord.gg/uq2uvUTBr) để đặ
 ## ❤️ Cảm ơn những người đóng góp
 
 Cảm ơn tất cả các bạn đã viết mã, sửa lỗi, cải thiện bản dịch và tài liệu, báo cáo sự cố hoặc chia sẻ ý tưởng. Nhờ các bạn, ngày càng nhiều người có thể dựng video dễ dàng với Timeline Studio.
+
+<a href="https://github.com/sunsiyuan"><img src="docs/images/contributors/sunsiyuan.png" width="48" height="48" alt="@sunsiyuan" align="middle" /></a> [@sunsiyuan](https://github.com/sunsiyuan) · [HaryAI #159](https://github.com/MartinDelophy/ai-video-editor/pull/159)
 
 [![Xem tất cả những người đóng góp](https://contrib.rocks/image?repo=MartinDelophy/ai-video-editor)](https://github.com/MartinDelophy/ai-video-editor/graphs/contributors)
 

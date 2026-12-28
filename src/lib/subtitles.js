@@ -16,10 +16,17 @@ function parseTimestamp(value) {
   return Number(hours) * 3600 + Number(minutes) * 60 + Number(seconds) + Number(fraction.padEnd(3, "0")) / 1000;
 }
 
-const VTT_ENTITIES = { amp: "&", lt: "<", gt: ">", nbsp: "\u00a0", lrm: "\u200e", rlm: "\u200f" };
+const VTT_ENTITIES = { amp: "&", lt: "<", gt: ">", quot: "\"", apos: "'", nbsp: "\u00a0", lrm: "\u200e", rlm: "\u200f" };
 
 function decodeVttEntities(text) {
-  return text.replace(/&(amp|lt|gt|nbsp|lrm|rlm);/g, (_, name) => VTT_ENTITIES[name]);
+  return text.replace(/&(?:(amp|lt|gt|quot|apos|nbsp|lrm|rlm)|#(\d+)|#[xX]([\da-fA-F]+));/g, (raw, name, decimal, hex) => {
+    if (name) return VTT_ENTITIES[name];
+    const code = decimal ? parseInt(decimal, 10) : parseInt(hex, 16);
+    if (code > 0x10ffff) return raw;
+    const char = String.fromCodePoint(code);
+    // Control characters and lone surrogates are not caption text.
+    return /[\p{Cc}\p{Cs}]/u.test(char) ? raw : char;
+  });
 }
 
 function cleanSrtText(lines, isVtt) {

@@ -240,7 +240,12 @@ async function cacheFirst(request, event) {
       needsCanonicalMigration = Boolean(cached && equivalent.url !== cacheRequest.url);
     }
   }
-  if (cached) {
+  // A rejected avatar shard must be retried from the other mirror even
+  // when both hosts address the same canonical cache entry.
+  const retryUrl = new URL(request.url);
+  const retryAvatar = retryUrl.searchParams.get("avatar-retry") === "1"
+    && /\/(?:joyvasa|liveportrait-webgpu|rife-v4\.17-lite)\//.test(retryUrl.pathname);
+  if (cached && !retryAvatar) {
     // Only copy legacy source-specific entries into the canonical key. A
     // canonical hit must never overwrite itself while its body is streaming
     // to the requesting worker; doing so can leave reader.read() pending.

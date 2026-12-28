@@ -1055,9 +1055,10 @@ export function App({ hostSession = null }) {
     commitStickerSegments(stickerSegments.filter((segment) => segment.id !== selectedStickerSegment.id), "已删除贴纸片段");
   };
 
-  const { generateAvatarAcceptanceFrame, openAvatarPanel } = useAvatarGeneration({
+  const { generateAvatar, openAvatarPanel, cancelAvatar, hasPortrait: hasAvatarPortrait } = useAvatarGeneration({
     audioBlob, audioDuration, avatarJob, avatarMotionCacheRef, avatarMotionWorkerRef,
-    avatarRenderWorkerRef, imageDuration, imageUrlRefs, notify, previewVisualSegment,
+    avatarRenderWorkerRef, imageUrlRefs, notify, previewVisualSegment, selectedAudioSegment,
+    previewVisualRange, previewVisualSegmentIndex, trackLocks, visualSegments, commitVisualSegments, uiLanguage: activeLanguage,
     previewVisualSrc, previewVisualType, replaceVisualTimeline, setAvatarJob,
     setAvatarPanelOpen, setCurrentTime, setUserAssets, t,
   });
@@ -2396,7 +2397,9 @@ export function App({ hostSession = null }) {
           visualType={previewVisualType}
           audioDuration={audioDuration}
           avatarJob={avatarJob}
-          generateAvatarAcceptanceFrame={generateAvatarAcceptanceFrame}
+          cancelAvatar={cancelAvatar}
+          hasAvatarPortrait={hasAvatarPortrait}
+          generateAvatar={generateAvatar}
           faceSwap={faceSwap}
           selectedTrack={selectedTrack}
           selectedAudioSegment={selectedAudioSegment}

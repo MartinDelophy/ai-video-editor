@@ -1,66 +1,139 @@
-import { useCallback } from "react";
-import { MIN_VISUAL_SEGMENT_SECONDS } from "../config/editor.js";
-import { getJoyVasaProjectModelBaseUrls } from "../config/joyVasa.js";
-import { getLivePortraitProjectModelBaseUrls } from "../config/livePortrait.js";
-import { decodeAvatarAudio16k, encodeAvatarFrames, formatAvatarProgress, runAvatarWorkerTask } from "../lib/editorRuntime.js";
-
-const createMotionWorker = () => new Worker(new URL("../workers/joyvasa.worker.js", import.meta.url), { type: "module" });
-const createRenderWorker = () => new Worker(new URL("../workers/liveportrait.worker.js", import.meta.url), { type: "module" });
+import { useCallback, useEffect, useRef, useState } from "react";
+import { avatarAudioKey } from "../lib/avatarAudio.js";
+import {
+  avatarDuration,
+  prepareAvatarPortrait,
+  renderAvatar,
+  stopAvatarWorker,
+} from "../lib/avatarGeneration.js";
+import { formatAvatarProgress } from "../lib/editorRuntime.js";
+import { probeLivePortraitWebEnvironment } from "../lib/livePortraitWeb.js";
+import { applyAvatar } from "../lib/avatarTimeline.js";
 
 export function useAvatarGeneration(d) {
-  const openAvatarPanel = useCallback(() => {
-    d.setAvatarPanelOpen(true);
-    if (!d.avatarMotionWorkerRef.current) d.avatarMotionWorkerRef.current = createMotionWorker();
-    if (!d.avatarRenderWorkerRef.current) d.avatarRenderWorkerRef.current = createRenderWorker();
-  }, [d]);
-  const generateAvatarAcceptanceFrame = useCallback(async (quality = "preview") => {
-    if (d.avatarJob.running) return;
-    if (!d.previewVisualSrc || d.previewVisualType !== "image") return void d.notify(d.t("avatarNeedsPortrait"));
-    if (!d.audioBlob) return void d.notify(d.t("avatarNeedsAudio"));
-    d.setAvatarJob({ running: true, progress: 1, phase: d.t("avatarPreparing") });
-    try {
-      const joyVasaModelBaseUrls = getJoyVasaProjectModelBaseUrls(d.uiLanguage);
-      const livePortraitModelBaseUrls = getLivePortraitProjectModelBaseUrls(d.uiLanguage);
-      const portrait = d.previewVisualSegment?.blob instanceof Blob ? d.previewVisualSegment.blob : await fetch(d.previewVisualSrc).then((response) => {
-        if (!response.ok) throw new Error(`读取肖像失败（HTTP ${response.status}）`); return response.blob();
-      });
-      const testDuration = import.meta.env.DEV ? Number(import.meta.env.VITE_AVATAR_TEST_DURATION || 0) : 0;
-      const duration = testDuration > 0 ? Math.max(0.5, Math.min(4, testDuration))
-        : Math.max(MIN_VISUAL_SEGMENT_SECONDS, Math.min(4, d.audioDuration || d.imageDuration || 4));
-      let motionBuffer;
-      if (d.avatarMotionCacheRef.current.audioBlob === d.audioBlob && d.avatarMotionCacheRef.current.motion) {
-        motionBuffer = d.avatarMotionCacheRef.current.motion.slice(0);
-        d.setAvatarJob({ running: true, progress: 65, phase: d.t("avatarProgressReuseMotion") });
-      } else {
-        if (d.avatarRenderWorkerRef.current) await runAvatarWorkerTask(d.avatarRenderWorkerRef.current, { type: "releaseGpuSessions" }, [], "gpuReleased");
-        const samples = await decodeAvatarAudio16k(d.audioBlob);
-        if (!d.avatarMotionWorkerRef.current) d.avatarMotionWorkerRef.current = createMotionWorker();
-        const result = await runAvatarWorkerTask(d.avatarMotionWorkerRef.current,
-          { type: "generate", audioSamples: samples.buffer, modelBaseUrl: joyVasaModelBaseUrls }, [samples.buffer], "motion",
-          (progress) => d.setAvatarJob({ running: true, progress: progress.progress, phase: formatAvatarProgress(d.t, progress) }));
-        d.avatarMotionCacheRef.current = { audioBlob: d.audioBlob, motion: result.motion.slice(0) }; motionBuffer = result.motion;
-        await runAvatarWorkerTask(d.avatarMotionWorkerRef.current, { type: "release", modelBaseUrl: joyVasaModelBaseUrls }, [], "released");
+  const active = useRef(null);
+  const idle = useRef(null);
+  const latest = useRef(d);
+  const cachedPortrait = useRef(null);
+  const [lastResult, setLastResult] = useState(null);
+  const isOutput = Boolean(
+    lastResult &&
+    d.previewVisualType === "video" &&
+    lastResult.asset.src === d.previewVisualSrc &&
+    lastResult.asset.blob === d.previewVisualSegment?.blob,
+  );
+  const hasPortrait = isOutput || Boolean(d.previewVisualSrc && d.previewVisualType === "image");
+
+  useEffect(() => {
+    latest.current = d;
+  });
+  useEffect(
+    () => () => {
+      clearTimeout(idle.current);
+      active.current?.abort();
+      active.current = null;
+    },
+    [],
+  );
+  const openAvatarPanel = useCallback(() => d.setAvatarPanelOpen(true), [d]);
+  const cancelAvatar = useCallback(() => active.current?.abort(), []);
+  const generateAvatar = useCallback(
+    async (quality = "preview") => {
+      if (active.current || d.avatarJob.running) return;
+      if (!hasPortrait) return d.notify(d.t("avatarNeedsPortrait"));
+      if (!d.audioBlob || !d.audioDuration) return d.notify(d.t("avatarNeedsAudio"));
+      const duration = avatarDuration(d.audioDuration, quality);
+      const audioKey = avatarAudioKey(d.selectedAudioSegment);
+      if (
+        isOutput &&
+        lastResult.quality === quality &&
+        lastResult.audioBlob === d.audioBlob &&
+        lastResult.audioKey === audioKey
+      ) {
+        d.setCurrentTime(d.previewVisualRange?.start ?? 0);
+        return d.notify(d.t("avatarAcceptanceDone"));
       }
-      if (!d.avatarRenderWorkerRef.current) d.avatarRenderWorkerRef.current = createRenderWorker();
-      const result = await runAvatarWorkerTask(d.avatarRenderWorkerRef.current, {
-        type: "generateVideo", portraitBlob: portrait, motionBuffer,
-        modelBaseUrl: import.meta.env.VITE_LIVE_PORTRAIT_MODEL_BASE_URL || "",
-        joyVasaModelBaseUrl: joyVasaModelBaseUrls, webGpuModelBaseUrl: livePortraitModelBaseUrls,
-        quality, renderFps: Math.max(1, Number(import.meta.env.VITE_AVATAR_RENDER_FPS || 8)),
-        neuralFps: Math.max(1, Number(import.meta.env.VITE_AVATAR_NEURAL_FPS || 2)), duration,
-        portraitKey: d.previewVisualSegment?.id || d.previewVisualSrc,
-      }, [motionBuffer], "videoFrames",
-      (progress) => d.setAvatarJob({ running: true, progress: progress.progress, phase: formatAvatarProgress(d.t, progress) }));
-      d.setAvatarJob({ running: true, progress: 99, phase: d.t("avatarProgressEncodeVideo") });
-      const blob = await encodeAvatarFrames(result.blobs, result.width, result.height, result.fps, result.keyframeTimes, result.duration);
-      const src = URL.createObjectURL(blob); d.imageUrlRefs.current.add(src);
-      const asset = { id: crypto.randomUUID(), type: "video", src, name: "liveportrait-joyvasa.webm",
-        meta: `${result.width} x ${result.height} · JoyVASA + LivePortrait FP16 WebGPU`, blob, duration, width: result.width, height: result.height, trackFrames: [] };
-      d.setUserAssets((assets) => [asset, ...assets]); d.replaceVisualTimeline(asset, duration); d.setCurrentTime(0);
-      d.setAvatarJob({ running: false, progress: 100, phase: d.t("avatarAcceptanceDone") }); d.notify(d.t("avatarTrackReplaced"));
-    } catch (error) {
-      d.setAvatarJob({ running: false, progress: 0, phase: "" }); d.notify(`${d.t("avatarGenerationFailed")}：${error instanceof Error ? error.message : String(error)}`);
-    }
-  }, [d]);
-  return { generateAvatarAcceptanceFrame, openAvatarPanel };
+      const controller = new AbortController();
+      const { signal } = controller;
+      active.current = controller;
+      clearTimeout(idle.current);
+      let percent = 1;
+      let previewFrame, lastPhase;
+      const report = (step, value) => {
+        if (signal.aborted) return;
+        const next = Math.min(99, Math.max(percent, Math.round(value)));
+        const phase = formatAvatarProgress(d.t, step);
+        if (!step.previewFrame && next === percent && phase === lastPhase) return;
+        percent = next;
+        lastPhase = phase;
+        if (step.previewFrame) previewFrame = step.previewFrame;
+        d.setAvatarJob({
+          running: true,
+          progress: percent,
+          previewFrame,
+          phase,
+          quality,
+        });
+      };
+      report({ phaseKey: "avatarPreparing" }, 1);
+      try {
+        const support = await probeLivePortraitWebEnvironment();
+        signal.throwIfAborted();
+        if (!support.ready) throw new Error(d.t("avatarUnsupported"));
+        let portrait = isOutput ? lastResult.portrait : cachedPortrait.current;
+        if (
+          !isOutput &&
+          (!portrait ||
+            portrait.src !== d.previewVisualSrc ||
+            (d.previewVisualSegment?.blob && portrait.blob !== d.previewVisualSegment.blob))
+        ) {
+          portrait = await prepareAvatarPortrait(
+            { src: d.previewVisualSrc, blob: d.previewVisualSegment?.blob },
+            signal,
+          );
+          cachedPortrait.current = portrait;
+        }
+        signal.throwIfAborted();
+        const result = await renderAvatar(d, portrait, quality, duration, signal, report);
+        signal.throwIfAborted();
+        const src = URL.createObjectURL(result.blob);
+        const asset = {
+          id: crypto.randomUUID(),
+          type: "video",
+          src,
+          name: "avatar-" + result.width + "p.webm",
+          meta: result.width + " × " + result.height + " · " + result.fps + " fps · LivePortrait",
+          blob: result.blob,
+          duration: result.duration,
+          width: result.width,
+          height: result.height,
+          trackFrames: [],
+        };
+        d.imageUrlRefs.current.add(src);
+        d.setUserAssets((assets) => [asset, ...assets]);
+        const applied = applyAvatar(d, latest.current, asset);
+        if (applied) setLastResult({ portrait, asset, quality, audioBlob: d.audioBlob, audioKey });
+        let phase = d.t(applied ? "avatarTrackReplaced" : "avatarSavedToAssets");
+        if (result.diagnostics.fallback || result.diagnostics.dropped)
+          phase += " · " + d.t("avatarReducedMotion");
+        d.setAvatarJob({ running: false, progress: 100, phase, quality });
+        d.notify(phase);
+        const ref = d.avatarRenderWorkerRef;
+        idle.current = setTimeout(() => stopAvatarWorker(ref), 180_000);
+      } catch (error) {
+        stopAvatarWorker(d.avatarRenderWorkerRef);
+        stopAvatarWorker(d.avatarMotionWorkerRef);
+        if (!active.current) return;
+        const phase = signal.aborted
+          ? ""
+          : d.t("avatarGenerationFailed") + " · " + (error?.message || String(error));
+        d.setAvatarJob({ running: false, progress: 0, phase, quality });
+        if (phase) d.notify(phase);
+      } finally {
+        active.current = null;
+      }
+    },
+    [d, hasPortrait, isOutput, lastResult],
+  );
+  return { generateAvatar, openAvatarPanel, cancelAvatar, hasPortrait };
 }

@@ -97,6 +97,16 @@ async function inferRegion(source, signal, region, stats) {
     forehead: face.forehead ? point(face.forehead) : undefined,
   }));
 }
+export async function detectPortraitFaces(blob, signal) {
+  const image = await createImageBitmap(blob);
+  try {
+    const faces = await detect(image, signal);
+    return { faces, width: image.width, height: image.height };
+  } finally {
+    image.close();
+  }
+}
+
 async function detect(source, signal, previous = null, stats = null) {
   const size = getVisualDimensions(source);
   const probe = document.createElement("canvas");

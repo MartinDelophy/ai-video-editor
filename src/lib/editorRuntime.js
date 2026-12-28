@@ -70,45 +70,44 @@ export function setTimelineAudioGain(media, value, spatialEffect = "original", s
   }
 }
 
-export async function decodeAvatarAudio16k(blob) {
-  const AudioContextClass = window.AudioContext || window.webkitAudioContext;
-  if (!AudioContextClass) throw new Error("当前浏览器不支持音频解码");
-  const context = new AudioContextClass();
-  try {
-    const decoded = await context.decodeAudioData((await blob.arrayBuffer()).slice(0));
-    const mono = new Float32Array(decoded.length);
-    for (let channel = 0; channel < decoded.numberOfChannels; channel += 1) {
-      const values = decoded.getChannelData(channel);
-      for (let i = 0; i < mono.length; i += 1) mono[i] += values[i] / decoded.numberOfChannels;
-    }
-    const outputLength = Math.min(64_000, Math.ceil(decoded.duration * 16_000));
-    const resampled = new Float32Array(64_000);
-    for (let i = 0; i < outputLength; i += 1) {
-      const position = (i * decoded.sampleRate) / 16_000;
-      const left = Math.min(mono.length - 1, Math.floor(position));
-      const right = Math.min(mono.length - 1, left + 1);
-      const ratio = position - left;
-      resampled[i] = mono[left] * (1 - ratio) + mono[right] * ratio;
-    }
-    return resampled;
-  } finally { await context.close().catch(() => {}); }
-}
+export { decodeAvatarAudio16k } from "./avatarAudio.js";
 
-export function runAvatarWorkerTask(worker, message, transfer, terminalType, onProgress) {
+export function runAvatarWorkerTask(worker, message, transfer, terminalType, onProgress, signal) {
   return new Promise((resolve, reject) => {
-    worker.onmessage = (event) => {
-      if (event.data?.type === "progress") return void onProgress?.(event.data);
-      if (event.data?.type === "error") return void reject(new Error(event.data.message));
-      if (event.data?.type === terminalType) resolve(event.data);
+    const finish = (callback, value) => {
+      worker.onmessage = null;
+      worker.onerror = null;
+      worker.onmessageerror = null;
+      signal?.removeEventListener("abort", cancel);
+      callback(value);
     };
-    worker.onerror = (event) => reject(new Error(event.message || "Worker error"));
-    worker.postMessage(message, transfer);
+    const cancel = () =>
+      finish(reject, signal.reason ?? new DOMException("Cancelled", "AbortError"));
+    if (signal?.aborted) return cancel();
+    signal?.addEventListener("abort", cancel, { once: true });
+    worker.onmessage = ({ data }) => {
+      if (data?.type === "progress") return void onProgress?.(data);
+      if (data?.type === "error") finish(reject, new Error(data.message));
+      if (data?.type === terminalType) finish(resolve, data);
+    };
+    worker.onerror = worker.onmessageerror = (event) =>
+      finish(reject, new Error(event.message || "Avatar worker error"));
+    try {
+      worker.postMessage(message, transfer);
+    } catch (error) {
+      finish(reject, error);
+    }
   });
 }
 
 export function formatAvatarProgress(t, progress) {
-  const template = progress.phaseKey ? t(progress.phaseKey) : progress.phase || t("avatarGenerating");
-  return Object.entries(progress.phaseParams || {}).reduce((text, [key, value]) => text.replaceAll(`{${key}}`, String(value)), template);
+  const template = progress.phaseKey
+    ? t(progress.phaseKey)
+    : progress.phase || t("avatarGenerating");
+  return Object.entries(progress.phaseParams || {}).reduce(
+    (text, [key, value]) => text.replaceAll(`{${key}}`, String(value)),
+    template,
+  );
 }
 
 export async function encodeAvatarFrames(blobs, width, height, fps, keyframeTimes = [], duration = blobs.length / fps, options = {}) {

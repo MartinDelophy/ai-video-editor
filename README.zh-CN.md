@@ -90,7 +90,7 @@ https://github.com/user-attachments/assets/304a744e-d620-4380-9c17-19af3726f5a4
 - **智能画面：** YOLOS tiny 主体检测与 MODNet 人像抠图，用于图片和完整视频的智能裁切、字幕避让与背景移除。
 - **AI 修复：** 浏览器本地 MI-GAN 支持多区域、可分时段的水印/物体移除；NanoVSR 644K 通过 WebGPU 为图片和视频提供 4× 高清修复，并支持同步前后对比。
 - **AI 人声分离：** 在浏览器工作流中提取人声，并把伴奏放入音乐轨。
-- **数字人：** JoyVASA 音频驱动 + LivePortrait 神经渲染，支持 WebGPU、256px 快速预览与 512px 高质量路径。
+- **数字人** — 将正脸照和配音放到时间线，可先用 256 px 预览前 4 秒，再用 512 px 生成完整视频。JoyVASA、LivePortrait 和 RIFE 在本机运行，默认输出 25 fps，支持复用预览帧和中途取消。浏览器需支持 WebGPU FP16、WebCodecs VP8 和 OffscreenCanvas，首次使用需下载约 750 MB 模型。
 - **本地优先推理：** 大模型按需加载、锁定版本并由 Service Worker 缓存；受支持的流程不需要把项目素材上传到编辑后端。
 
 ## 稳定的双线路模型交付

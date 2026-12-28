@@ -175,6 +175,16 @@ export function isModelDownloadError(error) {
   return /MODEL_MIRRORS_UNAVAILABLE|failed to fetch|fetch failed|networkerror|load failed/i.test(message);
 }
 
+// Both mirrors can resolve to the same service-worker cache entry. Use a
+// dedicated marker for a failed model body. Browsers may use cache: reload
+// for ordinary requests too, including when DevTools is open.
+export function avatarModelRetryUrl(url) {
+  const next = new URL(url, globalThis.location?.href);
+  if (next.protocol !== "https:" && next.protocol !== "http:") return url;
+  next.searchParams.set("avatar-retry", "1");
+  return next.href;
+}
+
 export async function fetchFirstAvailableModel(urls, init) {
   const failures = [];
   const candidates = await orderModelUrlsForNetwork(urls);

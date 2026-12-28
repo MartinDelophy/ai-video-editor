@@ -40,12 +40,14 @@ export function isLivePortraitFrameDistanceAcceptable(
 
 function getSampleStatistics(pixels: ArrayLike<number>) {
   const sampleCount = Math.min(pixels.length, LIVE_PORTRAIT_FRAME_QUALITY.maximumSamples);
-  const stride = Math.max(1, Math.floor(pixels.length / Math.max(1, sampleCount)));
+  const stride = pixels.length / Math.max(1, sampleCount);
   let count = 0;
   let sum = 0;
   let squaredSum = 0;
   let maximumAbsoluteValue = 0;
-  for (let index = 0; index < pixels.length && count < sampleCount; index += stride) {
+  // A fixed stride on 512px CHW output used to inspect only column zero.
+  for (let sample = 0; sample < sampleCount; sample += 1) {
+    const index = Math.floor((sample + ((sample * 317) % 512) / 512) * stride);
     const value = Number(pixels[index]);
     if (!Number.isFinite(value)) {
       return { count, finite: false, variance: 0, maximumAbsoluteValue: Infinity };

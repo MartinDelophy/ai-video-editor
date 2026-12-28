@@ -98,7 +98,7 @@ https://github.com/user-attachments/assets/304a744e-d620-4380-9c17-19af3726f5a4
 - **Smart framing:** YOLOS tiny subject detection and MODNet portrait matting for smart crop, caption avoidance, and background removal across images and complete videos.
 - **AI Repair:** browser-local MI-GAN watermark/object removal with multiple timed repair regions, plus NanoVSR 644K WebGPU 4× restoration for images and videos with synchronized before/after comparison.
 - **AI vocal separation:** isolate vocals and place the instrumental stem on the music track without leaving the browser workflow.
-- **Digital human:** JoyVASA audio-to-motion and LivePortrait neural rendering with WebGPU, 256px preview and 512px quality paths.
+- **Digital human** — Put a front-facing portrait and a voice clip on the timeline. Preview up to 4 seconds at 256 px, then render the full clip at 512 px. JoyVASA, LivePortrait and RIFE run locally at 25 fps output with reusable preview frames and cancellation. Requires WebGPU with FP16, WebCodecs VP8 and OffscreenCanvas. The first run downloads about 750 MB of models.
 - **Local-first inference:** large models are lazy-loaded, revision-pinned, and cached by the service worker; supported workflows run without uploading project media to an editing backend.
 
 ## Resilient model delivery

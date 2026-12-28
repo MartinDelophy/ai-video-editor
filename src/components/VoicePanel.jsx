@@ -67,7 +67,7 @@ import { decodeWaveform, downloadBlob } from "../lib/media.js";
 import { AudioClipExportControl } from "./AudioClipExportControl.jsx";
 import { SilenceRemovalPanel } from "./SilenceRemovalPanel.jsx";
 import { cancelOpenVoiceTasks, convertVoiceBlob, extractVoiceEmbedding } from "../lib/openVoiceRuntime.js";
-import { LIVE_PORTRAIT_WEB_MODEL } from "../config/livePortrait.js";
+import { avatarDuration, avatarOutputFps } from "../lib/avatarGeneration.js";
 import { probeLivePortraitWebEnvironment } from "../lib/livePortraitWeb.js";
 import {
   ensureCaptionFontLoaded,
@@ -1195,71 +1195,140 @@ function StickerContextPanel({ t, segment, updateStickerSegment, deleteStickerSe
   );
 }
 
-function DigitalHumanContextPanel({ t, hasVisual, visualType, audioBlob, audioDuration, captionSegments, selectedVoice, avatarJob, generateAvatarAcceptanceFrame }) {
-  const hasPortrait = hasVisual && visualType === "image";
-  const [probeState, setProbeState] = useState("idle");
-  const [probeResult, setProbeResult] = useState(null);
-  const [avatarQuality, setAvatarQuality] = useState("preview");
+function AvatarProgressFrame({ frame }) {
+  const ref = useRef(null);
+  useEffect(() => {
+    ref.current?.getContext("2d")?.putImageData(frame, 0, 0);
+  }, [frame]);
+  return <canvas ref={ref} width={frame.width} height={frame.height} aria-hidden="true" />;
+}
 
+function DigitalHumanContextPanel({
+  t,
+  hasPortrait,
+  audioBlob,
+  audioDuration,
+  avatarJob,
+  generateAvatar,
+  cancelAvatar,
+}) {
+  const [probeState, setProbeState] = useState("idle");
+  const [checks, setChecks] = useState([]);
+  const [quality, setQuality] = useState(avatarJob?.quality ?? "preview");
+  const running = avatarJob?.running;
+  const current = running ? avatarJob.quality : quality;
   const runProbe = async () => {
     setProbeState("running");
-    try {
-      setProbeResult(await probeLivePortraitWebEnvironment());
-      setProbeState("done");
-    } catch (error) {
-      setProbeResult({ readyForPorting: false, checks: [{ id: "runtime", state: "failed", detail: error instanceof Error ? error.message : String(error) }] });
-      setProbeState("done");
-    }
+    const result = await probeLivePortraitWebEnvironment();
+    setChecks(result.checks);
+    setProbeState(result.ready ? "ready" : "failed");
   };
-
+  const formats = [
+    {
+      id: "preview",
+      size: 256,
+      label: t("avatarQualityPreview"),
+      detail: t("avatarPreviewLength"),
+    },
+    { id: "quality", size: 512, label: t("avatarQualityFull"), detail: t("avatarFullLength") },
+  ];
   return (
     <div className="avatar-context-panel">
       <div className="avatar-context-hero">
-        <span><Waveform size={21} weight="duotone" /></span>
-        <div><small>{t("avatarKicker")}</small><strong>{t("avatarLipSyncTitle")}</strong><em>{t("avatarLipSyncDescription")}</em></div>
+        <span>
+          <Waveform size={21} weight="duotone" />
+        </span>
+        <div>
+          <strong>{t("smartAvatarHint")}</strong>
+          <em>{t("avatarLipSyncDescription")}</em>
+        </div>
       </div>
       <div className="avatar-input-list">
-        <div className={hasPortrait ? "is-ready" : ""}><CheckCircle size={17} weight="fill" /><span><strong>{t("avatarPortrait")}</strong><em>{hasPortrait ? t("avatarCurrentPortrait") : t("avatarNeedsPortrait")}</em></span></div>
-        <div className={audioBlob ? "is-ready" : ""}><Waveform size={17} weight="duotone" /><span><strong>{t("avatarAudio")}</strong><em>{audioBlob ? `${selectedVoice?.name ?? "AI"} · ${audioDuration.toFixed(1)}s` : t("avatarNeedsAudio")}</em></span></div>
-        <div className={captionSegments.length ? "is-ready" : ""}><ClosedCaptioning size={17} weight="duotone" /><span><strong>{t("avatarLipSyncSource")}</strong><em>{captionSegments.length ? `${captionSegments.length} ${t("captionSegmentsUnit")} · ${t("avatarCaptionSync")}` : t("avatarNeedsCaptions")}</em></span></div>
-      </div>
-      <div className="avatar-sync-mode"><span>{t("avatarModelSource")}</span><strong>{LIVE_PORTRAIT_WEB_MODEL.id}</strong></div>
-      <div className="avatar-quality-picker" aria-label={t("avatarQuality")}>
-        <button type="button" className={avatarQuality === "preview" ? "is-active" : ""} onClick={() => setAvatarQuality("preview")}>
-          <strong>{t("avatarQualityPreview")}</strong><em>{t("avatarQualityPreviewHint")}</em>
-        </button>
-        <button type="button" className={avatarQuality === "quality" ? "is-active" : ""} onClick={() => setAvatarQuality("quality")}>
-          <strong>{t("avatarQualityFull")}</strong><em>{t("avatarQualityFullHint")}</em>
-        </button>
-      </div>
-      <p className="avatar-context-note">{t("avatarGenerationNote")}</p>
-      <div className="avatar-porting-stages" aria-label={t("avatarPortingStatus")}>
-        <div className="is-done"><span>1</span><strong>{t("avatarStagePinned")}</strong></div>
-        <div className="is-done"><span>2</span><strong>{t("avatarStageGrid")}</strong></div>
-        <div className="is-done"><span>3</span><strong>{t("avatarStageAudio")}</strong></div>
-      </div>
-      {probeResult ? (
-        <div className="avatar-probe-results">
-          {probeResult.checks.map((check) => <div className={`is-${check.state}`} key={check.id}><span />{check.detail}</div>)}
+        <div className={hasPortrait ? "is-ready" : ""}>
+          <CheckCircle size={17} weight={hasPortrait ? "fill" : "regular"} />
+          <span>
+            <strong>{t("avatarPortrait")}</strong>
+            <em>{hasPortrait ? t("avatarCurrentPortrait") : t("avatarNeedsPortrait")}</em>
+          </span>
         </div>
-      ) : null}
-      <button className="panel-secondary avatar-probe-button" type="button" disabled={probeState === "running"} onClick={runProbe}>
-        {probeState === "running" ? t("avatarChecking") : t("avatarCheck")}
-      </button>
-      {avatarJob?.running || avatarJob?.progress > 0 || avatarJob?.phase ? (
-        <div className="avatar-generation-progress" aria-live="polite">
-          <div><span>{avatarJob.phase || t("avatarGenerating")}</span><strong>{avatarJob.progress}%</strong></div>
-          <i><b style={{ width: `${avatarJob.progress}%` }} /></i>
+        <div className={audioBlob ? "is-ready" : ""}>
+          <Waveform size={17} weight="duotone" />
+          <span>
+            <strong>{t("avatarAudio")}</strong>
+            <em>{audioBlob ? audioDuration.toFixed(2) + " s" : t("avatarNeedsAudio")}</em>
+          </span>
+        </div>
+      </div>
+      <div className="avatar-quality-picker" role="group" aria-label={t("avatarQuality")}>
+        {formats.map(({ id, size, label, detail }) => (
+          <button
+            key={id}
+            type="button"
+            disabled={running}
+            className={current === id ? "is-active" : ""}
+            aria-pressed={current === id}
+            onClick={() => setQuality(id)}
+          >
+            <strong>{label}</strong>
+            <em>
+              {size}px · {avatarOutputFps} fps
+            </em>
+            <span>{detail}</span>
+          </button>
+        ))}
+      </div>
+      {running || avatarJob?.phase ? (
+        <div
+          className={"avatar-generation-progress" + (avatarJob.previewFrame ? " has-frame" : "")}
+          aria-live="polite"
+        >
+          {avatarJob.previewFrame ? <AvatarProgressFrame frame={avatarJob.previewFrame} /> : null}
+          <div>
+            <span>{avatarJob.phase}</span>
+            {avatarJob.progress > 0 ? <strong>{avatarJob.progress}%</strong> : null}
+          </div>
+          {running ? (
+            <i
+              role="progressbar"
+              aria-label={t("avatarGenerating")}
+              aria-valuenow={avatarJob.progress}
+            >
+              <b style={{ width: avatarJob.progress + "%" }} />
+            </i>
+          ) : null}
         </div>
       ) : null}
       <button
-        className="panel-primary avatar-generate-button"
+        className={(running ? "panel-secondary" : "panel-primary") + " avatar-generate-button"}
         type="button"
-        disabled={!hasPortrait || avatarJob?.running}
-        onClick={() => generateAvatarAcceptanceFrame(avatarQuality)}
+        disabled={!running && (!hasPortrait || !audioBlob || !audioDuration)}
+        onClick={running ? cancelAvatar : () => generateAvatar(current)}
       >
-        <PersonSimpleRun size={17} weight="duotone" />
-        {avatarJob?.running ? t("avatarGenerating") : t("avatarGenerate")}
+        {running ? null : <PersonSimpleRun size={17} weight="duotone" />}
+        {running ? t("cancel") : t("avatarGenerate")}
+        {!running && audioDuration > 0 ? (
+          <span>· {avatarDuration(audioDuration, current).toFixed(2)} s</span>
+        ) : null}
+      </button>
+      <p className="avatar-context-note">{t("avatarGenerationNote")}</p>
+      {checks.length ? (
+        <div className="avatar-probe-results" aria-live="polite">
+          {checks.map((check) => (
+            <div className={"is-" + check.state} key={check.detail}>
+              <span />
+              {check.detail} {check.state === "passed" ? "✓" : "×"}
+            </div>
+          ))}
+          {probeState === "failed" ? <p>{t("avatarUnsupported")}</p> : null}
+        </div>
+      ) : null}
+      <button
+        className="panel-secondary avatar-probe-button"
+        type="button"
+        disabled={running || probeState === "running"}
+        onClick={runProbe}
+      >
+        {probeState === "running" ? t("avatarChecking") : t("avatarCheck")}
       </button>
     </div>
   );
@@ -1578,7 +1647,9 @@ export function VoicePanel({
   visualType,
   audioDuration,
   avatarJob,
-  generateAvatarAcceptanceFrame,
+  cancelAvatar,
+  hasAvatarPortrait,
+  generateAvatar,
   selectedTrack,
   selectedAudioSegment,
   selectedTrackAudioSegment,
@@ -1740,7 +1811,7 @@ export function VoicePanel({
         ? `${visualLocalTime.toFixed(2)}s · ${normalizeVisualKeyframes(selectedVisualSegment.keyframes).length} ${t("visualFrames")}`
         : t("visualSelectClip")
     : isAvatarContext
-      ? t("avatarPortingStatus")
+      ? "WebGPU · "+avatarOutputFps+" fps"
     : isAudioClipContext
       ? `${formatTime(audioPropertySegment.duration)} · ${audioPropertySegment.start.toFixed(1)}s`
     : statusText === "模型待命"
@@ -2020,7 +2091,8 @@ export function VoicePanel({
           </div>
         ) : null}
 
-        {isAvatarContext ? <AvatarContextPanel t={t} hasVisual={hasVisual} visualType={visualType} audioBlob={audioBlob} audioDuration={audioDuration} captionSegments={captionSegments} selectedVoice={selectedVoice} avatarJob={avatarJob} generateAvatarAcceptanceFrame={generateAvatarAcceptanceFrame} /> : null}
+        {isAvatarContext ? <AvatarContextPanel t={t} hasPortrait={hasAvatarPortrait} audioBlob={audioBlob} audioDuration={audioDuration}
+          avatarJob={avatarJob} cancelAvatar={cancelAvatar} generateAvatar={generateAvatar} /> : null}
 
         {isAudioClipContext ? <AudioClipContextPanel t={t} language={uiLanguage} visualAssociation={audioVisualAssociation} processingDisabled={audioProcessingDisabled} registerProcessingUrl={registerAudioProcessingUrl} segment={{ ...audioPropertySegment, id: audioPropertySegment.id || audioPropertySegment.segmentId, track: audioPropertySegment.track || selectedTrack }} updateAudioSegment={selectedTrack === "audio" ? updateAudioSegment : updateSelectedTrackAudioSegment} toggleAudioSegmentReverse={toggleAudioSegmentReverse} deleteAudioSegment={selectedTrack === "audio" ? deleteAudioSegment : deleteSelectedTrackAudioSegment} downloadBlob={downloadBlob} requestedSection={mobileInspectorSection} voiceProfiles={voiceProfiles} onVoiceColorAssetReady={onVoiceColorAssetReady} onApplyVoiceColor={onApplyVoiceColor} onRestoreVoiceColor={onRestoreVoiceColor} /> : null}
 

@@ -31,10 +31,14 @@ self.onmessage = ({ data }) => {
       try {
         const model = await detector();
         const result = model.detect(data.image);
+        const distance = (a, b) => Math.hypot(
+          (a.x - b.x) * data.image.width, (a.y - b.y) * data.image.height,
+        );
         self.postMessage({
           id: data.id,
           faces: result.faceLandmarks.map((points) => ({
             score: 1,
+            lipRatio: distance(points[13], points[14]) / Math.max(1, distance(points[61], points[291])),
             five: [points[33], points[263], points[1], points[61], points[291]].map(
               ({ x, y, z }) => ({
                 x,

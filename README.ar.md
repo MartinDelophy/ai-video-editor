@@ -28,7 +28,7 @@
 
 إذا واجهت أي مشاكل، امسح رمز QR للانضمام إلى مجموعة WeChat الخاصة بنا. نحتاج بشدة إلى اقتراحاتك وملاحظاتك!
 
-<img src="docs/images/wechat-feedback-qr-2026-12-19.png" alt="رمز QR لمجموعة WeChat" width="280" />
+<img src="docs/images/wechat-feedback-qr-2026-12-28.png" alt="رمز QR لمجموعة WeChat" width="280" />
 
 ## الاستخدام المسؤول لتقنية التركيب العميق
 

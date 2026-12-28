@@ -3,7 +3,7 @@ import { BEAT_EFFECT_IDS, FLASH_SHAPES, normalizeBeatSettings, resolveBeatAge, i
 import { resolveEffectParameters } from "./effectKeyframes.js";
 import { MAX_TIMELINE_DURATION_SECONDS } from "../config/editor.js";
 import { normalizeClickRippleEffect } from "./clickRippleEffect.js";
-import { FACE_EFFECT_IDS, isFaceEffect } from "./faceEffectKinds.js";
+import { FACE_EFFECT_COLORS, FACE_EFFECT_IDS, isFaceEffect } from "./faceEffectKinds.js";
 
 export const TIMELINE_EFFECT_IDS = Object.freeze([
   "ripple",
@@ -65,16 +65,9 @@ export function createEffectClip(effect, start, duration = getDefaultEffectDurat
       : effect === "film-orbit" ? { color: "#f463ca", intensity: 0.88 }
       : effect === "beat-strip" ? { color: "#83e8af", intensity: 0.72 }
       : effect === "memory-vortex" ? { color: "#e892ac", intensity: 0.82 }
-      : effect === "glass-butterfly" ? { color: "#44daff" }
-      : effect === "cat-ears"
-        ? { color: "#d4b3e7" }
-        : effect === "cat-face"
-          ? { color: "#df8e9f" }
-          : effect === "devil-horns"
-            ? { color: "#a51538" }
-            : ["shape-flash", "beat-backdrop"].includes(effect)
-              ? { color: "#ffffff" }
-              : {}),
+      : FACE_EFFECT_IDS.includes(effect) ? { color: FACE_EFFECT_COLORS[effect] }
+      : ["shape-flash", "beat-backdrop"].includes(effect) ? { color: "#ffffff" }
+      : {}),
     },
   ])[0];
 }

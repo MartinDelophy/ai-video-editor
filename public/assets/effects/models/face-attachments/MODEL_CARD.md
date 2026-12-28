@@ -1,6 +1,6 @@
 # Face attachments: MediaPipe Face Landmarker v1
 
-This independent model detects face landmarks for editable cat ears, devil horns, cat-face makeup and glass butterflies. It does not load the face-swap identity, conditioner, or generator models, and it does not identify people.
+This independent model detects face landmarks for editable cat ears, devil horns, cat-face makeup, glass butterflies, the moon crown and the cyber visor. It does not load the face-swap identity, conditioner, or generator models, and it does not identify people.
 
 - Upstream version: `face_landmarker/float16/1`
 - Original artifact: https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task
@@ -15,3 +15,5 @@ The pinned bundle is included locally so analysis needs no inference service and
 Cat-face makeup uses the tracked nose tip as its origin and the mouth corners to adapt the small muzzle. Thin whiskers, a shaded nose and soft cheek tint are deterministic canvas paths with no extra model or downloaded texture. The same completed face analysis is shared with overlapping headwear; no per-effect inference pass is needed. Library-cover calibration applies only to the generated built-in portrait and is never used as tracking data for user media.
 
 Glass butterflies use the outer eye corners and estimated head rotation to project a temple ornament, a cheek ornament and reflections. The far side fades as the head turns. Swapping sides changes only the placement, without flipping the source or rerunning detection. The wings use the clip’s local clock, including its trim offset.
+
+The moon crown is anchored at the forehead. The two laurel branches respond to head rotation and the optional pendants hang near vertical. The cyber visor follows the eye line and uses the nose to place its bridge. Changing the tint, pendants or lens darkness reuses the current track. Both effects draw at the local clip time, so seeking, trimming and exporting preserve animation timing.

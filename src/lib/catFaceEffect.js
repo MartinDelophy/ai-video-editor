@@ -1,6 +1,9 @@
+import { FACE_EFFECT_COLORS } from "./faceEffectKinds.js";
+
+const defaultColor = FACE_EFFECT_COLORS["cat-face"];
 const clamp = (value, low, high) => Math.max(low, Math.min(high, value));
 const rgba = (color, alpha) => {
-  const hex = /^#[0-9a-f]{6}$/i.test(color) ? color.slice(1) : "df8e9f";
+  const hex = /^#[0-9a-f]{6}$/i.test(color) ? color.slice(1) : defaultColor.slice(1);
   return `rgba(${[0, 2, 4].map((offset) => parseInt(hex.slice(offset, offset + 2), 16)).join(",")},${alpha})`;
 };
 
@@ -9,7 +12,7 @@ const rgba = (color, alpha) => {
 export function drawCatFace(
   context,
   pose,
-  { opacity = 1, scale = 1, color = "#df8e9f", yaw = 0, pitch = 0, rotation = 0 } = {},
+  { opacity = 1, scale = 1, color = defaultColor, yaw = 0, pitch = 0, rotation = 0 } = {},
 ) {
   if (!pose?.nose || !pose.mouth) return;
   const roll = pose.angle + (rotation * Math.PI) / 180;

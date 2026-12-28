@@ -1,3 +1,6 @@
+import { FACE_EFFECT_COLORS } from "./faceEffectKinds.js";
+import { dot, glint, halo } from "./faceEffectPaint.js";
+
 // Coordinates are in wing units (100 = one wing span from hinge to tip).
 // Keep the glass, veins and gold setting in the same hinged plane.
 const fore =
@@ -46,37 +49,6 @@ function wingShapes() {
       facets: new Path2D(facets[i]),
     }))
     .reverse());
-}
-
-function dot(ctx, x, y, radius, color) {
-  ctx.beginPath();
-  ctx.arc(x, y, radius, 0, tau);
-  ctx.fillStyle = color;
-  ctx.fill();
-}
-
-function halo(ctx, x, y, r, color) {
-  const glow = ctx.createRadialGradient(x, y, 0, x, y, r);
-  glow.addColorStop(0, color);
-  glow.addColorStop(1, color.slice(0, 7) + "00");
-  ctx.fillStyle = glow;
-  ctx.fillRect(x - r, y - r, r * 2, r * 2);
-}
-
-function glint(ctx, x, y, radius) {
-  halo(ctx, x, y, radius * 1.5, "#fff3baac");
-  ctx.save();
-  ctx.translate(x, y);
-  ctx.scale(radius * 0.7, radius);
-  ctx.beginPath();
-  ctx.moveTo(0, -1);
-  ctx.quadraticCurveTo(0.07, -0.07, 1, 0);
-  ctx.quadraticCurveTo(0.07, 0.07, 0, 1);
-  ctx.quadraticCurveTo(-0.07, 0.07, -1, 0);
-  ctx.quadraticCurveTo(-0.07, -0.07, 0, -1);
-  ctx.fillStyle = "#fffce9";
-  ctx.fill();
-  ctx.restore();
 }
 
 function drawWing(ctx, color, sheen, phase) {
@@ -214,7 +186,7 @@ export function drawGlassButterflies(
     rotation = 0,
   } = {},
 ) {
-  const color = /^#[0-9a-f]{6}$/i.test(tint) ? tint : "#44daff";
+  const color = /^#[0-9a-f]{6}$/i.test(tint) ? tint : FACE_EFFECT_COLORS["glass-butterfly"];
   const ry = clamp(pose.yawRadians + yaw * radians, -1.25, 1.25);
   const rx = clamp(pose.pitchRadians + pitch * radians, -0.75, 0.75);
   const turn = Math.sin(ry);

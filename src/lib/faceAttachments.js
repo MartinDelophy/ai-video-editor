@@ -1,6 +1,8 @@
 import { getVisualSegmentTimeline } from "./timeline.js";
 import { getVisualSourceTime } from "./visualEffects.js";
 import { getFaceAttachmentAsset } from "./faceAttachmentAssets.js";
+import { drawMoonCrown } from "./moonCrownEffect.js";
+import { drawCyberVisor } from "./cyberVisorEffect.js";
 import { drawGlassButterflies } from "./glassButterflyEffect.js";
 import { effectKeyTime, resolveEffectParameters } from "./effectKeyframes.js";
 import { drawCatFace } from "./catFaceEffect.js";
@@ -91,6 +93,8 @@ export function resolveFaceAttachmentPose(face, width, height) {
 export function drawFaceAttachment(context, pose, kind, options = {}) {
   if (!pose || !FACE_EFFECT_IDS.includes(kind)) return;
   if (kind === "glass-butterfly") return drawGlassButterflies(context, pose, options);
+  if (kind === "moon-crown") return drawMoonCrown(context, pose, options);
+  if (kind === "cyber-visor") return drawCyberVisor(context, pose, options);
   if (kind === "cat-face") return drawCatFace(context, pose, options);
 
   const { opacity = 1, scale = 1, color, yaw = 0, pitch = 0, rotation = 0 } = options;
@@ -261,6 +265,8 @@ export function drawTrackedFaceAttachments(
     drawFaceAttachment(context, pose, clip.effect, {
       time: effectKeyTime(clip, time),
       swapSides: clip.swapSides === true,
+      showPendants: clip.showPendants !== false,
+      darkLens: clip.darkLens === true,
       scale: 0.7 + (clip.intensity ?? 0.5) * 0.6,
       color: clip.color,
       yaw: clip.alignmentYaw || 0,

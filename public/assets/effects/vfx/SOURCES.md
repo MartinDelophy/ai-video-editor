@@ -38,3 +38,9 @@ High-resolution source PNGs are retained in the generation workspace outside the
 - `glass-butterfly-base.webp` is a 640×480 WebP (quality 87) made from an original OpenAI ImageGen portrait of an adult woman in a twilight garden. The source portrait has no jewelry or painted effects.
 - `glass-butterfly-cover.webp` is the same photo rendered through the editor at the default size, color and time zero, then encoded as WebP (quality 91). The hover preview uses the measured landmarks of that photo.
 - The two hinged wings, gold details and cheek highlights are original canvas paths in `src/lib/glassButterflyEffect.js`. The effect requires no additional texture, service or model at runtime.
+
+## Moon crown and cyber visor — 2026-12-28
+
+- `moon-crown-base.webp` and `cyber-visor-base.webp` are original OpenAI ImageGen portraits of adults, encoded at 640×480 with WebP quality 87. Neither source contains a headpiece or eyewear.
+- `moon-crown-cover.webp` and `cyber-visor-cover.webp` were rendered by the editor with the default controls at time zero and encoded at WebP quality 91. Live cards use landmarks measured on their respective base portraits.
+- The animated gold crescent, jewels, curved lens and reflections are original canvas drawings in `src/lib/moonCrownEffect.js` and `src/lib/cyberVisorEffect.js`. They use the existing local face tracker and require no additional models or textures.

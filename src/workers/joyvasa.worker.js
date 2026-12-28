@@ -1,8 +1,11 @@
+import { watchAvatarDevice } from "../lib/avatarRecovery.js";
 import * as ort from "onnxruntime-web/webgpu";
 import ortWasmMjsUrl from "onnxruntime-web/ort-wasm-simd-threaded.asyncify.mjs?url";
 import ortWasmUrl from "onnxruntime-web/ort-wasm-simd-threaded.asyncify.wasm?url";
 
 import { JOYVASA_WEB_MODEL } from "../config/joyVasa.js";
+import { openAvatarCheckpoints } from "../lib/avatarCheckpoints.js";
+import { collectAvatarMotion } from "../lib/avatarMotionResume.js";
 import { readAvatarModel } from "../lib/avatarModel.js";
 import { MOTION_WIDTH } from "../lib/avatarMotion.js";
 import { configureOrtWebGpu } from "../lib/webGpuPreference.js";
@@ -16,8 +19,14 @@ const tensor = (data, dims) => new ort.Tensor("float32", data, dims);
 const runtimePromises = new Map();
 const { frames, fps, windowSamples, diffusionSteps } = JOYVASA_WEB_MODEL.runtime;
 
-function progress(value, phaseKey, phaseParams = {}) {
-  self.postMessage({ type: "progress", progress: Math.round(value), phaseKey, phaseParams });
+function progress(value, phaseKey, phaseParams = {}, checkpoint) {
+  self.postMessage({
+    type: "progress",
+    progress: Math.round(value),
+    phaseKey,
+    phaseParams,
+    checkpoint,
+  });
 }
 
 function modelUrl(file, baseUrl) {
@@ -191,54 +200,63 @@ async function sampleMotion(runtime, audioFeatures, previous, windowIndex, windo
   }
 }
 
-async function generate({ audioSamples, modelBaseUrl, firstWindow }) {
+async function generate({ audioSamples, modelBaseUrl, firstWindow, checkpointKey }) {
   progress(1, "avatarProgressPrepareAudio");
   const samples = new Float32Array(audioSamples);
   if (!samples.length) throw new Error("Empty avatar audio");
-  const runtime = await getRuntime(modelBaseUrl);
   const count = Math.ceil(samples.length / windowSamples);
-  const output = new Float32Array(count * frames * MOTION_WIDTH);
-  let previous;
-  let firstAudio;
-  if (
-    count > 1 &&
-    firstWindow?.motion?.byteLength === frames * MOTION_WIDTH * 4 &&
-    firstWindow?.audio?.length === 10 * 256
-  ) {
-    output.set(new Float32Array(firstWindow.motion));
-    firstAudio = firstWindow.audio;
-    previous = {
-      motion: output.subarray((frames - 10) * MOTION_WIDTH, frames * MOTION_WIDTH),
-      audio: firstAudio,
-    };
+  const store = count > 1 && checkpointKey ? await openAvatarCheckpoints(checkpointKey) : null;
+  let runtime;
+  try {
+    const { output, firstAudio, resumedWindows } = await collectAvatarMotion({
+      count,
+      firstWindow,
+      store,
+      onResume: (current) => progress(2, "avatarProgressResuming", { current, total: count }),
+      onCommit: (current) =>
+        progress(
+          66 + (current / count) * 32,
+          "avatarProgressMotionStep",
+          {
+            current: current * diffusionSteps,
+            total: count * diffusionSteps,
+          },
+          current,
+        ),
+      async predict(index, previous) {
+        // A fully cached take doesn't need to load either GPU session.
+        runtime ??= await getRuntime(modelBaseUrl);
+        watchAvatarDevice(ort);
+        const window = prepareWindow(samples.subarray(index * windowSamples));
+        const audio = tensor(window, [1, window.length]);
+        let result;
+        try {
+          result = await runtime.audioSession.run({ audio_padded: audio });
+          const features = result.audio_features.data;
+          if (index === 0) progress(66, "avatarProgressAudioReady");
+          const motion = await sampleMotion(runtime, features, previous, index, count);
+          return { motion, audio: features.slice(-10 * 256) };
+        } finally {
+          result?.audio_features?.dispose();
+          audio.dispose();
+        }
+      },
+    });
+    progress(100, "avatarProgressMotionReady");
+    self.postMessage(
+      {
+        type: "motion",
+        motion: output.buffer,
+        firstAudio,
+        frames: count * frames,
+        fps,
+        resumedWindows,
+      },
+      [output.buffer],
+    );
+  } finally {
+    store?.close();
   }
-  for (let index = previous ? 1 : 0; index < count; index++) {
-    const window = prepareWindow(samples.subarray(index * windowSamples));
-    const audio = tensor(window, [1, window.length]);
-    let result;
-    try {
-      result = await runtime.audioSession.run({ audio_padded: audio });
-      const features = result.audio_features.data;
-      if (index === 0) progress(66, "avatarProgressAudioReady");
-      const motion = await sampleMotion(runtime, features, previous, index, count);
-      output.set(motion, index * frames * MOTION_WIDTH);
-      // Both conditions span the preceding 400 ms, exactly the context
-      // used by the denoiser. A new window must not reset the face pose.
-      previous = {
-        motion: motion.subarray((frames - 10) * MOTION_WIDTH),
-        audio: features.slice(-10 * 256),
-      };
-      if (!index) firstAudio = previous.audio;
-    } finally {
-      result?.audio_features?.dispose();
-      audio.dispose();
-    }
-  }
-  progress(100, "avatarProgressMotionReady");
-  self.postMessage(
-    { type: "motion", motion: output.buffer, firstAudio, frames: count * frames, fps },
-    [output.buffer],
-  );
 }
 
 async function prepare({ modelBaseUrl }) {

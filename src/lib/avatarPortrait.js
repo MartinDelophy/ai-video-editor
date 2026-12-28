@@ -54,13 +54,13 @@ export function correctLipOpening(points, motion, driving, initial, sourceLip, t
   points[61] -= 0.26 * correction;
 }
 
-// RIFE's prediction can briefly reopen closed lips at the ends of a
-// transition. Ease the mouth back to the real neural frame in that region,
-// leaving the cheeks, head motion and middle of each transition untouched.
-export function restoreLipEndpoints(pixels, previous, next, times, mask) {
+// RIFE can reopen a closing eyelid or a closed lip for one frame near
+// an endpoint. Fade only these regions to the actual neural endpoint.
+// Exclude ordinary gaze changes so slight movements stay continuous.
+export function restoreLipEndpoints(pixels, previous, next, times, mask, blink = 0) {
   const plane = times.length;
   for (let p = 0; p < plane; p++) {
-    const weight = mask[2 * p];
+    const weight = Math.max(mask[2 * p], blink * mask[2 * p + 1]);
     if (!weight) continue;
     const time = times[p];
     const edge = Math.max(time, 1 - time);

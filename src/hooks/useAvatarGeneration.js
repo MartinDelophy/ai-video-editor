@@ -59,6 +59,7 @@ export function useAvatarGeneration(d) {
       clearTimeout(idle.current);
       let percent = 1;
       let previewFrame, lastPhase;
+      let canResume = false;
       const report = (step, value) => {
         if (signal.aborted) return;
         const next = Math.min(99, Math.max(percent, Math.round(value)));
@@ -94,39 +95,53 @@ export function useAvatarGeneration(d) {
           cachedPortrait.current = portrait;
         }
         signal.throwIfAborted();
-        const result = await renderAvatar(d, portrait, quality, duration, signal, report);
-        signal.throwIfAborted();
-        const src = URL.createObjectURL(result.blob);
-        const asset = {
-          id: crypto.randomUUID(),
-          type: "video",
-          src,
-          name: "avatar-" + result.width + "p.webm",
-          meta: result.width + " × " + result.height + " · " + result.fps + " fps · LivePortrait",
-          blob: result.blob,
-          duration: result.duration,
-          width: result.width,
-          height: result.height,
-          trackFrames: [],
-        };
-        d.imageUrlRefs.current.add(src);
-        d.setUserAssets((assets) => [asset, ...assets]);
-        const applied = applyAvatar(d, latest.current, asset);
-        if (applied) setLastResult({ portrait, asset, quality, audioBlob: d.audioBlob, audioKey });
-        let phase = d.t(applied ? "avatarTrackReplaced" : "avatarSavedToAssets");
-        if (result.diagnostics.fallback || result.diagnostics.dropped)
-          phase += " · " + d.t("avatarReducedMotion");
-        d.setAvatarJob({ running: false, progress: 100, phase, quality });
-        d.notify(phase);
-        const ref = d.avatarRenderWorkerRef;
-        idle.current = setTimeout(() => stopAvatarWorker(ref), 180_000);
+        await renderAvatar(
+          d,
+          portrait,
+          quality,
+          duration,
+          signal,
+          report,
+          () => {
+            canResume = true;
+          },
+          (result) => {
+            const src = URL.createObjectURL(result.blob);
+            const asset = {
+              id: crypto.randomUUID(),
+              type: "video",
+              src,
+              name: "avatar-" + result.width + "p.webm",
+              meta:
+                result.width + " × " + result.height + " · " + result.fps + " fps · LivePortrait",
+              blob: result.blob,
+              duration: result.duration,
+              width: result.width,
+              height: result.height,
+              trackFrames: [],
+            };
+            d.imageUrlRefs.current.add(src);
+            d.setUserAssets((assets) => [asset, ...assets]);
+            const applied = applyAvatar(d, latest.current, asset);
+            if (applied)
+              setLastResult({ portrait, asset, quality, audioBlob: d.audioBlob, audioKey });
+            let phase = d.t(applied ? "avatarTrackReplaced" : "avatarSavedToAssets");
+            if (result.diagnostics.fallback || result.diagnostics.dropped)
+              phase += " · " + d.t("avatarReducedMotion");
+            d.setAvatarJob({ running: false, progress: 100, phase, quality });
+            d.notify(phase);
+            const ref = d.avatarRenderWorkerRef;
+            idle.current = setTimeout(() => stopAvatarWorker(ref), 180_000);
+          },
+        );
       } catch (error) {
         stopAvatarWorker(d.avatarRenderWorkerRef);
         stopAvatarWorker(d.avatarMotionWorkerRef);
         if (!active.current) return;
-        const phase = signal.aborted
+        let phase = signal.aborted
           ? ""
           : d.t("avatarGenerationFailed") + " · " + (error?.message || String(error));
+        if (canResume) phase = [phase, d.t("avatarResumeAvailable")].filter(Boolean).join(" · ");
         d.setAvatarJob({ running: false, progress: 0, phase, quality });
         if (phase) d.notify(phase);
       } finally {

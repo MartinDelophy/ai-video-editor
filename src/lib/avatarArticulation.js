@@ -1,4 +1,4 @@
-import { MOTION_WIDTH } from "./avatarMotion.js";
+import { avatarInterpolationTime, MOTION_WIDTH } from "./avatarMotion.js";
 
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 function ramp(value, start, end) {
@@ -51,7 +51,7 @@ export function calibratedOpening(target, gain) {
   return target * (1 + (gain - 1) * ramp(target, 0.06, 0.19));
 }
 
-// One probe per neural keyframe, never per interpolated frame. A missing or
+// Probe anchors and fast mouth transitions using the same worker. A missing or
 // busy face detector must not stop video generation.
 export function createMouthTracker(port, crop) {
   return async (pixels) => {
@@ -59,20 +59,26 @@ export function createMouthTracker(port, crop) {
       !port ||
       !crop?.mouth ||
       typeof ImageData === "undefined" ||
-      pixels.length !== 3 * 512 * 512
+      (pixels.length !== 3 * 512 * 512 && pixels.length !== 3 * 256 * 256)
     )
       return null;
     const channel = port;
     const size = 256,
       plane = 512 * 512;
     const image = new ImageData(size, size);
-    for (let i = 0; i < size * size; i++) {
-      let p = 4 * i - 2 * (i % size);
-      for (let c = 0; c < 3; c++, p += plane)
-        image.data[4 * i + c] =
-          (pixels[p] + pixels[p + 1] + pixels[p + 512] + pixels[p + 513]) * (255 / 4);
-      image.data[4 * i + 3] = 255;
-    }
+    if (pixels.length === 3 * size * size) {
+      for (let i = 0; i < size * size; i++) {
+        for (let c = 0; c < 3; c++) image.data[4 * i + c] = pixels[i + c * size * size] * 255;
+        image.data[4 * i + 3] = 255;
+      }
+    } else
+      for (let i = 0; i < size * size; i++) {
+        let p = 4 * i - 2 * (i % size);
+        for (let c = 0; c < 3; c++, p += plane)
+          image.data[4 * i + c] =
+            (pixels[p] + pixels[p + 1] + pixels[p + 512] + pixels[p + 513]) * (255 / 4);
+        image.data[4 * i + 3] = 255;
+      }
     const point = await new Promise((resolve) => {
       function finish(data) {
         clearTimeout(timer);
@@ -101,4 +107,31 @@ export function createMouthTracker(port, crop) {
       return null;
     return point;
   };
+}
+
+// Smooth the RIFE time map before estimating optical flow. A large jump
+// in local time can skip the half-open phase even at a constant output fps.
+// Sample symmetrically (no audio delay), anchoring each true neural frame.
+export function avatarFlowTime(motion, left, right, position) {
+  function sample(at) {
+    if (at <= left) return [0, 0];
+    if (at >= right) return [1, 1];
+    const { linear, mouth, eyes } = avatarInterpolationTime(motion, left, right, at);
+    return [
+      clamp(linear + lipTimeOffset(motion, left, right, linear, mouth), 0, 1),
+      clamp(linear + clamp(eyes, -0.22, 0.22), 0, 1),
+    ];
+  }
+  const linear = clamp((position - left) / (right - left), 0, 1);
+  if (linear === 0 || linear === 1) return { linear, mouth: 0, eyes: 0 };
+  const before = sample(position - 1),
+    center = sample(position),
+    after = sample(position + 1);
+  const smooth = (channel, weight) =>
+    center[channel] + weight * (before[channel] + after[channel] - 2 * center[channel]) - linear;
+  // A two-frame seal (p, b, m) is intentional. Averaging it with a
+  // neighboring vowel can turn it into a one-frame pop.
+  const opening = motion[Math.round(position) * MOTION_WIDTH + 70];
+  const speech = ramp(opening, -1.05, -0.2);
+  return { linear, mouth: smooth(0, 0.18 * speech), eyes: smooth(1, 0.22) };
 }

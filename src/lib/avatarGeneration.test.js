@@ -200,6 +200,8 @@ test("every language distinguishes the preview limit and resolves progress param
     for (const phaseKey of [
       "avatarProgressKeyframe",
       "avatarProgressMotionStep",
+      "avatarProgressResuming",
+      "avatarProgressRecovering",
       "avatarProgressDroppedCorruptFrame",
       "avatarProgressRetryCorruptFrame",
     ]) {

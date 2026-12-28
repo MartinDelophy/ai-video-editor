@@ -1311,6 +1311,9 @@ function DigitalHumanContextPanel({
         ) : null}
       </button>
       <p className="avatar-context-note">{t("avatarGenerationNote")}</p>
+      {current === "quality" ? (
+        <p className="avatar-context-note">{t("avatarCheckpointHint")}</p>
+      ) : null}
       {checks.length ? (
         <div className="avatar-probe-results" aria-live="polite">
           {checks.map((check) => (

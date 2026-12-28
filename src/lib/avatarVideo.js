@@ -1,9 +1,10 @@
-import { createFaceStabilizer } from "./avatarStabilization.js";
-import { lipTimeOffset, updateMouthMask } from "./avatarArticulation.js";
+import { createFaceStabilizer, stableAvatarExposure } from "./avatarStabilization.js";
+import { avatarFlowTime, updateMouthMask } from "./avatarArticulation.js";
 import { restoreLipEndpoints } from "./avatarPortrait.js";
-import { BufferTarget, CanvasSource, Output, WebMOutputFormat } from "mediabunny";
+import { createAvatarPackets } from "./avatarPackets.js";
+import { isAvatarDeviceLoss } from "./avatarRecovery.js";
 import * as ort from "onnxruntime-web/webgpu";
-import { avatarInterpolationTime, MOTION_FPS } from "./avatarMotion.js";
+import { avatarBlinkWeight, MOTION_FPS, MOTION_WIDTH } from "./avatarMotion.js";
 import { evaluateLivePortraitFrameQuality } from "./livePortraitQuality.ts";
 
 // The HD generator is shared by both modes. Low-pass before reducing the
@@ -35,7 +36,19 @@ function faceMasks(size, crop) {
 
 // Stream each pair straight into WebCodecs in the render worker. No PNG
 // serialization, main-thread image decoding or full-sequence bitmap array.
-export async function createAvatarVideo({ size, duration, fps, crop, motion, interpolator }) {
+export async function createAvatarVideo({
+  size,
+  duration,
+  fps,
+  crop,
+  motion,
+  measure,
+  template,
+  interpolator,
+  store,
+  signature,
+  resume,
+}) {
   const canvas = new OffscreenCanvas(size, size);
   const context = canvas.getContext("2d", { alpha: false });
   if (!context) throw new Error("OffscreenCanvas unavailable");
@@ -43,14 +56,7 @@ export async function createAvatarVideo({ size, duration, fps, crop, motion, int
   const thumbnail = new OffscreenCanvas(128, 128).getContext("2d", { willReadFrequently: true });
   const image = context.createImageData(size, size);
   const rgba = image.data;
-  const target = new BufferTarget();
-  const output = new Output({ format: new WebMOutputFormat(), target });
-  const video = new CanvasSource(canvas, {
-    codec: "vp8",
-    bitrate: Math.max(1_500_000, Math.round(size * size * fps * 0.7)),
-    latencyMode: "quality",
-  });
-  output.addVideoTrack(video, { frameRate: fps });
+  const packets = createAvatarPackets({ size, duration, fps, store, signature, resume });
   const plane = size * size;
   const pair = new Float32Array(7 * plane);
   const times = pair.subarray(6 * plane);
@@ -58,8 +64,10 @@ export async function createAvatarVideo({ size, duration, fps, crop, motion, int
   const mask = faceMasks(size, crop);
   const compensate = createFaceStabilizer(size, crop);
   const total = Math.max(1, Math.ceil(duration * fps - 1e-7));
-  const stats = { frames: 0, interpolated: 0, fallback: 0 };
-  let previous, lastFrame, lastMouth;
+  const stats = resume?.stats ?? { frames: 0, interpolated: 0, fallback: 0 };
+  let previous = resume?.pixels,
+    lastFrame = resume?.frame,
+    lastMouth = resume?.mouth;
   async function encode(pixels) {
     for (let p = 0; p < plane; p++) {
       rgba[p * 4] = pixels[p] * 255;
@@ -68,54 +76,108 @@ export async function createAvatarVideo({ size, duration, fps, crop, motion, int
       rgba[p * 4 + 3] = 255;
     }
     context.putImageData(image, 0, 0);
-    const t = stats.frames / fps;
-    await video.add(t, Math.min(1 / fps, duration - t), { keyFrame: stats.frames === 0 });
+    packets.add(canvas, stats.frames);
     stats.frames++;
   }
-  async function interpolate(next, frame, position) {
-    const { linear, mouth, eyes } = avatarInterpolationTime(motion, lastFrame, frame, position);
+  async function interpolate(next, frame, position, mouth) {
+    const {
+      linear,
+      mouth: shift,
+      eyes: blink,
+    } = avatarFlowTime(motion, lastFrame, frame, position);
     if (interpolator) {
-      // Keep eyelid retiming local. An unconstrained blink clock can hold
-      // the entire brow until the last frame, then move it all at once.
-      const blink = Math.max(-0.22, Math.min(0.22, eyes));
-      const shift = lipTimeOffset(motion, lastFrame, frame, linear, mouth);
       for (let p = 0; p < plane; p++) {
         times[p] = Math.max(
           0.01,
           Math.min(0.99, linear + mask[2 * p] * shift + mask[2 * p + 1] * blink),
         );
       }
-      let result;
-      let valid = false;
-      try {
-        result = await interpolator.run({ input });
-        const values = result.output.data;
-        valid =
-          values.length === plane * 3 && evaluateLivePortraitFrameQuality(values, 0, true).accepted;
-      } catch (error) {
-        // An interpolation model error must not discard a valid render.
-        console.warn("RIFE interpolation unavailable", error);
-        interpolator = null;
+      const lip = (at) =>
+        motion[at * MOTION_WIDTH + 70] * template.std_lip[0] + template.mean_lip[0];
+      let target, sustained;
+      if (measure && template && Math.abs(lip(frame) - lip(lastFrame)) > 0.09) {
+        const at = Math.floor(position);
+        target = lip(at) + (position - at) * (lip(at + 1) - lip(at));
+        // Do not amplify an isolated one-frame spike between closures.
+        const center = Math.round(position);
+        sustained =
+          Math.max(lip(Math.max(lastFrame, center - 1)), lip(Math.min(frame, center + 1))) > 0.105;
       }
-      try {
-        if (valid) {
-          restoreLipEndpoints(result.output.data, previous, next, times, mask);
-          compensate(result.output.data, previous, next, linear);
-          await encode(result.output.data);
+      let original;
+      for (let attempt = 0; attempt < 2; attempt++) {
+        let result;
+        try {
+          result = await interpolator.run({ input });
+        } catch (error) {
+          // Do not bake a sequence of frozen frames into the checkpoint.
+          if (isAvatarDeviceLoss(error)) throw error;
+          if (attempt === 0) continue;
+          if (signature) throw new Error("Avatar GPU produced invalid frames", { cause: error });
+          console.warn("RIFE interpolation unavailable", error);
+          interpolator = null;
+          break;
+        }
+        try {
+          const values = result.output.data;
+          if (
+            values.length !== plane * 3 ||
+            !evaluateLivePortraitFrameQuality(values, 0, true).accepted ||
+            !stableAvatarExposure(values, previous, next)
+          )
+            continue;
+          restoreLipEndpoints(
+            values,
+            previous,
+            next,
+            times,
+            mask,
+            avatarBlinkWeight(motion, lastFrame, frame),
+          );
+          const observed = target == null ? null : await measure(values);
+          // If flow skipped a vowel, sample once nearer the open anchor.
+          // Keep the first image unless that actually improves alignment.
+          if (
+            attempt === 0 &&
+            sustained &&
+            target > 0.105 &&
+            observed?.gap < 0.05 &&
+            lastMouth &&
+            mouth &&
+            Math.max(lastMouth.gap, mouth.gap) > 0.13
+          ) {
+            original = { pixels: values.slice(), observed };
+            const offset = mouth.gap > lastMouth.gap ? 0.18 : -0.18;
+            for (let p = 0; p < plane; p++)
+              times[p] = Math.max(0.01, Math.min(0.99, times[p] + offset * mask[2 * p]));
+            continue;
+          }
+          if (
+            original &&
+            !(Math.abs(observed?.gap - target) < Math.abs(original.observed.gap - target))
+          )
+            break;
+          compensate(values, previous, next, linear, observed, target);
+          await encode(values);
           stats.interpolated++;
           return;
+        } finally {
+          result.output.dispose();
         }
-      } finally {
-        result?.output?.dispose();
       }
+      if (original) {
+        compensate(original.pixels, previous, next, linear, original.observed, target);
+        await encode(original.pixels);
+        stats.interpolated++;
+        return;
+      }
+      if (signature) throw new Error("Avatar GPU produced invalid frames");
     }
     stats.fallback++;
     await encode(linear < 0.5 ? previous : next);
   }
-  await output.start();
   return {
     stats,
-    async push(pixels, frame, mouth) {
+    async push(pixels, frame, mouth, state) {
       const next = pixels.length === 3 * plane ? pixels : halfSize(pixels, size);
       if (previous) {
         updateMouthMask(mask, size, crop, lastMouth, mouth);
@@ -126,11 +188,12 @@ export async function createAvatarVideo({ size, duration, fps, crop, motion, int
         const position = (stats.frames * MOTION_FPS) / fps;
         if (position > frame + 1e-6) break;
         if (!previous || position >= frame - 1e-6) await encode(next);
-        else await interpolate(next, frame, position);
+        else await interpolate(next, frame, position, mouth);
       }
       previous = next;
       lastFrame = frame;
       lastMouth = mouth;
+      return packets.commit(state && { ...state, pixels: next, frame, mouth, stats }, stats.frames);
     },
     previewFrame() {
       if (!thumbnail) return undefined;
@@ -139,13 +202,11 @@ export async function createAvatarVideo({ size, duration, fps, crop, motion, int
     },
     async finish() {
       while (stats.frames < total) await encode(previous);
-      await output.finalize();
-      if (!target.buffer?.byteLength) throw new Error("Empty avatar video");
-      return new Blob([target.buffer], { type: "video/webm" });
+      return packets.finish(stats.frames);
     },
     async close() {
+      packets.close();
       input.dispose();
-      if (output.state !== "finalized") await output.cancel().catch(() => {});
     },
   };
 }

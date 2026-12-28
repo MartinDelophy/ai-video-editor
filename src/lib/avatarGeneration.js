@@ -1,3 +1,5 @@
+import { avatarCheckpointKey, openAvatarCheckpoints } from "./avatarCheckpoints.js";
+import { runWithAvatarRecovery } from "./avatarRecovery.js";
 import { JOYVASA_WEB_MODEL, getJoyVasaProjectModelBaseUrls } from "../config/joyVasa.js";
 import { getLivePortraitProjectModelBaseUrls } from "../config/livePortrait.js";
 import { getRifeModelUrls } from "./rifeModelSources.js";
@@ -51,7 +53,7 @@ export async function prepareAvatarPortrait(input, signal) {
   return { ...input, blob, crop, key: crypto.randomUUID() };
 }
 
-async function getMotion(d, portrait, duration, signal, progress) {
+async function getMotion(d, portrait, duration, signal, progress, checkpointKey) {
   const {
     avatarMotionCacheRef: cache,
     avatarRenderWorkerRef: render,
@@ -94,7 +96,7 @@ async function getMotion(d, portrait, duration, signal, progress) {
   try {
     const result = await runAvatarWorkerTask(
       worker.current,
-      { type: "generate", audioSamples: samples.buffer, modelBaseUrl, firstWindow },
+      { type: "generate", audioSamples: samples.buffer, modelBaseUrl, firstWindow, checkpointKey },
       [samples.buffer],
       "motion",
       progress,
@@ -115,48 +117,134 @@ async function getMotion(d, portrait, duration, signal, progress) {
   }
 }
 
-export async function renderAvatar(d, portrait, quality, duration, signal, onProgress) {
-  const { motionBuffer, pauses } = await getMotion(d, portrait, duration, signal, (step) =>
-    onProgress(
-      step.phaseKey === "avatarProgressDownloadFile" ? { phaseKey: "avatarLoadingModels" } : step,
-      1 + step.progress * 0.27,
-    ),
-  );
-  signal.throwIfAborted();
-  const render = d.avatarRenderWorkerRef;
-  render.current ??= createRenderWorker();
-  const tracker = portrait.crop?.mouth ? connectAvatarTracker() : null;
-  return runAvatarWorkerTask(
-    render.current,
+export async function renderAvatar(
+  d,
+  portrait,
+  quality,
+  duration,
+  signal,
+  onProgress,
+  onInterrupted,
+  onReady,
+) {
+  const neuralFps = Number(import.meta.env?.VITE_AVATAR_NEURAL_FPS) || undefined;
+  const run = async (key) => {
+    signal.throwIfAborted();
+    const store = await openAvatarCheckpoints(key);
+    let warned = false;
+    function warnStorage() {
+      if (!warned) d.notify(d.t("avatarStorageUnavailable"));
+      warned = true;
+    }
+    try {
+      if (quality === "quality" && !(await store.prepare())) warnStorage();
+      const checkpointKey = store.available ? key : undefined;
+      const render = d.avatarRenderWorkerRef;
+      const reset = () => {
+        stopAvatarWorker(render);
+        stopAvatarWorker(d.avatarMotionWorkerRef);
+      };
+      const recovering = (step) => onProgress(step, 1);
+      const { motionBuffer, pauses } = await runWithAvatarRecovery(
+        (advance) =>
+          getMotion(
+            d,
+            portrait,
+            duration,
+            signal,
+            (step) => {
+              if (step.checkpoint) advance(step.checkpoint);
+              onProgress(
+                step.phaseKey === "avatarProgressDownloadFile"
+                  ? { phaseKey: "avatarLoadingModels" }
+                  : step,
+                1 + step.progress * 0.27,
+              );
+            },
+            checkpointKey,
+          ),
+        reset,
+        recovering,
+        signal,
+      );
+      const result = await runWithAvatarRecovery(
+        (advance) => {
+          render.current ??= createRenderWorker();
+          const tracker = portrait.crop?.mouth ? connectAvatarTracker() : null;
+          // Transferring detaches this copy. The original must survive a lost device.
+          const buffer = motionBuffer.slice(0);
+          return runAvatarWorkerTask(
+            render.current,
+            {
+              type: "generateVideo",
+              tracker,
+              portraitBlob: portrait.blob,
+              portraitKey: portrait.key,
+              crop: portrait.crop,
+              motionBuffer: buffer,
+              pauses,
+              quality,
+              duration,
+              renderFps: avatarOutputFps,
+              neuralFps,
+              checkpointKey,
+              joyVasaModelBaseUrl: getJoyVasaProjectModelBaseUrls(d.uiLanguage),
+              webGpuModelBaseUrl: getLivePortraitProjectModelBaseUrls(d.uiLanguage),
+              rifeUrls: getRifeModelUrls(d.uiLanguage),
+            },
+            tracker ? [buffer, tracker] : [buffer],
+            "videoFrames",
+            (step) => {
+              if (step.checkpoint) advance(step.checkpoint);
+              if (step.phaseKey === "avatarStorageUnavailable") warnStorage();
+              const p = step.progress;
+              const phase =
+                step.phaseKey === "avatarProgressDownloadModel"
+                  ? { phaseKey: "avatarLoadingModels" }
+                  : step.phaseKey === "avatarProgressInitModel"
+                    ? { phaseKey: "avatarPreparing" }
+                    : step;
+              onProgress(phase, p < 68 ? 28 + (p / 68) * 15 : 43 + ((p - 68) / 31) * 56);
+            },
+            signal,
+          );
+        },
+        reset,
+        recovering,
+        signal,
+      );
+      signal.throwIfAborted();
+      // Hand off the finished asset before removing its last durable copy.
+      onReady?.(result);
+      await store.clear();
+      return result;
+    } catch (error) {
+      stopAvatarWorker(d.avatarRenderWorkerRef);
+      stopAvatarWorker(d.avatarMotionWorkerRef);
+      if (error.message === "Invalid avatar checkpoint") await store.clear();
+      if (await store.hasProgress()) onInterrupted?.();
+      throw error;
+    } finally {
+      store.close();
+    }
+  };
+  if (quality !== "quality" || !navigator.locks || !globalThis.indexedDB) return run(null);
+  const key = await avatarCheckpointKey(
+    portrait.blob,
+    d.audioBlob,
     {
-      type: "generateVideo",
-      tracker,
-      portraitBlob: portrait.blob,
-      portraitKey: portrait.key,
-      crop: portrait.crop,
-      motionBuffer,
-      pauses,
-      quality,
+      audio: avatarAudioKey(d.selectedAudioSegment),
       duration,
-      renderFps: avatarOutputFps,
-      neuralFps: Number(import.meta.env?.VITE_AVATAR_NEURAL_FPS) || undefined,
-      joyVasaModelBaseUrl: getJoyVasaProjectModelBaseUrls(d.uiLanguage),
-      webGpuModelBaseUrl: getLivePortraitProjectModelBaseUrls(d.uiLanguage),
-      rifeUrls: getRifeModelUrls(d.uiLanguage),
-    },
-    tracker ? [motionBuffer, tracker] : [motionBuffer],
-    "videoFrames",
-    (step) => {
-      // Rendering dominates elapsed time. Reserve most of the bar for it.
-      const p = step.progress;
-      const phase =
-        step.phaseKey === "avatarProgressDownloadModel"
-          ? { phaseKey: "avatarLoadingModels" }
-          : step.phaseKey === "avatarProgressInitModel"
-            ? { phaseKey: "avatarPreparing" }
-            : step;
-      onProgress(phase, p < 68 ? 28 + (p / 68) * 15 : 43 + ((p - 68) / 31) * 56);
+      quality,
+      crop: portrait.crop,
+      fps: avatarOutputFps,
+      neuralFps,
     },
     signal,
+  );
+  // Two tabs cannot append to the same VP8 stream. An independent second
+  // render can continue in memory without modifying the first tab's job.
+  return navigator.locks.request("avatar:" + key, { ifAvailable: true }, (lock) =>
+    run(lock ? key : null),
   );
 }

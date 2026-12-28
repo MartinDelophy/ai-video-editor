@@ -372,3 +372,10 @@ export function smoothAvatarPose(motion) {
   }
   return result;
 }
+
+export function avatarBlinkWeight(data, left, right) {
+  // Average the two normalized eye channels so a glance does not lock the lids.
+  const change = Math.abs(eyeOpening(data, right) - eyeOpening(data, left));
+  const t = clamp((change - 0.7) / 1.3, 0, 1);
+  return t * t * (3 - 2 * t);
+}

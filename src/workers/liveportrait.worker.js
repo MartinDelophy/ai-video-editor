@@ -1,3 +1,6 @@
+import { avatarDigest, openAvatarCheckpoints } from "../lib/avatarCheckpoints.js";
+import { createAvatarPackets, readAvatarEndpoint } from "../lib/avatarPackets.js";
+import { isAvatarDeviceLoss, watchAvatarDevice } from "../lib/avatarRecovery.js";
 import {
   articulationGain,
   calibratedOpening,
@@ -39,13 +42,14 @@ let portraitCache = null;
 let retainedPreview;
 let motionTemplatePromise = null;
 
-function postProgress(progress, phaseKey, phaseParams = {}, previewFrame) {
+function postProgress(progress, phaseKey, phaseParams = {}, previewFrame, checkpoint) {
   self.postMessage({
     type: "progress",
     progress: Math.max(0, Math.min(100, Math.round(progress))),
     phaseKey,
     phaseParams,
     previewFrame,
+    checkpoint,
   });
 }
 
@@ -427,21 +431,34 @@ async function stitchKeypoints(session, input, driving) {
   }
 }
 
-async function generateVideo({
-  tracker,
-  portraitBlob,
-  crop,
-  motionBuffer,
-  pauses,
-  joyVasaModelBaseUrl,
-  webGpuModelBaseUrl,
-  rifeUrls,
-  quality = "preview",
-  renderFps,
-  neuralFps,
-  duration = PREVIEW_SECONDS,
-  portraitKey = "",
-}) {
+async function generateVideo(request) {
+  const store = await openAvatarCheckpoints(request.checkpointKey);
+  try {
+    await renderTake(request, store);
+  } finally {
+    store.close();
+  }
+}
+
+async function renderTake(
+  {
+    checkpointKey,
+    tracker,
+    portraitBlob,
+    crop,
+    motionBuffer,
+    pauses,
+    joyVasaModelBaseUrl,
+    webGpuModelBaseUrl,
+    rifeUrls,
+    quality = "preview",
+    renderFps,
+    neuralFps,
+    duration = PREVIEW_SECONDS,
+    portraitKey = "",
+  },
+  store,
+) {
   postProgress(2, "avatarProgressPreparePortraitMotion");
   const high = quality === "quality";
   const size = high ? 512 : 256;
@@ -456,6 +473,54 @@ async function generateVideo({
   const coefficients = stabilizeAvatarMotion(raw, seconds, pauses);
   const motionFrames = selectAvatarFrames(coefficients, keyframeFps, pauses);
   const total = motionFrames.length;
+  const signature = store.available ? await avatarDigest(coefficients) : null;
+  const resume = store.available
+    ? await readAvatarEndpoint(store, signature, motionFrames, fps, Math.ceil(seconds * fps - 1e-7))
+    : null;
+  const resumed = resume ? resume.index + 1 : 0;
+  if (resumed)
+    postProgress(68 + (30 * resumed) / total, "avatarProgressResuming", {
+      current: resumed,
+      total,
+    });
+  function deliver(blob, keyframeTimes, stats, reused, tracked, gain) {
+    self.postMessage({
+      type: "videoFrames",
+      blob,
+      width: size,
+      height: size,
+      fps,
+      keyframeFps,
+      keyframeTimes,
+      duration: seconds,
+      quality,
+      precision: "mixed-fp16",
+      diagnostics: {
+        ...stats,
+        resumed,
+        reused,
+        tracked,
+        gain,
+        dropped: total - keyframeTimes.length,
+      },
+    });
+  }
+  // A loss after the last interval needs only the WebM muxer. Do not
+  // recreate the neural sessions or use GPU memory for this path.
+  if (resume && resumed === total && resume.stats.frames === Math.ceil(seconds * fps - 1e-7)) {
+    postProgress(99, "avatarProgressEncodeVideo");
+    const packets = createAvatarPackets({ size, fps, duration: seconds, store, signature, resume });
+    const blob = await packets.finish(resume.stats.frames);
+    deliver(
+      blob,
+      motionFrames.map((frame) => frame / MOTION_FPS),
+      resume.stats,
+      0,
+      resume.tracked,
+      resume.gain,
+    );
+    return;
+  }
   const needsInterpolation = seconds * fps > total;
   // Download in parallel, but create all ORT sessions serially on this device.
   const interpolationBytes =
@@ -469,6 +534,7 @@ async function generateVideo({
     getPortraitSessions(webGpuModelBaseUrl),
     getMotionTemplate(joyVasaModelBaseUrl),
   ]);
+  watchAvatarDevice(ort);
   const { feature, sourceMotion, portraitPixels, frames } = await getPortrait(
     sessions,
     portraitBlob,
@@ -482,17 +548,26 @@ async function generateVideo({
         executionProviders: [{ name: "webgpu", preferredLayout: "NHWC" }],
         graphOptimizationLevel: "all",
       }).catch((error) => {
+        if (isAvatarDeviceLoss(error)) throw error;
         console.warn(error);
         return null;
       });
   }
+  if (resume?.stats.interpolated && !interpolationSession)
+    throw new Error("RIFE unavailable during avatar recovery");
+  const measure = createMouthTracker(tracker, crop);
   const writer = await createAvatarVideo({
+    measure: tracker ? measure : null,
+    template,
     size,
     duration: seconds,
     fps,
     crop,
     motion: coefficients,
     interpolator: interpolationSession,
+    store,
+    signature,
+    resume,
   });
   const source = transformKeypoints(sourceMotion);
   const sourceTensor = tensor(source, [1, 21, 3]);
@@ -502,8 +577,8 @@ async function generateVideo({
   const drivingMotion = smoothAvatarPose(coefficients);
   const initialDriving = decodeJoyVasaFrame(drivingMotion, 0, template);
   const sizeHD = [1, 3, 512, 512];
-  let previous;
-  const keyframeTimes = [];
+  let previous = resume?.pixels;
+  const keyframeTimes = motionFrames.slice(0, resumed).map((frame) => frame / MOTION_FPS);
   // Learn the response at a shared anchor so an HD upgrade regenerates
   // exactly the same driving points at all cached preview timestamps.
   const previewFrames = PREVIEW_SECONDS * MOTION_FPS;
@@ -515,12 +590,14 @@ async function generateVideo({
           pauses,
         )
       : motionFrames;
-  const measure = createMouthTracker(tracker, crop);
-  let gain = null;
-  let tracked = 0;
+  let gain = resume?.gain ?? null;
+  let tracked = resume?.tracked ?? 0;
+  const started = performance.now();
+  let warned = false;
   let reused = 0;
   try {
-    for (const [index, frame] of motionFrames.entries()) {
+    for (let index = resumed; index < total; index++) {
+      const frame = motionFrames[index];
       const current = index + 1;
       postProgress(68 + (index / total) * 30, "avatarProgressKeyframe", { current, total });
       const driving = decodeJoyVasaFrame(drivingMotion, frame, template);
@@ -585,6 +662,9 @@ async function generateVideo({
         }
       }
       if (!pixels) {
+        // Never commit an interval with a missing endpoint. A GPU returning
+        // repeated invalid frames may be about to report device loss.
+        if (checkpointKey) throw new Error("Avatar GPU produced invalid frames");
         if (!previous) throw new Error("WebGPU generated an invalid portrait frame");
         postProgress(68 + (current / total) * 30, "avatarProgressDroppedCorruptFrame", {
           current,
@@ -600,37 +680,39 @@ async function generateVideo({
           gain = articulationGain(targetLip, mouth.gap);
       }
       if (!high && !cached && frames.length < 12) frames.push({ frame, points, pixels, mouth });
-      await writer.push(pixels, frame, mouth);
+      const saved = await writer.push(
+        pixels,
+        frame,
+        mouth,
+        checkpointKey ? { gain, tracked } : null,
+      );
+      if (checkpointKey && !saved && !warned) {
+        warned = true;
+        postProgress(68 + (current / total) * 30, "avatarStorageUnavailable");
+      }
       postProgress(
         68 + (current / total) * 30,
         "avatarProgressKeyframe",
         { current, total },
         writer.previewFrame(),
+        saved ? current : undefined,
       );
       previous = pixels;
       keyframeTimes.push(frame / MOTION_FPS);
+      // Recycle the ORT heap and device between committed intervals on
+      // long runs. Never discard work if the browser ran out of space.
+      const muxOnly =
+        current === total &&
+        seconds >= 60 &&
+        writer.stats.frames === Math.ceil(seconds * fps - 1e-7);
+      if (saved && (muxOnly || (total - current > 3 && performance.now() - started >= 120_000))) {
+        self.postMessage({ type: "videoFrames", rotate: current });
+        return;
+      }
     }
     postProgress(99, "avatarProgressEncodeVideo");
     const blob = await writer.finish();
-    self.postMessage({
-      type: "videoFrames",
-      blob,
-      width: size,
-      height: size,
-      fps,
-      keyframeFps,
-      keyframeTimes,
-      duration: seconds,
-      quality,
-      precision: "mixed-fp16",
-      diagnostics: {
-        ...writer.stats,
-        reused,
-        tracked,
-        gain,
-        dropped: total - keyframeTimes.length,
-      },
-    });
+    deliver(blob, keyframeTimes, writer.stats, reused, tracked, gain);
   } finally {
     sourceTensor.dispose();
     stitchTensor.dispose();

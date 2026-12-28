@@ -78,6 +78,58 @@ function row(data, p, u) {
   return cubic(data[p - 1], data[p], data[p + 1], data[p + 2], u);
 }
 
+// Limit the residual left by optical flow at a fast vowel transition.
+// Track both lip borders. Move their surrounding texture with them, fade
+// before the nose and cheeks, and never pry apart a closed mouth.
+export function lipFlowCorrection(point, target) {
+  if (!point || !Number.isFinite(target)) return 0;
+  const { width, gap } = point;
+  if (!(gap > 0.05 && gap < 0.6 && width > 0.065 && width < 0.34)) return 0;
+  const delta = clamp(target, 0, 0.4) - gap;
+  const weight = ramp(Math.abs(delta), 0.018, 0.07) * ramp(gap, 0.05, 0.12);
+  return clamp(clamp(delta * 0.8, -0.34 * gap, 0.25 * gap) * width, -0.018, 0.018) * weight;
+}
+
+function alignLips(pixels, scratch, size, point, delta) {
+  const plane = size * size;
+  const centerX = point.x * size,
+    centerY = point.y * size;
+  const width = point.width * size;
+  const radius = (point.gap * width) / 2;
+  const x0 = Math.max(0, Math.floor(centerX - 0.68 * width));
+  const x1 = Math.min(size, Math.ceil(centerX + 0.68 * width));
+  const y0 = Math.max(2, Math.floor(centerY - radius - 0.27 * width));
+  const y1 = Math.min(size - 2, Math.ceil(centerY + radius + 0.44 * width));
+  const top = 0.35 * delta * size,
+    bottom = 0.65 * delta * size;
+  for (let c = 0; c < 3; c++) {
+    const src = pixels.subarray(c * plane, (c + 1) * plane);
+    scratch.set(src.subarray(y0 * size, y1 * size), y0 * size);
+    for (let y = y0; y < y1; y++) {
+      const dy = y - centerY;
+      const shift =
+        dy < 0
+          ? -top * ramp(-dy, 0, radius + top) * (1 - ramp(-dy, radius + top, radius + 0.27 * width))
+          : bottom *
+            ramp(dy, 0, radius + bottom) *
+            (1 - ramp(dy, radius + bottom, radius + 0.44 * width));
+      for (let x = x0; x < x1; x++) {
+        const distance = shift * (1 - ramp(Math.abs(x - centerX) / width, 0.19, 0.68));
+        if (Math.abs(distance) < 0.025) continue;
+        const sy = y - distance,
+          j = Math.floor(sy);
+        if (j - 1 < y0 || j + 2 >= y1) continue;
+        const i = j * size + x;
+        src[y * size + x] = clamp(
+          cubic(scratch[i - size], scratch[i], scratch[i + size], scratch[i + 2 * size], sy - j),
+          0,
+          1,
+        );
+      }
+    }
+  }
+}
+
 // RIFE can hold the brow, bridge or chin still and jump to the next
 // neural frame. Match those regions independently, then feather each
 // correction to zero before the lips and outside the face. The incoming
@@ -131,7 +183,7 @@ export function createFaceStabilizer(size, crop) {
   );
   // Reuse a single channel across all three planes and every frame.
   const scratch = new Float32Array(plane);
-  return (pixels, left, right, linear) => {
+  return (pixels, left, right, linear, mouth, target) => {
     if (
       !(linear > 0 && linear < 1) ||
       ![pixels, left, right].every((a) => a?.length === plane * 3) ||
@@ -139,6 +191,9 @@ export function createFaceStabilizer(size, crop) {
       pixels.buffer === right.buffer
     )
       return;
+    const delta = lipFlowCorrection(mouth, target);
+    if (delta && Math.hypot(mouth.x - mx, mouth.y - my) < 0.12)
+      alignLips(pixels, scratch, size, mouth, delta);
     const [bx, by] = measure(pixels, left, right, linear, brow, size);
     const [nxShift, nyShift] = measure(pixels, left, right, linear, nose, size);
     const [jx, jy] = jaw ? measure(pixels, left, right, linear, jaw, size) : [0, 0];
@@ -179,4 +234,25 @@ export function createFaceStabilizer(size, crop) {
       }
     }
   };
+}
+
+// Compare global luminance with both true endpoints. Let the eyes and lips
+// change locally; a sudden exposure excursion across the crop is a bad frame.
+export function stableAvatarExposure(values, left, right) {
+  const plane = values.length / 3;
+  const size = Math.sqrt(plane);
+  const mean = (pixels) => {
+    let sum = 0;
+    for (let y = size / 64; y < size; y += size / 32) {
+      for (let x = size / 64; x < size; x += size / 32) {
+        const i = y * size + x;
+        sum += pixels[i] * 0.2126 + pixels[i + plane] * 0.7152 + pixels[i + 2 * plane] * 0.0722;
+      }
+    }
+    return sum / 1024;
+  };
+  const a = mean(left),
+    b = mean(right),
+    v = mean(values);
+  return v >= Math.min(a, b) - 0.035 && v <= Math.max(a, b) + 0.035;
 }

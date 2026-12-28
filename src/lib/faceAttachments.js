@@ -1,7 +1,8 @@
 import { getVisualSegmentTimeline } from "./timeline.js";
 import { getVisualSourceTime } from "./visualEffects.js";
 import { getFaceAttachmentAsset } from "./faceAttachmentAssets.js";
-import { resolveEffectParameters } from "./effectKeyframes.js";
+import { drawGlassButterflies } from "./glassButterflyEffect.js";
+import { effectKeyTime, resolveEffectParameters } from "./effectKeyframes.js";
 import { drawCatFace } from "./catFaceEffect.js";
 import { FACE_EFFECT_IDS, isFaceEffect } from "./faceEffectKinds.js";
 export { FACE_EFFECT_IDS, isFaceEffect } from "./faceEffectKinds.js";
@@ -86,19 +87,13 @@ export function resolveFaceAttachmentPose(face, width, height) {
   return pose;
 }
 
-// Project the generated glass sprite through a tracked head coordinate frame.
-// Roots follow the forehead, rather than an eye-line offset floating above it.
-export function drawFaceAttachment(
-  context,
-  pose,
-  kind,
-  { opacity = 1, scale = 1, color, yaw = 0, pitch = 0, rotation = 0 } = {},
-) {
+// All face effects share the same tracked pose and editable alignment controls.
+export function drawFaceAttachment(context, pose, kind, options = {}) {
   if (!pose || !FACE_EFFECT_IDS.includes(kind)) return;
-  if (kind === "cat-face") {
-    drawCatFace(context, pose, { opacity, scale, color, yaw, pitch, rotation });
-    return;
-  }
+  if (kind === "glass-butterfly") return drawGlassButterflies(context, pose, options);
+  if (kind === "cat-face") return drawCatFace(context, pose, options);
+
+  const { opacity = 1, scale = 1, color, yaw = 0, pitch = 0, rotation = 0 } = options;
   const image = getFaceAttachmentAsset(kind, color);
   if (!image) return;
   const ry = Math.max(-1.1, Math.min(1.1, pose.yawRadians + (yaw * Math.PI) / 180));
@@ -264,6 +259,8 @@ export function drawTrackedFaceAttachments(
     };
     const pose = resolveFaceAttachmentPose(mapped, canvas.width, canvas.height);
     drawFaceAttachment(context, pose, clip.effect, {
+      time: effectKeyTime(clip, time),
+      swapSides: clip.swapSides === true,
       scale: 0.7 + (clip.intensity ?? 0.5) * 0.6,
       color: clip.color,
       yaw: clip.alignmentYaw || 0,

@@ -25,6 +25,7 @@ import {
   CaretUp,
   CaretDown,
   ArrowCounterClockwise,
+  ArrowsLeftRight,
   Diamond,
 } from "@phosphor-icons/react";
 import {
@@ -72,6 +73,7 @@ const EFFECT_PREVIEW_IMAGES = Object.freeze({
   "cat-ears": "/assets/effects/vfx/cat-ears-base.webp",
   "devil-horns": "/assets/effects/vfx/devil-horns-base.webp",
   "cat-face": "/assets/effects/vfx/cat-face-base.webp",
+  "glass-butterfly": "/assets/effects/vfx/glass-butterfly-base.webp",
 });
 
 function TimelineEffectCard({ effect, label, onAdd, selected }) {
@@ -427,6 +429,17 @@ export function TimelineEffectInspector({
                 keyframe: keyButton("alignmentPitch", c.pitch),
               }}
             />
+            {clip.effect === "glass-butterfly" && (
+              <button
+                type="button"
+                className="face-swap-sides"
+                aria-pressed={clip.swapSides === true}
+                onClick={() => patch({ swapSides: !clip.swapSides })}
+              >
+                <ArrowsLeftRight size={16} />
+                {c.swapSides}
+              </button>
+            )}
           </details>
         ) : null}
         {usesBeat || clip.effect === "shape-flash" ? <div className="beat-effect-fields">
@@ -574,6 +587,7 @@ export function TimelineEffectInspector({
                   alignmentYaw: 0,
                   alignmentPitch: 0,
                   alignmentRoll: 0,
+                  ...(clip.effect === "glass-butterfly" ? { swapSides: false } : {}),
                   parameterKeyframes: (clip.parameterKeyframes || [])
                     .map((frame) => ({
                       ...frame,

@@ -155,10 +155,13 @@ export function useGenerationPlugins({ imageUrlRefs, notify, setActiveTool, setM
   const cancelGeneration = useCallback(async () => {
     const active = activeJobRef.current;
     if (!active) return;
-    await getGenerationAdapter(active.providerId).cancel?.({ connection: connections[active.providerId] });
+    const stopped = await getGenerationAdapter(active.providerId).cancel?.({ connection: connections[active.providerId] });
+    // false: too late to stop it at the provider, so keep waiting for the result.
+    if (stopped === false || (activeJobRef.current && activeJobRef.current !== active)) return stopped;
     active.controller.abort();
     activeJobRef.current = null;
     setJob({ state: "cancelled", providerId: active.providerId, progress: null, message: "cancelled", errorCode: "", assetId: "" });
+    return stopped;
   }, [connections]);
 
   const openGeneratedAsset = useCallback(() => {
@@ -196,6 +199,9 @@ export function useGenerationPlugins({ imageUrlRefs, notify, setActiveTool, setM
     connectLoopling: (apiKey) => connectProvider("loopling", { apiKey }),
     disconnectLoopling: () => disconnectProvider("loopling"),
     generateWithLoopling: (request) => generateProvider("loopling", request),
+    connectStudioRouter: (apiKey) => connectProvider("studiorouter", { apiKey }),
+    disconnectStudioRouter: () => disconnectProvider("studiorouter"),
+    generateWithStudioRouter: (request) => generateProvider("studiorouter", request),
     connectComfyUI: (endpoint) => connectProvider("comfyui", { endpoint }),
     connectWebUI: (endpoint) => connectProvider("webui", { endpoint }),
     disconnectLocal: disconnectProvider,

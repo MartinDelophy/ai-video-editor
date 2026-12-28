@@ -1,3 +1,5 @@
+import { createFaceStabilizer } from "./avatarStabilization.js";
+import { lipTimeOffset, updateMouthMask } from "./avatarArticulation.js";
 import { restoreLipEndpoints } from "./avatarPortrait.js";
 import { BufferTarget, CanvasSource, Output, WebMOutputFormat } from "mediabunny";
 import * as ort from "onnxruntime-web/webgpu";
@@ -17,7 +19,6 @@ function halfSize(from, size) {
 }
 
 function faceMasks(size, crop) {
-  const [mouthX, mouthY] = crop?.mouth ?? [0.5, 0.63];
   const [eyeX, eyeY] = crop?.eyes ?? [0.5, 0.38];
   const mask = new Float32Array(size * size * 2);
   const falloff = (x, y) => {
@@ -27,8 +28,7 @@ function faceMasks(size, crop) {
   for (let i = 0; i < size * size; i++) {
     const x = (i % size) / size,
       y = Math.floor(i / size) / size;
-    mask[2 * i] = falloff((x - mouthX) / 0.29, (y - mouthY) / 0.18);
-    mask[2 * i + 1] = falloff((x - eyeX) / 0.39, (y - eyeY) / 0.16);
+    mask[2 * i + 1] = falloff((x - eyeX) / 0.32, (y - eyeY) / 0.105);
   }
   return mask;
 }
@@ -56,9 +56,10 @@ export async function createAvatarVideo({ size, duration, fps, crop, motion, int
   const times = pair.subarray(6 * plane);
   const input = new ort.Tensor("float32", pair, [1, 7, size, size]);
   const mask = faceMasks(size, crop);
+  const compensate = createFaceStabilizer(size, crop);
   const total = Math.max(1, Math.ceil(duration * fps - 1e-7));
   const stats = { frames: 0, interpolated: 0, fallback: 0 };
-  let previous, lastFrame;
+  let previous, lastFrame, lastMouth;
   async function encode(pixels) {
     for (let p = 0; p < plane; p++) {
       rgba[p * 4] = pixels[p] * 255;
@@ -74,10 +75,14 @@ export async function createAvatarVideo({ size, duration, fps, crop, motion, int
   async function interpolate(next, frame, position) {
     const { linear, mouth, eyes } = avatarInterpolationTime(motion, lastFrame, frame, position);
     if (interpolator) {
+      // Keep eyelid retiming local. An unconstrained blink clock can hold
+      // the entire brow until the last frame, then move it all at once.
+      const blink = Math.max(-0.22, Math.min(0.22, eyes));
+      const shift = lipTimeOffset(motion, lastFrame, frame, linear, mouth);
       for (let p = 0; p < plane; p++) {
         times[p] = Math.max(
           0.01,
-          Math.min(0.99, linear + mask[2 * p] * mouth + mask[2 * p + 1] * eyes),
+          Math.min(0.99, linear + mask[2 * p] * shift + mask[2 * p + 1] * blink),
         );
       }
       let result;
@@ -95,6 +100,7 @@ export async function createAvatarVideo({ size, duration, fps, crop, motion, int
       try {
         if (valid) {
           restoreLipEndpoints(result.output.data, previous, next, times, mask);
+          compensate(result.output.data, previous, next, linear);
           await encode(result.output.data);
           stats.interpolated++;
           return;
@@ -109,9 +115,10 @@ export async function createAvatarVideo({ size, duration, fps, crop, motion, int
   await output.start();
   return {
     stats,
-    async push(pixels, frame) {
+    async push(pixels, frame, mouth) {
       const next = pixels.length === 3 * plane ? pixels : halfSize(pixels, size);
       if (previous) {
+        updateMouthMask(mask, size, crop, lastMouth, mouth);
         pair.set(previous, 0);
         pair.set(next, 3 * plane);
       }
@@ -123,6 +130,7 @@ export async function createAvatarVideo({ size, duration, fps, crop, motion, int
       }
       previous = next;
       lastFrame = frame;
+      lastMouth = mouth;
     },
     previewFrame() {
       if (!thumbnail) return undefined;

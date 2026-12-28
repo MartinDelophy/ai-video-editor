@@ -1,10 +1,15 @@
-import { getJoyVasaProjectModelBaseUrls } from "../config/joyVasa.js";
+import { JOYVASA_WEB_MODEL, getJoyVasaProjectModelBaseUrls } from "../config/joyVasa.js";
 import { getLivePortraitProjectModelBaseUrls } from "../config/livePortrait.js";
 import { getRifeModelUrls } from "./rifeModelSources.js";
 import { avatarAudioKey, decodeAvatarAudio16k } from "./avatarAudio.js";
-import { avatarPauseEnvelope, DEFAULT_AVATAR_FPS, PREVIEW_SECONDS } from "./avatarMotion.js";
+import {
+  AVATAR_PAUSE_SECONDS,
+  avatarPauseEnvelope,
+  DEFAULT_AVATAR_FPS,
+  PREVIEW_SECONDS,
+} from "./avatarMotion.js";
 import { getAvatarCrop } from "./avatarPortrait.js";
-import { detectPortraitFaces } from "./faceAttachmentAnalysis.js";
+import { connectAvatarTracker, detectPortraitFaces } from "./faceAttachmentAnalysis.js";
 import { runAvatarWorkerTask } from "./editorRuntime.js";
 
 const createMotionWorker = () =>
@@ -68,9 +73,18 @@ async function getMotion(d, portrait, duration, signal, progress) {
       null,
       signal,
     );
-  const samples = await decodeAvatarAudio16k(d.audioBlob, d.selectedAudioSegment, duration, signal);
+  // A gap at the preview boundary may continue into the next word.
+  // Read that context only for silence detection, never for HuBERT.
+  const lookAhead = duration === PREVIEW_SECONDS && d.audioDuration > duration;
+  const audio = await decodeAvatarAudio16k(
+    d.audioBlob,
+    d.selectedAudioSegment,
+    lookAhead ? Math.min(d.audioDuration, duration + AVATAR_PAUSE_SECONDS) : duration,
+    signal,
+  );
   signal.throwIfAborted();
-  const pauses = avatarPauseEnvelope(samples);
+  const pauses = avatarPauseEnvelope(audio);
+  const samples = lookAhead ? audio.slice(0, JOYVASA_WEB_MODEL.runtime.windowSamples) : audio;
   const firstWindow =
     match && cache.current.duration === PREVIEW_SECONDS
       ? { motion: cache.current.motion, audio: cache.current.firstAudio }
@@ -111,10 +125,12 @@ export async function renderAvatar(d, portrait, quality, duration, signal, onPro
   signal.throwIfAborted();
   const render = d.avatarRenderWorkerRef;
   render.current ??= createRenderWorker();
+  const tracker = portrait.crop?.mouth ? connectAvatarTracker() : null;
   return runAvatarWorkerTask(
     render.current,
     {
       type: "generateVideo",
+      tracker,
       portraitBlob: portrait.blob,
       portraitKey: portrait.key,
       crop: portrait.crop,
@@ -128,7 +144,7 @@ export async function renderAvatar(d, portrait, quality, duration, signal, onPro
       webGpuModelBaseUrl: getLivePortraitProjectModelBaseUrls(d.uiLanguage),
       rifeUrls: getRifeModelUrls(d.uiLanguage),
     },
-    [motionBuffer],
+    tracker ? [motionBuffer, tracker] : [motionBuffer],
     "videoFrames",
     (step) => {
       // Rendering dominates elapsed time. Reserve most of the bar for it.

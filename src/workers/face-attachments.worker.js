@@ -23,8 +23,41 @@ async function detector() {
   });
   return runtime;
 }
+// One face is expected in the generated crop. Fall back to the original
+// framing when a second face enters the crop or tracking loses confidence.
+function measureMouth(model, image) {
+  const { faceLandmarks } = model.detect(image);
+  if (faceLandmarks.length !== 1) return null;
+  const p = faceLandmarks[0];
+  const distance = (a, b) => Math.hypot(p[a].x - p[b].x, p[a].y - p[b].y);
+  const width = distance(61, 291);
+  if (!(width > 0.05 && width < 0.4)) return null;
+  return {
+    x: (p[13].x + p[14].x) / 2,
+    y: (p[13].y + p[14].y) / 2,
+    noseY: p[1].y,
+    width,
+    gap: distance(13, 14) / width,
+  };
+}
+
 let queue = Promise.resolve();
 self.onmessage = ({ data }) => {
+  const port = data.avatarPort;
+  if (port) {
+    port.onmessage = ({ data: image }) => {
+      // detect() is synchronous. Keep model calls serialized with normal
+      // attachment analysis and send only the measured ratios back.
+      queue = queue.catch(() => {}).then(async () => {
+        try {
+          port.postMessage(measureMouth(await detector(), image));
+        } catch {
+          port.postMessage(null);
+        }
+      });
+    };
+    return;
+  }
   queue = queue
     .catch(() => {})
     .then(async () => {

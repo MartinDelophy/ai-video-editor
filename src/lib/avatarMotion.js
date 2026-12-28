@@ -6,6 +6,7 @@ const clamp = (x, min, max) => Math.max(min, Math.min(max, x));
 export const PREVIEW_SECONDS =
   JOYVASA_WEB_MODEL.runtime.windowSamples / JOYVASA_WEB_MODEL.runtime.sampleRate;
 export const DEFAULT_AVATAR_FPS = 25;
+export const AVATAR_PAUSE_SECONDS = 0.2;
 export const PREVIEW_NEURAL_FPS = 2.1;
 export const QUALITY_NEURAL_FPS = 3.5;
 const eyeOpening = (a, i) => (a[i * MOTION_WIDTH + 71] + a[i * MOTION_WIDTH + 72]) / 2;
@@ -44,13 +45,16 @@ function joinMotionWindows(values) {
   }
 }
 
-// The denoiser may invent syllables in long gaps. Detect sustained silence
-// in the actual, trimmed 16 kHz signal. A relative floor protects quiet
-// recordings. Evaluate windows independently so a preview can be extended.
+// The denoiser may invent syllables in long gaps. Estimate the floor per
+// JoyVASA window, but apply the gate to continuous runs in the trimmed audio.
 export function avatarPauseEnvelope(samples) {
   const { sampleRate, frames } = JOYVASA_WEB_MODEL.runtime;
   const step = sampleRate / MOTION_FPS;
+  const minimum = Math.round(sampleRate * AVATAR_PAUSE_SECONDS);
+  const lookahead = Math.ceil(minimum / step);
   const pause = new Float32Array(Math.ceil(samples.length / step));
+  const floors = new Float32Array(pause.length);
+  let previousFloor = 0;
   for (let first = 0; first < pause.length; first += frames) {
     const end = Math.min(pause.length, first + frames);
     let peak = 0;
@@ -62,22 +66,46 @@ export function avatarPauseEnvelope(samples) {
       pause[i] = power / (finish - start);
       peak = Math.max(peak, pause[i]);
     }
-    const threshold = Math.min(0.002 ** 2, peak * 0.02 ** 2);
-    for (let i = first; i < end;) {
-      if (pause[i] > threshold) {
-        pause[i++] = 0;
-        continue;
-      }
-      let stop = i + 1;
-      while (stop < end && pause[stop] <= threshold) stop++;
-      for (let j = i; j < stop; j++) {
-        // Ignore short consonant closures. Anticipate the next syllable
-        // slightly earlier than the sound, with a smooth two-frame release.
-        const t = Math.min(1, i === first ? 1 : (j - i + 1) / 2, stop === end ? 1 : (stop - j) / 3);
-        pause[j] = stop - i < 5 ? 0 : t * t * (3 - 2 * t);
-      }
-      i = stop;
+    const floor = Math.min(0.002 ** 2, peak * 0.02 ** 2);
+    let crossing = first > 0 && pause[first - 1] === 1;
+    for (let i = first; i < end; i++) {
+      // Extend a gap using the same floor for up to 200 ms. A later loud
+      // word outside the preview must not change the last preview frames.
+      floors[i] = crossing && i < first + lookahead ? previousFloor : floor;
+      pause[i] = pause[i] <= floors[i] ? 1 : 0;
+      if (!pause[i]) crossing = false;
     }
+    previousFloor = floor;
+  }
+
+  for (let i = 0; i < pause.length;) {
+    if (!pause[i]) {
+      i++;
+      continue;
+    }
+    let stop = i + 1;
+    while (stop < pause.length && pause[stop]) stop++;
+
+    // Include quiet edges of adjacent mixed frames, never zero padding
+    // beyond the end of a recording. Keep those mixed frames voiced.
+    let start = i * step;
+    let finish = Math.min(stop * step, samples.length);
+    const left = Math.max(0, start - step);
+    const right = Math.min(samples.length, finish + step);
+    while (start > left && samples[start - 1] ** 2 <= floors[i]) start--;
+    while (finish < right && samples[finish] ** 2 <= floors[stop - 1]) finish++;
+    if (finish - start < minimum) {
+      pause.fill(0, i, stop);
+    } else {
+      for (let j = i; j < stop; j++) {
+        // Close over two frames and begin reopening before the next syllable.
+        const attack = i === 0 ? 1 : (j - i + 1) / 2;
+        const release = stop === pause.length ? 1 : (stop - j) / 3;
+        const t = Math.min(1, attack, release);
+        pause[j] = t * t * (3 - 2 * t);
+      }
+    }
+    i = stop;
   }
   return pause;
 }
@@ -183,6 +211,11 @@ function planWindow(data, first, last, fps, candidates) {
   const cost = new Float64Array(n * n);
   for (let a = 0; a < n - 1; a++) {
     for (let b = a + 1; b <= Math.min(a + maxSpan, n - 1); b++) {
+      // Optical flow cannot reliably invent teeth or a tongue between
+      // a sealed mouth and a wide vowel. Prefer real intermediate openings
+      // over long jumps without spending extra inference calls. Channel 70
+      // is standardized: 1.25 sigma is about 11% of a mouth width.
+      const largeChange = Math.max(0, Math.abs(track[b][0] - track[a][0]) - 1.25);
       let error = 0;
       for (let i = a + 1; i < b; i++) {
         const { linear, mouth, eyes } = avatarInterpolationTime(
@@ -191,10 +224,11 @@ function planWindow(data, first, last, fps, candidates) {
           b + first,
           i + first,
         );
+        const phase = clamp(linear + mouth, 0, 1);
+        error += 0.6 * (largeChange * phase * (1 - phase)) ** 2;
         error += 0.07 * (mouth * mouth + eyes * eyes);
         for (let dim = 0; dim < track[i].length; dim++) {
-          const mix =
-            dim < 4 ? clamp(linear + mouth, 0, 1) : dim === 4 ? clamp(linear + eyes, 0, 1) : linear;
+          const mix = dim < 4 ? phase : dim === 4 ? clamp(linear + eyes, 0, 1) : linear;
           const residual = track[i][dim] - (track[a][dim] + (track[b][dim] - track[a][dim]) * mix);
           error += residual * residual;
         }
@@ -301,4 +335,40 @@ export function avatarInterpolationTime(data, left, right, frame) {
       [72, 0.5],
     ]),
   };
+}
+
+// LivePortrait amplifies tiny scale and rotation changes. Filter only rigid
+// motion, after keyframe selection, so a fast blink or a consonant still
+// lands on the same neural frame. A symmetric kernel keeps nods on beat.
+export function smoothAvatarPose(motion) {
+  const result = motion.slice();
+  const count = motion.length / MOTION_WIDTH;
+  const boundary = PREVIEW_SECONDS * MOTION_FPS;
+  const sigma = MOTION_FPS * 0.18;
+  const radius = Math.ceil(sigma * 2.5);
+  const weights = Array.from({ length: radius + 1 }, (_, k) => Math.exp(-0.5 * (k / sigma) ** 2));
+  const sums = new Float64Array(7);
+  for (let i = 0; i < count; i++) {
+    sums.fill(0);
+    let total = 0;
+    // Preview frames must not depend on the rest of the recording.
+    // Fade in the newly available context across the join for the HD pass.
+    const t = clamp((i - boundary + 1) / radius, 0, 1);
+    const blend = t * t * (3 - 2 * t);
+    for (let k = Math.max(0, i - radius); k <= Math.min(count - 1, i + radius); k++) {
+      const weight = weights[Math.abs(i - k)] * (k < boundary ? 1 : blend);
+      total += weight;
+      const pose = k * MOTION_WIDTH + 63;
+      for (let j = 0; j < sums.length; j++) sums[j] += weight * motion[pose + j];
+    }
+    for (let j = 0; j < sums.length; j++) {
+      const mean = sums[j] / total;
+      // Keep the seven channels together so translation stays coupled
+      // to rotation. A slightly smaller range prevents a handheld look.
+      result[i * MOTION_WIDTH + 63 + j] = i
+        ? result[63 + j] + 0.65 * (mean - result[63 + j])
+        : mean;
+    }
+  }
+  return result;
 }

@@ -1,3 +1,8 @@
+import {
+  articulationGain,
+  calibratedOpening,
+  createMouthTracker,
+} from "../lib/avatarArticulation.js";
 import { fetchRifeModel } from "../lib/rifeModelSources.js";
 import { correctLipOpening, getAvatarCrop } from "../lib/avatarPortrait.js";
 import { createAvatarVideo } from "../lib/avatarVideo.js";
@@ -10,6 +15,7 @@ import {
   MOTION_FPS,
   selectAvatarFrames,
   stabilizeAvatarMotion,
+  smoothAvatarPose,
 } from "../lib/avatarMotion.js";
 import * as ort from "onnxruntime-web/webgpu";
 import ortWasmMjsUrl from "onnxruntime-web/ort-wasm-simd-threaded.asyncify.mjs?url";
@@ -422,6 +428,7 @@ async function stitchKeypoints(session, input, driving) {
 }
 
 async function generateVideo({
+  tracker,
   portraitBlob,
   crop,
   motionBuffer,
@@ -492,20 +499,42 @@ async function generateVideo({
   const stitchTensor = tensor(new Float32Array(126), [1, 126]);
   stitchTensor.data.set(source);
   const drivingTensor = tensor(new Float32Array(63), [1, 21, 3]);
-  const initialDriving = decodeJoyVasaFrame(coefficients, 0, template);
+  const drivingMotion = smoothAvatarPose(coefficients);
+  const initialDriving = decodeJoyVasaFrame(drivingMotion, 0, template);
   const sizeHD = [1, 3, 512, 512];
   let previous;
   const keyframeTimes = [];
+  // Learn the response at a shared anchor so an HD upgrade regenerates
+  // exactly the same driving points at all cached preview timestamps.
+  const previewFrames = PREVIEW_SECONDS * MOTION_FPS;
+  const shared =
+    tracker && high
+      ? selectAvatarFrames(
+          coefficients.subarray(0, previewFrames * MOTION_WIDTH),
+          Math.min(fps, Number(neuralFps) || PREVIEW_NEURAL_FPS),
+          pauses,
+        )
+      : motionFrames;
+  const measure = createMouthTracker(tracker, crop);
+  let gain = null;
+  let tracked = 0;
   let reused = 0;
   try {
     for (const [index, frame] of motionFrames.entries()) {
       const current = index + 1;
       postProgress(68 + (index / total) * 30, "avatarProgressKeyframe", { current, total });
-      const driving = decodeJoyVasaFrame(coefficients, frame, template);
+      const driving = decodeJoyVasaFrame(drivingMotion, frame, template);
       const points = buildDrivingKeypoints(sourceMotion, driving, initialDriving);
       const targetLip =
         coefficients[frame * MOTION_WIDTH + 70] * template.std_lip[0] + template.mean_lip[0];
-      correctLipOpening(points, sourceMotion, driving, initialDriving, crop?.lipRatio, targetLip);
+      correctLipOpening(
+        points,
+        sourceMotion,
+        driving,
+        initialDriving,
+        crop?.lipRatio,
+        calibratedOpening(targetLip, gain ?? 1),
+      );
       const cached = frames.find(
         (entry) => entry.frame === frame && entry.points.every((v, i) => v === points[i]),
       );
@@ -554,9 +583,6 @@ async function generateVideo({
               attempt: 1,
             });
         }
-        // Store only the last preview's original resolution anchors (max 36 MiB).
-        // Match on the actual driving values, never just the file name or time.
-        if (!high && pixels && frames.length < 12) frames.push({ frame, points, pixels });
       }
       if (!pixels) {
         if (!previous) throw new Error("WebGPU generated an invalid portrait frame");
@@ -566,7 +592,15 @@ async function generateVideo({
         });
         continue;
       }
-      await writer.push(pixels, frame);
+      const mouth = cached ? cached.mouth : await measure(pixels);
+      if (mouth) {
+        tracked++;
+        // After a silent intro the first useful vowel may be outside the preview.
+        if (gain === null && (frame >= previewFrames || shared.includes(frame)))
+          gain = articulationGain(targetLip, mouth.gap);
+      }
+      if (!high && !cached && frames.length < 12) frames.push({ frame, points, pixels, mouth });
+      await writer.push(pixels, frame, mouth);
       postProgress(
         68 + (current / total) * 30,
         "avatarProgressKeyframe",
@@ -589,7 +623,13 @@ async function generateVideo({
       duration: seconds,
       quality,
       precision: "mixed-fp16",
-      diagnostics: { ...writer.stats, reused, dropped: total - keyframeTimes.length },
+      diagnostics: {
+        ...writer.stats,
+        reused,
+        tracked,
+        gain,
+        dropped: total - keyframeTimes.length,
+      },
     });
   } finally {
     sourceTensor.dispose();
@@ -681,10 +721,12 @@ self.onmessage = (event) => {
               ? probe
               : null;
   if (!task) return;
-  task(event.data).catch((error) => {
-    self.postMessage({
-      type: "error",
-      message: error instanceof Error ? error.message : String(error),
-    });
-  });
+  task(event.data)
+    .catch((error) => {
+      self.postMessage({
+        type: "error",
+        message: error instanceof Error ? error.message : String(error),
+      });
+    })
+    .finally(() => event.data.tracker?.close());
 };

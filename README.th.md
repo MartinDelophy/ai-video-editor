@@ -152,9 +152,7 @@ npm run check
 
 ขอบคุณทุกคนที่ช่วยเขียนโค้ด แก้ไขข้อผิดพลาด ปรับปรุงคำแปลและเอกสาร รายงานปัญหา หรือแบ่งปันไอเดีย ทุกคนมีส่วนช่วยให้ผู้ใช้จำนวนมากขึ้นตัดต่อวิดีโอด้วย Timeline Studio ได้ง่ายขึ้น
 
-<a href="https://github.com/sunsiyuan"><img src="docs/images/contributors/sunsiyuan.png" width="48" height="48" alt="@sunsiyuan" align="middle" /></a> [@sunsiyuan](https://github.com/sunsiyuan) · [HaryAI #159](https://github.com/MartinDelophy/ai-video-editor/pull/159)
-
-[![ดูผู้ร่วมพัฒนาทั้งหมด](https://contrib.rocks/image?repo=MartinDelophy/ai-video-editor)](https://github.com/MartinDelophy/ai-video-editor/graphs/contributors)
+[![ดูผู้ร่วมพัฒนาทั้งหมด](docs/images/contributors.svg)](https://github.com/MartinDelophy/ai-video-editor/graphs/contributors)
 
 [ดูผู้ร่วมพัฒนาทั้งหมด](https://github.com/MartinDelophy/ai-video-editor/graphs/contributors) · [วิธีมีส่วนร่วม](CONTRIBUTING.md)
 

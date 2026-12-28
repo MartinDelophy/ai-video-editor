@@ -78,9 +78,7 @@ npm run check
 
 Terima kasih kepada semua yang menulis kode, memperbaiki bug, menyempurnakan terjemahan dan dokumentasi, melaporkan masalah, atau berbagi ide. Berkat kalian, semakin banyak orang bisa menyunting video dengan mudah di Timeline Studio.
 
-<a href="https://github.com/sunsiyuan"><img src="docs/images/contributors/sunsiyuan.png" width="48" height="48" alt="@sunsiyuan" align="middle" /></a> [@sunsiyuan](https://github.com/sunsiyuan) · [HaryAI #159](https://github.com/MartinDelophy/ai-video-editor/pull/159)
-
-[![Lihat semua kontributor](https://contrib.rocks/image?repo=MartinDelophy/ai-video-editor)](https://github.com/MartinDelophy/ai-video-editor/graphs/contributors)
+[![Lihat semua kontributor](docs/images/contributors.svg)](https://github.com/MartinDelophy/ai-video-editor/graphs/contributors)
 
 [Lihat semua kontributor](https://github.com/MartinDelophy/ai-video-editor/graphs/contributors) · [Cara berkontribusi](CONTRIBUTING.md)
 

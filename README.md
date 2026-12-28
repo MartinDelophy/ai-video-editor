@@ -260,9 +260,7 @@ or commercial use.
 
 Thank you to everyone who writes code, fixes bugs, improves translations and documentation, reports issues, or shares ideas. Your contributions make it easier for more people to edit videos with Timeline Studio.
 
-<a href="https://github.com/sunsiyuan"><img src="docs/images/contributors/sunsiyuan.png" width="48" height="48" alt="@sunsiyuan" align="middle" /></a> [@sunsiyuan](https://github.com/sunsiyuan) · [HaryAI #159](https://github.com/MartinDelophy/ai-video-editor/pull/159)
-
-[![View all contributors](https://contrib.rocks/image?repo=MartinDelophy/ai-video-editor)](https://github.com/MartinDelophy/ai-video-editor/graphs/contributors)
+[![View all contributors](docs/images/contributors.svg)](https://github.com/MartinDelophy/ai-video-editor/graphs/contributors)
 
 [View all contributors](https://github.com/MartinDelophy/ai-video-editor/graphs/contributors) · [How to contribute](CONTRIBUTING.md)
 

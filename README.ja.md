@@ -152,9 +152,7 @@ npm run check
 
 コードの開発やバグ修正、翻訳、ドキュメントの改善、不具合の報告、アイデアの提案など、さまざまな形で Timeline Studio を支えてくださる皆さんに感謝します。皆さんのおかげで、より多くの人が気軽に動画編集を楽しめるようになりました。
 
-<a href="https://github.com/sunsiyuan"><img src="docs/images/contributors/sunsiyuan.png" width="48" height="48" alt="@sunsiyuan" align="middle" /></a> [@sunsiyuan](https://github.com/sunsiyuan) · [HaryAI #159](https://github.com/MartinDelophy/ai-video-editor/pull/159)
-
-[![貢献者一覧](https://contrib.rocks/image?repo=MartinDelophy/ai-video-editor)](https://github.com/MartinDelophy/ai-video-editor/graphs/contributors)
+[![貢献者一覧](docs/images/contributors.svg)](https://github.com/MartinDelophy/ai-video-editor/graphs/contributors)
 
 [貢献者一覧](https://github.com/MartinDelophy/ai-video-editor/graphs/contributors) · [貢献ガイド](CONTRIBUTING.md)
 

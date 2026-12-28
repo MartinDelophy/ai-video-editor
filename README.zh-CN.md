@@ -234,9 +234,7 @@ Timeline Studio 的原创源代码采用 [MIT License](LICENSE)。
 
 感谢每一位为 Timeline Studio 编写代码、修复问题、完善翻译和文档、反馈使用体验或分享想法的朋友。你们的贡献让更多人能轻松上手视频剪辑。
 
-<a href="https://github.com/sunsiyuan"><img src="docs/images/contributors/sunsiyuan.png" width="48" height="48" alt="@sunsiyuan" align="middle" /></a> [@sunsiyuan](https://github.com/sunsiyuan) · [HaryAI #159](https://github.com/MartinDelophy/ai-video-editor/pull/159)
-
-[![查看所有贡献者](https://contrib.rocks/image?repo=MartinDelophy/ai-video-editor)](https://github.com/MartinDelophy/ai-video-editor/graphs/contributors)
+[![查看所有贡献者](docs/images/contributors.svg)](https://github.com/MartinDelophy/ai-video-editor/graphs/contributors)
 
 [查看所有贡献者](https://github.com/MartinDelophy/ai-video-editor/graphs/contributors) · [参与贡献](CONTRIBUTING.md)
 

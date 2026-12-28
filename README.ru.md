@@ -152,9 +152,7 @@ npm run check
 
 Спасибо всем, кто пишет код, исправляет ошибки, улучшает переводы и документацию, сообщает о проблемах и делится идеями. Благодаря вам всё больше людей могут легко монтировать видео в Timeline Studio.
 
-<a href="https://github.com/sunsiyuan"><img src="docs/images/contributors/sunsiyuan.png" width="48" height="48" alt="@sunsiyuan" align="middle" /></a> [@sunsiyuan](https://github.com/sunsiyuan) · [HaryAI #159](https://github.com/MartinDelophy/ai-video-editor/pull/159)
-
-[![Все участники проекта](https://contrib.rocks/image?repo=MartinDelophy/ai-video-editor)](https://github.com/MartinDelophy/ai-video-editor/graphs/contributors)
+[![Все участники проекта](docs/images/contributors.svg)](https://github.com/MartinDelophy/ai-video-editor/graphs/contributors)
 
 [Все участники проекта](https://github.com/MartinDelophy/ai-video-editor/graphs/contributors) · [Как внести свой вклад](CONTRIBUTING.md)
 

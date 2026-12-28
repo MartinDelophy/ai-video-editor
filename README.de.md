@@ -152,9 +152,7 @@ Tritt unserer [Discord-Community](https://discord.gg/uq2uvUTBr) bei, um Fragen z
 
 Vielen Dank an alle, die Code schreiben, Fehler beheben oder melden, Übersetzungen und Dokumentation verbessern oder Ideen einbringen. Dank euch können immer mehr Menschen mit Timeline Studio einfacher Videos schneiden.
 
-<a href="https://github.com/sunsiyuan"><img src="docs/images/contributors/sunsiyuan.png" width="48" height="48" alt="@sunsiyuan" align="middle" /></a> [@sunsiyuan](https://github.com/sunsiyuan) · [HaryAI #159](https://github.com/MartinDelophy/ai-video-editor/pull/159)
-
-[![Alle Mitwirkenden anzeigen](https://contrib.rocks/image?repo=MartinDelophy/ai-video-editor)](https://github.com/MartinDelophy/ai-video-editor/graphs/contributors)
+[![Alle Mitwirkenden anzeigen](docs/images/contributors.svg)](https://github.com/MartinDelophy/ai-video-editor/graphs/contributors)
 
 [Alle Mitwirkenden anzeigen](https://github.com/MartinDelophy/ai-video-editor/graphs/contributors) · [So kannst du mitmachen](CONTRIBUTING.md)
 

@@ -152,9 +152,7 @@ Si este proyecto te resulta útil, considera darle una ⭐ Star. Si encuentras a
 
 Gracias a quienes escriben código, corrigen errores, mejoran las traducciones y la documentación, informan de problemas o aportan ideas. Con su ayuda, cada vez más personas pueden editar vídeos con facilidad en Timeline Studio.
 
-<a href="https://github.com/sunsiyuan"><img src="docs/images/contributors/sunsiyuan.png" width="48" height="48" alt="@sunsiyuan" align="middle" /></a> [@sunsiyuan](https://github.com/sunsiyuan) · [HaryAI #159](https://github.com/MartinDelophy/ai-video-editor/pull/159)
-
-[![Ver todas las personas que han contribuido](https://contrib.rocks/image?repo=MartinDelophy/ai-video-editor)](https://github.com/MartinDelophy/ai-video-editor/graphs/contributors)
+[![Ver todas las personas que han contribuido](docs/images/contributors.svg)](https://github.com/MartinDelophy/ai-video-editor/graphs/contributors)
 
 [Ver todas las personas que han contribuido](https://github.com/MartinDelophy/ai-video-editor/graphs/contributors) · [Cómo contribuir](CONTRIBUTING.md)
 

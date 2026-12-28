@@ -152,9 +152,7 @@ Rejoignez notre [communauté Discord](https://discord.gg/uq2uvUTBr) pour poser d
 
 Merci à celles et ceux qui écrivent du code, corrigent des bugs, améliorent les traductions et la documentation, signalent des problèmes ou proposent des idées. Grâce à vous, le montage vidéo avec Timeline Studio devient accessible à davantage de personnes.
 
-<a href="https://github.com/sunsiyuan"><img src="docs/images/contributors/sunsiyuan.png" width="48" height="48" alt="@sunsiyuan" align="middle" /></a> [@sunsiyuan](https://github.com/sunsiyuan) · [HaryAI #159](https://github.com/MartinDelophy/ai-video-editor/pull/159)
-
-[![Voir toutes les personnes qui ont contribué](https://contrib.rocks/image?repo=MartinDelophy/ai-video-editor)](https://github.com/MartinDelophy/ai-video-editor/graphs/contributors)
+[![Voir toutes les personnes qui ont contribué](docs/images/contributors.svg)](https://github.com/MartinDelophy/ai-video-editor/graphs/contributors)
 
 [Voir toutes les personnes qui ont contribué](https://github.com/MartinDelophy/ai-video-editor/graphs/contributors) · [Comment contribuer](CONTRIBUTING.md)
 

@@ -257,9 +257,7 @@ npx netlify-cli deploy --prod --dir=dist
 
 شكرًا لكل من كتب الشيفرة أو أصلح الأخطاء أو حسّن الترجمة والتوثيق أو أبلغ عن مشكلة أو شارك فكرة. بفضلكم أصبح تحرير الفيديو باستخدام Timeline Studio أسهل لعدد أكبر من الناس.
 
-<a href="https://github.com/sunsiyuan"><img src="docs/images/contributors/sunsiyuan.png" width="48" height="48" alt="@sunsiyuan" align="middle" /></a> [@sunsiyuan](https://github.com/sunsiyuan) · [HaryAI #159](https://github.com/MartinDelophy/ai-video-editor/pull/159)
-
-[![عرض جميع المساهمين](https://contrib.rocks/image?repo=MartinDelophy/ai-video-editor)](https://github.com/MartinDelophy/ai-video-editor/graphs/contributors)
+[![عرض جميع المساهمين](docs/images/contributors.svg)](https://github.com/MartinDelophy/ai-video-editor/graphs/contributors)
 
 [عرض جميع المساهمين](https://github.com/MartinDelophy/ai-video-editor/graphs/contributors) · [كيفية المساهمة](CONTRIBUTING.md)
 

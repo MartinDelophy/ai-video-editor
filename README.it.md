@@ -79,9 +79,7 @@ Il codice sorgente originale di Timeline Studio è distribuito con [licenza MIT]
 
 Grazie a chi scrive codice, corregge bug, migliora le traduzioni e la documentazione, segnala problemi o condivide idee. Il vostro lavoro rende il montaggio video con Timeline Studio più accessibile a tutti.
 
-<a href="https://github.com/sunsiyuan"><img src="docs/images/contributors/sunsiyuan.png" width="48" height="48" alt="@sunsiyuan" align="middle" /></a> [@sunsiyuan](https://github.com/sunsiyuan) · [HaryAI #159](https://github.com/MartinDelophy/ai-video-editor/pull/159)
-
-[![Tutte le persone che hanno contribuito](https://contrib.rocks/image?repo=MartinDelophy/ai-video-editor)](https://github.com/MartinDelophy/ai-video-editor/graphs/contributors)
+[![Tutte le persone che hanno contribuito](docs/images/contributors.svg)](https://github.com/MartinDelophy/ai-video-editor/graphs/contributors)
 
 [Scopri chi ha contribuito](https://github.com/MartinDelophy/ai-video-editor/graphs/contributors) · [Come contribuire](CONTRIBUTING.md)
 

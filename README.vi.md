@@ -152,9 +152,7 @@ Hãy tham gia [cộng đồng Discord](https://discord.gg/uq2uvUTBr) để đặ
 
 Cảm ơn tất cả các bạn đã viết mã, sửa lỗi, cải thiện bản dịch và tài liệu, báo cáo sự cố hoặc chia sẻ ý tưởng. Nhờ các bạn, ngày càng nhiều người có thể dựng video dễ dàng với Timeline Studio.
 
-<a href="https://github.com/sunsiyuan"><img src="docs/images/contributors/sunsiyuan.png" width="48" height="48" alt="@sunsiyuan" align="middle" /></a> [@sunsiyuan](https://github.com/sunsiyuan) · [HaryAI #159](https://github.com/MartinDelophy/ai-video-editor/pull/159)
-
-[![Xem tất cả những người đóng góp](https://contrib.rocks/image?repo=MartinDelophy/ai-video-editor)](https://github.com/MartinDelophy/ai-video-editor/graphs/contributors)
+[![Xem tất cả những người đóng góp](docs/images/contributors.svg)](https://github.com/MartinDelophy/ai-video-editor/graphs/contributors)
 
 [Xem tất cả những người đóng góp](https://github.com/MartinDelophy/ai-video-editor/graphs/contributors) · [Cách đóng góp](CONTRIBUTING.vi.md)
 

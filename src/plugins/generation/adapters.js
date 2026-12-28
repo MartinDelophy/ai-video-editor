@@ -4,6 +4,7 @@ import { createImagineArtAdapter } from "./providers/imagineart/adapter.js";
 import { createLooplingAdapter } from "./providers/loopling/adapter.js";
 import { createMagicHourAdapter } from "./providers/magichour/adapter.js";
 import { createMartLLMAdapter } from "./providers/martllm/adapter.js";
+import { createStudioRouterAdapter } from "./providers/studiorouter/adapter.js";
 import { createWebUIAdapter } from "./providers/webui/adapter.js";
 
 const ADAPTERS = new Map([
@@ -13,6 +14,7 @@ const ADAPTERS = new Map([
   ["loopling", createLooplingAdapter()],
   ["magichour", createMagicHourAdapter()],
   ["martllm", createMartLLMAdapter()],
+  ["studiorouter", createStudioRouterAdapter()],
   ["webui", createWebUIAdapter()],
 ]);
 

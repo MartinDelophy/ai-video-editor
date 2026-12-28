@@ -1,8 +1,9 @@
 # Timeline Studio — 브라우저 AI 동영상 편집기
 
-[English](README.md) | [中文](README.zh-CN.md) | [日本語](README.ja.md) | **한국어** | [Español](README.es.md) | [Français](README.fr.md) | [Deutsch](README.de.md) | [Português](README.pt-BR.md) | [ไทย](README.th.md) | [Tiếng Việt](README.vi.md) | [Русский](README.ru.md)
+[English](README.md) | [中文](README.zh-CN.md) | [日本語](README.ja.md) | **한국어** | [Español](README.es.md) | [Français](README.fr.md) | [Deutsch](README.de.md) | [Português](README.pt-BR.md) | [ไทย](README.th.md) | [Tiếng Việt](README.vi.md) | [Русский](README.ru.md) | [العربية](README.ar.md) | [Bahasa Indonesia](README.id.md)
 
 [![skills.sh](https://skills.sh/b/MartinDelophy/ai-video-editor)](https://skills.sh/MartinDelophy/ai-video-editor)
+[![전체 기여자 보기](https://img.shields.io/github/contributors/MartinDelophy/ai-video-editor?style=flat-square)](https://github.com/MartinDelophy/ai-video-editor/graphs/contributors)
 [![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg?style=flat-square)](CONTRIBUTING.md) [![LINUX DO](https://shorturl.at/ggSqS)](https://linux.do)
 
 ## Anna에서 확장되는 영상 제작
@@ -129,6 +130,14 @@ npm run check
 ## 라이선스
 
 [MIT](LICENSE)
+
+## ❤️ 기여해 주신 분들께
+
+코드 작성과 버그 수정, 번역과 문서 개선, 문제 제보와 아이디어 제안으로 Timeline Studio를 함께 만들어 주신 모든 분께 감사드립니다. 여러분 덕분에 더 많은 사람이 손쉽게 영상을 편집할 수 있습니다.
+
+[![전체 기여자 보기](https://contrib.rocks/image?repo=MartinDelophy/ai-video-editor)](https://github.com/MartinDelophy/ai-video-editor/graphs/contributors)
+
+[전체 기여자 보기](https://github.com/MartinDelophy/ai-video-editor/graphs/contributors) · [기여 방법](CONTRIBUTING.md)
 
 ## Star History
 

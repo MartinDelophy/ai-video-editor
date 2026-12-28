@@ -1,8 +1,9 @@
 # Timeline Studio — Editor de vídeo con IA en el navegador
 
-[English](README.md) | [中文](README.zh-CN.md) | [日本語](README.ja.md) | [한국어](README.ko.md) | **Español** | [Français](README.fr.md) | [Deutsch](README.de.md) | [Português](README.pt-BR.md) | [ไทย](README.th.md) | [Tiếng Việt](README.vi.md) | [Русский](README.ru.md)
+[English](README.md) | [中文](README.zh-CN.md) | [日本語](README.ja.md) | [한국어](README.ko.md) | **Español** | [Français](README.fr.md) | [Deutsch](README.de.md) | [Português](README.pt-BR.md) | [ไทย](README.th.md) | [Tiếng Việt](README.vi.md) | [Русский](README.ru.md) | [العربية](README.ar.md) | [Bahasa Indonesia](README.id.md)
 
 [![skills.sh](https://skills.sh/b/MartinDelophy/ai-video-editor)](https://skills.sh/MartinDelophy/ai-video-editor)
+[![Ver todas las personas que han contribuido](https://img.shields.io/github/contributors/MartinDelophy/ai-video-editor?style=flat-square)](https://github.com/MartinDelophy/ai-video-editor/graphs/contributors)
 [![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg?style=flat-square)](CONTRIBUTING.md) [![LINUX DO](https://shorturl.at/ggSqS)](https://linux.do)
 
 ## Crea con Anna
@@ -129,6 +130,14 @@ Si este proyecto te resulta útil, considera darle una ⭐ Star. Si encuentras a
 ## Licencia
 
 [MIT](LICENSE)
+
+## ❤️ Gracias a quienes contribuyen
+
+Gracias a quienes escriben código, corrigen errores, mejoran las traducciones y la documentación, informan de problemas o aportan ideas. Con su ayuda, cada vez más personas pueden editar vídeos con facilidad en Timeline Studio.
+
+[![Ver todas las personas que han contribuido](https://contrib.rocks/image?repo=MartinDelophy/ai-video-editor)](https://github.com/MartinDelophy/ai-video-editor/graphs/contributors)
+
+[Ver todas las personas que han contribuido](https://github.com/MartinDelophy/ai-video-editor/graphs/contributors) · [Cómo contribuir](CONTRIBUTING.md)
 
 ## Star History
 

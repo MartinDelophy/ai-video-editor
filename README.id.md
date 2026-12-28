@@ -1,0 +1,69 @@
+# Timeline Studio — Editor video AI di peramban
+
+[English](README.md) | [中文](README.zh-CN.md) | [日本語](README.ja.md) | [한국어](README.ko.md) | [Español](README.es.md) | [Français](README.fr.md) | [Deutsch](README.de.md) | [Português](README.pt-BR.md) | [ไทย](README.th.md) | [Tiếng Việt](README.vi.md) | [Русский](README.ru.md) | [العربية](README.ar.md) | **Bahasa Indonesia**
+
+[![Live Demo](https://img.shields.io/badge/Live_Demo-Timeline_Studio-35ead9?style=flat-square)](https://video-editor.ai-creator.top/)
+[![skills.sh](https://skills.sh/b/MartinDelophy/ai-video-editor)](https://skills.sh/MartinDelophy/ai-video-editor)
+[![Lihat semua kontributor](https://img.shields.io/github/contributors/MartinDelophy/ai-video-editor?style=flat-square)](https://github.com/MartinDelophy/ai-video-editor/graphs/contributors)
+[![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg?style=flat-square)](CONTRIBUTING.md)
+
+Timeline Studio adalah editor video yang mengutamakan pemrosesan lokal di peramban. Susun klip di linimasa multitrack, buat narasi dan takarir, lalu ekspor hasilnya tanpa memasang aplikasi desktop.
+
+[Buka editor](https://video-editor.ai-creator.top/) · [Tonton demo](https://www.youtube.com/watch?v=chdRPG2ndMs) · [Panduan lengkap dalam bahasa Inggris](README.md)
+
+![Antarmuka Timeline Studio](docs/screenshots/editor-timeline.png)
+
+## Penggunaan teknologi sintesis secara bertanggung jawab
+
+Alat ini hanya ditujukan untuk penelitian teknis dan pembelajaran. Gunakan foto atau video wajah Anda sendiri atau milik orang yang telah memberikan izin yang sah. Jangan membuat atau menyebarkan konten ilegal, melanggar hak orang lain, memalsukan identitas, atau menyajikan hasil sintesis sebagai rekaman asli. Pengguna bertanggung jawab atas konsekuensi hukum dari pelanggaran ketentuan ini.
+
+## Fitur utama
+
+- Buat narasi multibahasa dengan Piper dan Kokoro, serta takarir otomatis dengan Whisper.
+- Animasikan potret mengikuti narasi dengan JoyVASA dan LivePortrait. Pratinjau hingga empat detik atau buat video sepanjang narasi dalam mode kualitas tinggi.
+- Sunting beberapa trek dengan lapisan video, masker, filter, animasi, dan bingkai kunci.
+- Simpan proyek dalam format `.timeline` dan ekspor video MP4 atau WebM melalui WebCodecs.
+
+## Mulai cepat
+
+Gunakan Node.js 20 atau lebih baru dan peramban berbasis Chromium versi terkini. Beberapa fitur AI memerlukan WebGPU.
+
+```bash
+git clone https://github.com/MartinDelophy/ai-video-editor.git
+cd ai-video-editor
+npm install
+npm run dev
+```
+
+## Pemeriksaan dan build
+
+```bash
+npm run build
+npm run check
+```
+
+## Dukungan dan masukan
+
+[Laporkan masalah](https://github.com/MartinDelophy/ai-video-editor/issues) · [Bergabung di Discord](https://discord.gg/uq2uvUTBr) · [Peta jalan](ROADMAP.md)
+
+## Lisensi
+
+[MIT](LICENSE)
+
+## ❤️ Terima kasih kepada para kontributor
+
+Terima kasih kepada semua yang menulis kode, memperbaiki bug, menyempurnakan terjemahan dan dokumentasi, melaporkan masalah, atau berbagi ide. Berkat kalian, semakin banyak orang bisa menyunting video dengan mudah di Timeline Studio.
+
+[![Lihat semua kontributor](https://contrib.rocks/image?repo=MartinDelophy/ai-video-editor)](https://github.com/MartinDelophy/ai-video-editor/graphs/contributors)
+
+[Lihat semua kontributor](https://github.com/MartinDelophy/ai-video-editor/graphs/contributors) · [Cara berkontribusi](CONTRIBUTING.md)
+
+## Star History
+
+<a href="https://www.star-history.com/?repos=MartinDelophy/ai-video-editor">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/chart?repos=MartinDelophy/ai-video-editor&amp;type=date&amp;theme=dark&amp;legend=top-left" />
+    <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/chart?repos=MartinDelophy/ai-video-editor&amp;type=date&amp;legend=top-left" />
+    <img alt="Star History Chart" src="https://api.star-history.com/chart?repos=MartinDelophy/ai-video-editor&amp;type=date&amp;legend=top-left" />
+  </picture>
+</a>

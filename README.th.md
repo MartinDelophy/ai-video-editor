@@ -1,8 +1,9 @@
 # Timeline Studio — โปรแกรมตัดต่อวิดีโอ AI บนเบราว์เซอร์
 
-[English](README.md) | [中文](README.zh-CN.md) | [日本語](README.ja.md) | [한국어](README.ko.md) | [Español](README.es.md) | [Français](README.fr.md) | [Deutsch](README.de.md) | [Português](README.pt-BR.md) | **ไทย** | [Tiếng Việt](README.vi.md) | [Русский](README.ru.md)
+[English](README.md) | [中文](README.zh-CN.md) | [日本語](README.ja.md) | [한국어](README.ko.md) | [Español](README.es.md) | [Français](README.fr.md) | [Deutsch](README.de.md) | [Português](README.pt-BR.md) | **ไทย** | [Tiếng Việt](README.vi.md) | [Русский](README.ru.md) | [العربية](README.ar.md) | [Bahasa Indonesia](README.id.md)
 
 [![skills.sh](https://skills.sh/b/MartinDelophy/ai-video-editor)](https://skills.sh/MartinDelophy/ai-video-editor)
+[![ดูผู้ร่วมพัฒนาทั้งหมด](https://img.shields.io/github/contributors/MartinDelophy/ai-video-editor?style=flat-square)](https://github.com/MartinDelophy/ai-video-editor/graphs/contributors)
 [![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg?style=flat-square)](CONTRIBUTING.md) [![LINUX DO](https://shorturl.at/ggSqS)](https://linux.do)
 
 ## สร้างวิดีโอร่วมกับ Anna
@@ -129,6 +130,14 @@ npm run check
 ## สัญญาอนุญาต
 
 [MIT](LICENSE)
+
+## ❤️ ขอบคุณผู้ร่วมพัฒนาทุกคน
+
+ขอบคุณทุกคนที่ช่วยเขียนโค้ด แก้ไขข้อผิดพลาด ปรับปรุงคำแปลและเอกสาร รายงานปัญหา หรือแบ่งปันไอเดีย ทุกคนมีส่วนช่วยให้ผู้ใช้จำนวนมากขึ้นตัดต่อวิดีโอด้วย Timeline Studio ได้ง่ายขึ้น
+
+[![ดูผู้ร่วมพัฒนาทั้งหมด](https://contrib.rocks/image?repo=MartinDelophy/ai-video-editor)](https://github.com/MartinDelophy/ai-video-editor/graphs/contributors)
+
+[ดูผู้ร่วมพัฒนาทั้งหมด](https://github.com/MartinDelophy/ai-video-editor/graphs/contributors) · [วิธีมีส่วนร่วม](CONTRIBUTING.md)
 
 ## Star History
 

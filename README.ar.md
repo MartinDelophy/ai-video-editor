@@ -2,11 +2,12 @@
 
 # Timeline Studio — محرر فيديو بالذكاء الاصطناعي في المتصفح
 
-[English](README.md) | [中文](README.zh-CN.md) | [日本語](README.ja.md) | [한국어](README.ko.md) | [Español](README.es.md) | [Français](README.fr.md) | [Deutsch](README.de.md) | [Português](README.pt-BR.md) | [ไทย](README.th.md) | [Tiếng Việt](README.vi.md) | [Русский](README.ru.md) | **العربية**
+[English](README.md) | [中文](README.zh-CN.md) | [日本語](README.ja.md) | [한국어](README.ko.md) | [Español](README.es.md) | [Français](README.fr.md) | [Deutsch](README.de.md) | [Português](README.pt-BR.md) | [ไทย](README.th.md) | [Tiếng Việt](README.vi.md) | [Русский](README.ru.md) | **العربية** | [Bahasa Indonesia](README.id.md)
 
 [![Live Demo](https://img.shields.io/badge/Live_Demo-Timeline_Studio-35ead9?style=flat-square)](https://video-editor.ai-creator.top/)
 [![MIT License](https://img.shields.io/github/license/MartinDelophy/ai-video-editor?style=flat-square)](LICENSE)
 [![skills.sh](https://skills.sh/b/MartinDelophy/ai-video-editor)](https://skills.sh/MartinDelophy/ai-video-editor)
+[![عرض جميع المساهمين](https://img.shields.io/github/contributors/MartinDelophy/ai-video-editor?style=flat-square)](https://github.com/MartinDelophy/ai-video-editor/graphs/contributors)
 [![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg?style=flat-square)](CONTRIBUTING.md) [![LINUX DO](https://shorturl.at/ggSqS)](https://linux.do)
 <a href="https://toolindex.net/tools/timeline-studio?ref=badge" target="_blank" rel="noopener">
   <img src="https://toolindex.net/badge/timeline-studio/small.svg?theme=dark" alt="Timeline Studio - Listed on Tool Index" width="130" height="30" />
@@ -234,6 +235,14 @@ npx netlify-cli deploy --prod --dir=dist
 يخضع الكود المصدري الأصلي لـ Timeline Studio لـ[رخصة MIT](LICENSE).
 
 **لا** تنطبق رخصة MIT تلقائيًا على النماذج من أطراف ثالثة، أو أوزان النماذج، أو مجموعات البيانات، أو الخطوط، أو الوسائط الجاهزة، أو الأصول الأخرى المرفقة أو التي يتم تنزيلها عن بُعد. تظل هذه المواد خاضعة لرخصها وشروطها الأصلية، بغض النظر عن مكان استضافتها أو طريقة تنزيلها أو دمجها. راجع [MODEL_LICENSES.md](MODEL_LICENSES.md) قبل إعادة التوزيع أو الاستخدام التجاري.
+
+## ❤️ شكرًا للمساهمين
+
+شكرًا لكل من كتب الشيفرة أو أصلح الأخطاء أو حسّن الترجمة والتوثيق أو أبلغ عن مشكلة أو شارك فكرة. بفضلكم أصبح تحرير الفيديو باستخدام Timeline Studio أسهل لعدد أكبر من الناس.
+
+[![عرض جميع المساهمين](https://contrib.rocks/image?repo=MartinDelophy/ai-video-editor)](https://github.com/MartinDelophy/ai-video-editor/graphs/contributors)
+
+[عرض جميع المساهمين](https://github.com/MartinDelophy/ai-video-editor/graphs/contributors) · [كيفية المساهمة](CONTRIBUTING.md)
 
 ## تاريخ النجوم
 

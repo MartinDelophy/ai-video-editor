@@ -1,3 +1,4 @@
+import { AudioPreviewPlayer } from "./AudioPreviewPlayer.jsx";
 import { LineArtPanel } from "./LineArtPanel.jsx";
 import { normalizeCaptionHighlightRanges, getCaptionKeywordRanges } from "../lib/captionKeywords.js";
 import { getCaptionKeywordCopy, getCaptionSelectionHighlightCopy, getCaptionVisualLinkCopy } from "../i18nCaptionEditing.js";
@@ -65,6 +66,8 @@ import { formatTime, getSegmentStartTime } from "../lib/timeline.js";
 import { AUDIO_FADE_FIELDS, formatAudioFadeDuration, getAudioFadeControl } from "../lib/audioFade.js";
 import { decodeWaveform, downloadBlob } from "../lib/media.js";
 import { AudioClipExportControl } from "./AudioClipExportControl.jsx";
+import { AvatarInputs } from "./AvatarInputs.jsx";
+import { SentenceCut } from "./SentenceCut.jsx";
 import { SilenceRemovalPanel } from "./SilenceRemovalPanel.jsx";
 import { cancelOpenVoiceTasks, convertVoiceBlob, extractVoiceEmbedding } from "../lib/openVoiceRuntime.js";
 import { avatarDuration, avatarOutputFps } from "../lib/avatarGeneration.js";
@@ -102,7 +105,7 @@ import { ClickRippleInspector, SubjectEffectsInspector } from "./SubjectEffectsP
 import { OpticalFlowTrackingPanel } from "./OpticalFlowTrackingPanel.jsx";
 import { CinematicDepthPanel } from "./CinematicDepthPanel.jsx";
 import { PhotoParallaxPanel } from "./PhotoParallaxPanel.jsx";
-import { getPluginCopy, PluginInspector } from "./GenerationPlugins.jsx";
+import { getPluginCopy, pluginStatus, PluginInspector } from "./GenerationPlugins.jsx";
 
 const AUDIO_SPATIAL_PRESENTATION = {
   original: { Icon: Waveform, Signal: CellSignalNone },
@@ -175,7 +178,7 @@ function AutoEditReviewDialog({ t, autoEdit }) {
   );
 }
 
-function AutoEditPanel({ t, hasVisual, autoEdit }) {
+function AutoEditPanel({ t, hasVisual, autoEdit, workflow }) {
   const availability = autoEdit?.support?.availability || "unknown";
   const ready = availability === "available" || availability === "downloadable" || availability === "downloading";
   const downloadProgress = Math.max(0, Math.min(100, Number(autoEdit?.support?.progress) || 0));
@@ -210,6 +213,12 @@ function AutoEditPanel({ t, hasVisual, autoEdit }) {
           {autoEdit?.support?.stalled ? <p className="auto-edit-download-warning">{t("autoEditDownloadStalledHint")}</p> : null}
         </div> : null}
       </section>
+      {!ready && availability !== "checking" && !autoEdit?.job?.running ? (
+        <section className="workflow-alternatives">
+          <strong>{t("withoutBrowserAi")}</strong>
+          <VideoShortcuts t={t} workflow={workflow} />
+        </section>
+      ) : null}
       <div className="auto-edit-flow"><span>1</span><p><strong>{t("autoEditStepScenes")}</strong><small>{t("autoEditStepScenesHint")}</small></p><span>2</span><p><strong>{t("autoEditStepCaptions")}</strong><small>{t("autoEditStepCaptionsHint")}</small></p><span>3</span><p><strong>{t("autoEditStepTimeline")}</strong><small>{t("autoEditStepTimelineHint")}</small></p></div>
       {autoEdit?.job?.running ? <div className="auto-edit-progress"><div><span>{autoEdit.job.phase}</span><strong>{autoEdit.job.progress}%</strong></div><progress max="100" value={autoEdit.job.progress} /><button className="panel-secondary" type="button" onClick={autoEdit.cancel}>{t("cancel")}</button></div> : null}
       <button className="auto-edit-generate" type="button" disabled={!hasVisual || !ready || autoEdit?.job?.running} onClick={autoEdit?.run}>
@@ -568,7 +577,16 @@ function VectorControls({ t, segment, onUpdate }) {
   );
 }
 
+function VideoShortcuts({ t, workflow }) {
+  return <div className="workflow-actions">
+    <button type="button" className="panel-secondary" onClick={workflow.captions}><ClosedCaptioning size={16} />{t("caption")}</button>
+    <button type="button" className="panel-secondary" onClick={workflow.pauses}><Scissors size={16} />{t("pauseTitle")}</button>
+  </div>;
+}
+
 function CaptionContextPanel({
+  silenceRemoval,
+  workflow,
   language,
   highlightDisabled,
   t,
@@ -751,32 +769,31 @@ function CaptionContextPanel({
     setIsCaptionExportOpen(false);
   }
 
+  const hasSource = Boolean(sourceAudioBlob || captionAudioTarget);
+  const startCaptions = () => {
+    const target = captionAudioTarget;
+    void generateCaptionsFromSourceAudio({
+      grouping: captionGrouping,
+      append: captionSegments.length > 0,
+      ...(target && { blob: target.compatibilityAudioBlob || target.blob, start: target.start,
+        sourceStart: target.sourceStart, duration: target.duration }),
+      keepCaptionPanel: true,
+    });
+  };
+  const automaticAction = (hasSource || isGeneratingCaptions) && (
+    <button type="button" className={captionSegments.length || isGeneratingCaptions ? "panel-secondary" : "panel-primary"}
+      disabled={!isGeneratingCaptions && highlightDisabled}
+      onClick={isGeneratingCaptions ? cancelAutomaticCaptions : startCaptions}>
+      {isGeneratingCaptions ? <><X size={15} />{t("cancel")} · {Math.round(automaticCaptionProgress)}%</>
+        : <><Waveform size={16} />{t("autoCaptionsTitle")}</>}
+    </button>
+  );
   return (
     <div className="caption-context-panel">
-      <div className="caption-script-heading">
+      {captionSegments.length > 0 && <div className="caption-script-heading">
         <label className="field-label" htmlFor="caption-context-input">{t("captionScriptLabel", "字幕文案")}</label>
-        <label className="caption-auto-switch" title={sourceAudioBlob || captionAudioTarget ? undefined : t("autoCaptionsNeedsSource")}>
-          <span>{t("autoCaptionsTitle")}</span>
-          {isGeneratingCaptions && <span className="caption-auto-progress">{Math.round(automaticCaptionProgress)}%</span>}
-          <span className="mini-switch">
-            <input type="checkbox" role="switch" aria-label={t("autoCaptionsTitle")}
-              checked={isGeneratingCaptions} disabled={!sourceAudioBlob && !captionAudioTarget && !isGeneratingCaptions}
-              onChange={event => {
-                if (event.target.checked) {
-                  const target = captionAudioTarget;
-                  void generateCaptionsFromSourceAudio({
-                    grouping: captionGrouping,
-                    append: captionSegments.length > 0,
-                    ...(target && { blob: target.compatibilityAudioBlob || target.blob, start: target.start,
-                      sourceStart: target.sourceStart, duration: target.duration }),
-                    keepCaptionPanel: true,
-                  });
-                } else cancelAutomaticCaptions();
-              }} />
-            <i />
-          </span>
-        </label>
-      </div>
+        {automaticAction}
+      </div>}
       {selectedCaptionSegment ? (
         <div className="script-box caption-sync-box">
           <textarea
@@ -803,20 +820,28 @@ function CaptionContextPanel({
             <span>{selectedCaptionSegment.text.length} / 500</span>
           </div>
         </div>
+      ) : captionSegments.length ? (
+        <p className="workflow-note">{t("selectCueHint")}</p>
       ) : (
         <div className="caption-context-empty">
           <ClosedCaptioning size={28} weight="duotone" />
-          <strong>{t("noCaptionSegments")}</strong>
-          <span>{t("captionEmptyHint", "字幕片段可拖动到字幕轨道，并在这里同步编辑。")}</span>
+          <strong>{t("captionStart")}</strong>
+          {hasSource && <CaptionGroupingControl value={captionGrouping} onChange={setCaptionGrouping} disabled={isGeneratingCaptions || highlightDisabled} t={t} />}
+          {automaticAction || <button type="button" className="panel-primary" onClick={workflow.uploadVideo}><UploadSimple size={16} />{t("importVideo")}</button>}
           <div className="caption-empty-actions">
-            <button className="caption-add-button" type="button" onClick={handleAddCaption}>
+            <button className="panel-secondary" type="button" disabled={highlightDisabled} onClick={handleAddCaption}>
               <Plus size={16} weight="bold" />{t("addCaption")}
             </button>
-            <button className="caption-empty-import" type="button" onClick={() => srtInputRef.current?.click()}>
+            <button className="panel-secondary" type="button" disabled={highlightDisabled} onClick={() => srtInputRef.current?.click()}>
               <UploadSimple size={15} />{t("importSrt")}
             </button>
           </div>
         </div>
+      )}
+
+      {selectedCaptionSegment && silenceRemoval.hasVideo && (
+        <SentenceCut key={selectedCaptionSegment.id} t={t} tool={silenceRemoval}
+          captionId={selectedCaptionSegment.id} busy={isGeneratingCaptions || silenceRemoval.job.running} />
       )}
 
       {selectedCaptionSegment ? (
@@ -863,11 +888,11 @@ function CaptionContextPanel({
         </section>
       ) : null}
 
-      <div className="caption-context-actions">
+      {selectedCaptionSegment && <div className="caption-context-actions">
         <button
           className="panel-secondary"
           type="button"
-          disabled={!selectedCaptionSegment}
+          disabled={highlightDisabled}
           onClick={() => selectedCaptionSegment && toggleCaptionSegmentHidden(selectedCaptionSegment.id)}
         >
           {selectedCaptionSegment?.hidden ? <Eye size={15} /> : <EyeSlash size={15} />}
@@ -876,19 +901,15 @@ function CaptionContextPanel({
         <button
           className="panel-danger"
           type="button"
-          disabled={!selectedCaptionSegment}
+          disabled={highlightDisabled}
           onClick={() => selectedCaptionSegment && deleteCaptionSegment(selectedCaptionSegment.id)}
         >
           <Trash size={15} />
           {t("deleteCurrentCaption")}
         </button>
-      </div>
+      </div>}
 
-      {!captionSegments.length && (sourceAudioBlob || captionAudioTarget) ? (
-        <CaptionGroupingControl value={captionGrouping} onChange={setCaptionGrouping} disabled={isGeneratingCaptions} t={t} />
-      ) : null}
-
-      <div className="caption-context-heading">
+      <div className="caption-context-heading" hidden={!captionSegments.length}>
         <span><ListBullets size={16} />{t("captionList", "字幕列表")}</span>
         {captionSegments.length ? (
           <>
@@ -953,8 +974,8 @@ function CaptionContextPanel({
           onReplaceAll={() => replaceAllCaptionText(find.query, find.replacement, { matchCase: find.matchCase })}
         />
       ) : null}
-      <div className={`caption-context-list${isSearching ? " is-searching" : ""}`}>
-        {captionSegments.length ? (
+      {captionSegments.length > 0 && <div className={`caption-context-list${isSearching ? " is-searching" : ""}`}>
+        {
           captionSegments.map((segment, index) => (findMatches && !findMatches[index].length ? null : (
             <button
               type="button"
@@ -973,10 +994,8 @@ function CaptionContextPanel({
               <em>{formatTime(getSegmentStartTime(captionSegments, index, captionTargetDuration))}</em>
             </button>
           )))
-        ) : (
-          <div className="empty-state">{t("noCaptionSegments")}</div>
-        )}
-      </div>
+        }
+      </div>}
     </div>
   );
 }
@@ -1068,7 +1087,7 @@ function AudioVoiceColorSection({ t, segment, voiceProfiles = [], onAssetReady, 
     </div>
     {job.state === "running" ? <div className="voice-generation-loading voice-color-progress" role="status"><i className="voice-generation-spinner" /><div><strong>{job.phase}</strong><span>{t("cloneLocalHint", "声音只在当前浏览器中处理")}</span></div><em>{job.progress}%</em><div className="progress-track"><span style={{ width: `${job.progress}%` }} /></div></div> : null}
     {job.error ? <div className="clone-inline-error">{job.error}</div> : null}
-    {resultUrl ? <div className="voice-color-result"><span><CheckCircle size={17} weight="fill" /><strong>{t("voiceColorSavedToAssets", "结果已保存到我的素材")}</strong></span><audio controls preload="metadata" src={resultUrl} /></div> : null}
+    {resultUrl ? <div className="voice-color-result"><span><CheckCircle size={17} weight="fill" /><strong>{t("voiceColorSavedToAssets", "结果已保存到我的素材")}</strong></span><AudioPreviewPlayer t={t} src={resultUrl} label={t("voiceColorPreview")} /></div> : null}
     <div className="audio-context-actions voice-color-actions">
       {job.state === "running" ? <button className="panel-secondary" type="button" onClick={cancel}>{t("cancel")}</button> : <button className="panel-secondary" type="button" disabled={!selectedProfile?.embedding && (!reference?.blob || !authorized)} onClick={runConversion}>{result ? t("voiceColorRetry", "重新转换") : t("voiceColorPreview", "试听迁移")}</button>}
       <button type="button" className={`panel-secondary${applied ? " is-applied" : ""}`} disabled={!result || applied} onClick={applyResult}>{applied ? t("voiceColorApplied", "已替换") : t("voiceColorReplaceClip", "替换当前片段")}</button>
@@ -1100,7 +1119,7 @@ function AudioClipContextPanel({ t, language, visualAssociation, processingDisab
       /> : null}
       {visualAssociation && <button className="panel-secondary timed-visual-link" type="button" disabled={visualAssociation.disabled} onClick={visualAssociation.toggle}>{getCaptionVisualLinkCopy(language)[visualAssociation.linked ? 1 : 0]}</button>}
       <div ref={tabBodyRef} className={`audio-context-tab-body${shownTab === "processing" ? " is-processing" : ""}`}>
-      {shownTab === "processing" ? <AudioProcessingPanel segment={segment} language={language} disabled={processingDisabled} updateAudioSegment={updateAudioSegment} registerUrl={registerProcessingUrl} /> : null}
+      {shownTab === "processing" ? <AudioProcessingPanel t={t} segment={segment} language={language} disabled={processingDisabled} updateAudioSegment={updateAudioSegment} registerUrl={registerProcessingUrl} /> : null}
       {shownTab === "audio" ? <div className="audio-context-section">
         {segment.canChangeStart !== false ? <label className="audio-property-row">
           <span>{t("audioClipStart")}</span>
@@ -1204,6 +1223,7 @@ function AvatarProgressFrame({ frame }) {
 }
 
 function DigitalHumanContextPanel({
+  workflow,
   t,
   hasPortrait,
   audioBlob,
@@ -1243,22 +1263,7 @@ function DigitalHumanContextPanel({
           <em>{t("avatarLipSyncDescription")}</em>
         </div>
       </div>
-      <div className="avatar-input-list">
-        <div className={hasPortrait ? "is-ready" : ""}>
-          <CheckCircle size={17} weight={hasPortrait ? "fill" : "regular"} />
-          <span>
-            <strong>{t("avatarPortrait")}</strong>
-            <em>{hasPortrait ? t("avatarCurrentPortrait") : t("avatarNeedsPortrait")}</em>
-          </span>
-        </div>
-        <div className={audioBlob ? "is-ready" : ""}>
-          <Waveform size={17} weight="duotone" />
-          <span>
-            <strong>{t("avatarAudio")}</strong>
-            <em>{audioBlob ? audioDuration.toFixed(2) + " s" : t("avatarNeedsAudio")}</em>
-          </span>
-        </div>
-      </div>
+      <AvatarInputs t={t} workflow={workflow} hasPortrait={hasPortrait} audioBlob={audioBlob} audioDuration={audioDuration} running={running} />
       <div className="avatar-quality-picker" role="group" aria-label={t("avatarQuality")}>
         {formats.map(({ id, size, label, detail }) => (
           <button
@@ -1568,6 +1573,7 @@ function CaptionFontSheet({
 }
 
 export function VoicePanel({
+  workflow,
   captionHighlightDisabled = false,
   t,
   activeTool,
@@ -1794,7 +1800,7 @@ export function VoicePanel({
     : isPhotoParallaxContext ? photoParallaxDepth?.job?.running
       ? `${Math.round(photoParallaxDepth.job.progress || 0)}%`
       : photoParallaxDepth?.record?.complete ? t("parallaxLayersReady") : t("depthAnalysisNeeded")
-    : isPluginsContext ? (selectedPluginConnection?.state === "connected" ? getPluginCopy(uiLanguage).connected : getPluginCopy(uiLanguage).available)
+    : isPluginsContext ? pluginStatus(getPluginCopy(uiLanguage), selectedPluginConnection)
     : isEffectsContext ? (effectRunning
     ? `${Math.round(effectProgress || 0)}%`
     : effectAnalysis?.complete
@@ -1835,7 +1841,7 @@ export function VoicePanel({
   useEffect(() => {
     if (!isCaptionContext) return;
     if (mobileInspectorSection === "voice") setCaptionPanelTab("voice");
-    if (mobileInspectorSection === "caption" || mobileInspectorSection === "font") setCaptionPanelTab("caption");
+    else setCaptionPanelTab("caption");
   }, [isCaptionContext, mobileInspectorSection]);
 
   useEffect(() => {
@@ -1848,7 +1854,9 @@ export function VoicePanel({
       <div className="panel-title-row">
         <h1>{title}</h1>
         {isVisualContext && !selectedVisualSegment ? null : (
-          <span className={`status-pill ${isCaptionContext ? "done" : status}`}>
+          <span className={`status-pill ${isSmartAutoContext && autoEdit?.support?.availability === "unavailable"
+            ? "is-unavailable" : isPluginsContext && selectedPluginConnection?.state !== "connected"
+              ? "is-inactive" : isCaptionContext ? "done" : status}`}>
             {panelStatusText}
           </span>
         )}
@@ -1898,6 +1906,13 @@ export function VoicePanel({
       ) : null}
 
       <div className={`voice-tab-body ${isVisualContext && !selectedVisualSegment ? "is-empty-visual-context" : ""}`}>
+        {workflow.returnToAvatar && (
+          <button className="panel-secondary return-to-avatar" type="button" onClick={workflow.avatar}>
+            <PersonSimpleRun size={16} />{t("backToAvatar")}
+          </button>
+        )}
+        {isVisualContext && selectedVisualSegment?.type === "video" && !mobileInspectorSection
+          ? <VideoShortcuts t={t} workflow={workflow} /> : null}
         {isPluginsContext ? <PluginInspector language={uiLanguage} plugins={generationPlugins} /> : null}
         {isEffectsContext && !isFaceSwapContext && !isOpticalFlowContext && !isLineArtContext && !isCinematicDepthContext && !isPhotoParallaxContext && !isClickRippleContext ? <SubjectEffectsInspector
           t={t}
@@ -1940,10 +1955,10 @@ export function VoicePanel({
           onCancel={photoParallaxDepth?.cancel}
           onChange={updateSelectedPhotoParallax}
         /> : null}
-        {isSmartAutoContext ? <AutoEditPanel t={t} hasVisual={hasVisual} language={uiLanguage} autoEdit={autoEdit} /> : null}
+        {isSmartAutoContext ? <AutoEditPanel t={t} hasVisual={hasVisual} workflow={workflow} autoEdit={autoEdit} /> : null}
         {isSmartFrameContext ? <SmartFramePanel t={t} smartFrame={smartFrame} /> : null}
         {isAiMusicContext ? <AiMusicGenerator language={uiLanguage} music={aiMusic} embedded /> : null}
-        {isSilenceRemovalContext ? <SilenceRemovalPanel t={t} tool={silenceRemoval} /> : null}
+        {isSilenceRemovalContext ? <SilenceRemovalPanel t={t} tool={silenceRemoval} onUpload={workflow.uploadForPauses} /> : null}
         {isStickerContext ? <>
           {stickerVisualAssociation && <button className="panel-secondary timed-visual-link" type="button" disabled={stickerVisualAssociation.disabled} onClick={stickerVisualAssociation.toggle}>{getCaptionVisualLinkCopy(uiLanguage)[stickerVisualAssociation.linked ? 1 : 0]}</button>}
           <StickerContextPanel t={t} segment={selectedStickerSegment} updateStickerSegment={updateStickerSegment} deleteStickerSegment={deleteStickerSegment} />
@@ -2021,6 +2036,8 @@ export function VoicePanel({
           <>
           {selectedCaptionSegment && <button className="panel-secondary caption-visual-link" type="button" disabled={captionVisualLinkDisabled} onClick={toggleCaptionVisualLink}>{getCaptionVisualLinkCopy(uiLanguage)[selectedCaptionSegment.visualSegmentId ? 1 : 0]}</button>}
           <CaptionContextPanel
+            workflow={workflow}
+            silenceRemoval={silenceRemoval}
             language={uiLanguage}
             highlightDisabled={captionHighlightDisabled}
             t={t}
@@ -2094,7 +2111,7 @@ export function VoicePanel({
           </div>
         ) : null}
 
-        {isAvatarContext ? <AvatarContextPanel t={t} hasPortrait={hasAvatarPortrait} audioBlob={audioBlob} audioDuration={audioDuration}
+        {isAvatarContext ? <AvatarContextPanel t={t} workflow={workflow} hasPortrait={hasAvatarPortrait} audioBlob={audioBlob} audioDuration={audioDuration}
           avatarJob={avatarJob} cancelAvatar={cancelAvatar} generateAvatar={generateAvatar} /> : null}
 
         {isAudioClipContext ? <AudioClipContextPanel t={t} language={uiLanguage} visualAssociation={audioVisualAssociation} processingDisabled={audioProcessingDisabled} registerProcessingUrl={registerAudioProcessingUrl} segment={{ ...audioPropertySegment, id: audioPropertySegment.id || audioPropertySegment.segmentId, track: audioPropertySegment.track || selectedTrack }} updateAudioSegment={selectedTrack === "audio" ? updateAudioSegment : updateSelectedTrackAudioSegment} toggleAudioSegmentReverse={toggleAudioSegmentReverse} deleteAudioSegment={selectedTrack === "audio" ? deleteAudioSegment : deleteSelectedTrackAudioSegment} downloadBlob={downloadBlob} requestedSection={mobileInspectorSection} voiceProfiles={voiceProfiles} onVoiceColorAssetReady={onVoiceColorAssetReady} onApplyVoiceColor={onApplyVoiceColor} onRestoreVoiceColor={onRestoreVoiceColor} /> : null}

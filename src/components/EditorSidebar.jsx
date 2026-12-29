@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useRef, useState } from "react";
-import { CaretDown } from "@phosphor-icons/react";
+import { useCallback, useLayoutEffect, useRef, useState } from "react";
+import { CaretDown, CaretUp } from "@phosphor-icons/react";
 import { COMPACT_WORKSPACE_QUERY, TOOL_RAIL } from "../config/editor.js";
 import { SPECIAL_EFFECTS_LABELS } from "../i18nEffectClips.js";
 import { TimelineEffectCatalog } from "./TimelineEffects.jsx";
@@ -16,35 +16,51 @@ export function EditorSidebar({ model: d }) {
     if (id === "templates") return templateCopy(d.activeLanguage).title;
     return d.t(id, label);
   };
-  const [toolRailOverflow, setToolRailOverflow] = useState({ hasOverflow: false, canScrollDown: false });
-
-  const updateToolRailOverflow = useCallback(() => {
+  const [visibleRows, setVisibleRows] = useState(0);
+  const [atEnd, setAtEnd] = useState(false);
+  const updateRailDirection = useCallback(() => {
     const rail = toolRailRef.current;
-    if (!rail) return;
-    const hasOverflow = rail.scrollHeight > rail.clientHeight + 2;
-    const canScrollDown = hasOverflow && rail.scrollTop + rail.clientHeight < rail.scrollHeight - 2;
-    setToolRailOverflow((current) => (
-      current.hasOverflow === hasOverflow && current.canScrollDown === canScrollDown
-        ? current
-        : { hasOverflow, canScrollDown }
-    ));
+    if (rail) setAtEnd(rail.scrollTop + rail.clientHeight >= rail.scrollHeight - 2);
   }, []);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const rail = toolRailRef.current;
-    if (!rail) return undefined;
-    const frame = window.requestAnimationFrame(updateToolRailOverflow);
-    const resizeObserver = typeof ResizeObserver === "undefined"
-      ? null
-      : new ResizeObserver(updateToolRailOverflow);
-    resizeObserver?.observe(rail);
-    window.addEventListener("resize", updateToolRailOverflow);
+    const shell = rail?.parentElement;
+    if (!shell) return;
+    function measure() {
+      if (window.matchMedia("(max-width: 760px)").matches) return setVisibleRows(0);
+      const style = getComputedStyle(rail);
+      const gap = parseFloat(style.rowGap);
+      const available = shell.clientHeight - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom);
+      // Measure content independently of the current row count. Translations
+      // may need two lines, and the collapsed toolbar uses icons only.
+      const buttons = Array.from(rail.children);
+      const rowHeight = Math.max(...buttons.map((button) => {
+        const buttonStyle = getComputedStyle(button);
+        const text = button.querySelector("span")?.offsetHeight || 0;
+        const icon = button.querySelector("svg").clientHeight;
+        return Math.max(parseFloat(buttonStyle.minHeight), icon + (text ? parseFloat(buttonStyle.rowGap) + text + 8 : 0));
+      }));
+      const footer = parseFloat(style.getPropertyValue("--rail-nav-height"));
+      const fits = available + gap >= buttons.length * (rowHeight + gap);
+      setVisibleRows(fits ? 0 : Math.max(1, Math.floor((available - footer + gap) / (rowHeight + gap))));
+    }
+    measure();
+    const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(measure);
+    observer?.observe(shell);
+    rail.querySelectorAll("span").forEach((label) => observer?.observe(label));
+    window.addEventListener("resize", measure);
     return () => {
-      window.cancelAnimationFrame(frame);
-      resizeObserver?.disconnect();
-      window.removeEventListener("resize", updateToolRailOverflow);
+      observer?.disconnect();
+      window.removeEventListener("resize", measure);
     };
-  }, [d.compactRail, updateToolRailOverflow]);
+  }, [d.compactRail, d.activeLanguage]);
+
+  useLayoutEffect(() => {
+    const rail = toolRailRef.current;
+    if (visibleRows) rail?.querySelector(".is-active")?.scrollIntoView({ block: "nearest", inline: "nearest" });
+    updateRailDirection();
+  }, [d.activeTool, visibleRows, updateRailDirection]);
 
   return (
     <>
@@ -52,9 +68,10 @@ export function EditorSidebar({ model: d }) {
         <aside
           ref={toolRailRef}
           id="editor-tool-rail"
-          className={`tool-rail ${d.compactRail ? "is-compact" : ""} ${toolRailOverflow.hasOverflow ? "has-overflow" : ""}`}
+          className={`tool-rail ${d.compactRail ? "is-compact" : ""} ${visibleRows ? "has-overflow" : ""}`}
           aria-label={d.t("toolbar")}
-          onScroll={updateToolRailOverflow}
+          style={visibleRows ? { "--rail-rows": visibleRows } : undefined}
+          onScroll={updateRailDirection}
         >
           {TOOL_RAIL.map(({ id, label, icon: Icon }) => (
             <button
@@ -62,6 +79,8 @@ export function EditorSidebar({ model: d }) {
               type="button"
               key={id}
               data-tool={id}
+              title={toolLabel(id, label)}
+              aria-pressed={d.activeTool === id}
               aria-label={toolLabel(id, label)}
               onClick={() => {
                 d.selectTool(id);
@@ -76,21 +95,21 @@ export function EditorSidebar({ model: d }) {
             </button>
           ))}
         </aside>
-        {toolRailOverflow.canScrollDown ? (
+        {visibleRows > 0 ? (
           <button
             className="tool-rail-more"
             type="button"
-            aria-label={d.t("moreTools", "More tools")}
+            aria-label={d.t(atEnd ? "firstTools" : "nextTools")}
             aria-controls="editor-tool-rail"
             onClick={() => {
               const rail = toolRailRef.current;
-              rail?.scrollBy({
-                top: Math.max(64, rail.clientHeight * 0.55),
+              rail?.scrollTo({
+                top: atEnd ? 0 : rail.scrollTop + rail.clientHeight,
                 behavior: window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
               });
             }}
           >
-            <CaretDown size={18} weight="bold" />
+            {atEnd ? <CaretUp size={18} weight="bold" /> : <CaretDown size={18} weight="bold" />}
           </button>
         ) : null}
       </div>
@@ -156,6 +175,7 @@ export function EditorSidebar({ model: d }) {
             language={d.activeLanguage}
             plugins={d.generationPlugins}
             onOpenInspector={d.showPluginInspector}
+            onOpenAssets={() => { d.selectTool("media"); d.setMediaTab("mine"); }}
           />
         ) : (
           <ToolPanel

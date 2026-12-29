@@ -22,6 +22,7 @@ export function SmartFramePanel({ t, smartFrame }) {
   const stats = smartFrame?.draft?.stats || smartFrame?.applied?.stats || null;
   const presentation = smartFrame?.draft?.presentation || smartFrame?.applied?.presentation || "crop";
   const canAnalyze = Boolean(segment && ["image", "video"].includes(segment.type));
+  const fullFrame = Boolean(smartFrame?.settings.fullFrame);
   return (
     <div className="smart-frame-panel">
       <section className="smart-frame-intro">
@@ -56,12 +57,22 @@ export function SmartFramePanel({ t, smartFrame }) {
                 disabled={job.running}
                 onClick={() => smartFrame.setTargetRatioId(option.id)}
               >
-                <i style={{ aspectRatio: `${option.width}/${option.height}` }} />
+                <i aria-hidden="true" style={{
+                  width: 28 * option.width / Math.max(option.width, option.height),
+                  height: 28 * option.height / Math.max(option.width, option.height),
+                }} />
                 <strong>{option.label}</strong>
               </button>
             ))}
           </div>
 
+          <label className="smart-frame-full">
+            <input type="checkbox" checked={fullFrame} aria-label={t("frameKeepAll")}
+              disabled={job.running || smartFrame.trackLocked || segment.preparing}
+              onChange={(event) => smartFrame.setSettings({ fullFrame: event.target.checked })} />
+            <span><strong>{t("frameKeepAll")}</strong><small>{t("frameKeepHint")}</small></span>
+          </label>
+          {!fullFrame && <>
           <div className="smart-frame-section-heading">
             <strong>{t("smartFrameMotion", "镜头跟随")}</strong>
             <span>{t("smartFrameMotionHint", "只重新求解路径，不重复下载模型")}</span>
@@ -70,6 +81,7 @@ export function SmartFramePanel({ t, smartFrame }) {
             {MOTIONS.map(([id, label, hint]) => (
               <button
                 className={smartFrame.settings.motion === id ? "is-active" : ""}
+                aria-pressed={smartFrame.settings.motion === id}
                 type="button"
                 key={id}
                 disabled={job.running}
@@ -114,6 +126,7 @@ export function SmartFramePanel({ t, smartFrame }) {
             </div>
           ) : null}
 
+          </>}
           {smartFrame.draft || smartFrame.applied ? (
             <>
               <div className="smart-frame-compare" role="group" aria-label={t("smartFrameCompare", "前后预览")}>
@@ -124,7 +137,7 @@ export function SmartFramePanel({ t, smartFrame }) {
                   {t("smartFrameAfter", "构图结果")}
                 </button>
               </div>
-              {stats ? (
+              {stats && !fullFrame && stats.sampleCount ? (
                 <>
                   <div className="smart-frame-stats">
                     <span><strong>{stats.anchorCount || 0}</strong>{t("smartFrameAnchors", "检测锚点")}</span>
@@ -140,7 +153,7 @@ export function SmartFramePanel({ t, smartFrame }) {
                   </p>
                 </>
               ) : null}
-              {presentation === "safe-contain" ? (
+              {presentation === "safe-contain" && !fullFrame && !smartFrame.applied?.settings.fullFrame ? (
                 <p className="smart-frame-safe-contain">
                   {t("smartFrameSafeContain", "当前比例无法仅靠裁切完整保留头部，已切换为智能舞台构图；其他比例仍独立使用主体跟随裁切。")}
                 </p>
@@ -149,7 +162,7 @@ export function SmartFramePanel({ t, smartFrame }) {
                 <button type="button" className="panel-secondary" onClick={smartFrame.cancel} disabled={job.running}>
                   <X size={16} />{t("cancel", "取消")}
                 </button>
-                <button type="button" className="panel-primary" onClick={smartFrame.apply} disabled={job.running || !smartFrame.dirty}>
+                <button type="button" className="panel-primary" onClick={smartFrame.apply} disabled={job.running || !smartFrame.dirty || smartFrame.trackLocked}>
                   <Check size={16} weight="bold" />{t("apply", "应用")}
                 </button>
               </div>

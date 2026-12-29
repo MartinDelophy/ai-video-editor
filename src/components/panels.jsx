@@ -1,3 +1,4 @@
+import { AudioPreviewPlayer } from "./AudioPreviewPlayer.jsx";
 import { ColorGradeScope } from "./ColorGradeScope.jsx";
 import { AudioWorkspace } from "./AudioWorkspace.jsx";
 import { getCaptionEditingCopy, getCaptionSpacingCopy } from "../i18nCaptionEditing.js";
@@ -269,6 +270,7 @@ export function MediaPanel({
             onDragLeave={() => setIsDragging(false)}
             onDrop={(event) => {
               event.preventDefault();
+              event.stopPropagation();
               setIsDragging(false);
               handleFiles(event.dataTransfer.files);
             }}
@@ -2553,20 +2555,17 @@ export function VoiceSynthesisPanel({
       </div>
 
       <div className="voice-sample-preview">
-        <div>
-          <strong>{t("voiceSampleTitle", "音色样音")}</strong>
-          <span>{selectedVoiceProfile
-            ? `${selectedVoiceProfile.name} · ${t("cloneLanguageFlow", "先合成所选语言，再转换为此音色")}`
-            : `${selectedVoice.name} · ${t("voiceSampleHint", "切换音色后试听对应的预生成样音")}`}</span>
-        </div>
-        <audio
-          ref={voiceSampleRef}
-          data-testid="voice-sample-player"
-          data-voice-id={selectedVoiceProfile?.id || selectedVoice.id}
-          controls
-          preload="metadata"
+        <header>
+          <Waveform size={17} weight="bold" />
+          <strong>{t("voiceSampleTitle")}</strong>
+          <span title={selectedVoiceProfile?.name || selectedVoice.name}>{selectedVoiceProfile?.name || selectedVoice.name}</span>
+        </header>
+        <AudioPreviewPlayer t={t} playerRef={voiceSampleRef}
+          voiceId={selectedVoiceProfile?.id || selectedVoice.id}
+          label={t("voiceSampleTitle")}
           src={cloneSampleUrl || selectedVoice.sampleUrl}
         />
+        <small>{selectedVoiceProfile ? t("cloneLanguageFlow") : t("voiceSampleHint")}</small>
       </div>
 
       <div className="slider-field">
@@ -2612,7 +2611,7 @@ export function VoiceSynthesisPanel({
       {audioBlob && audioUrl ? (
         <div className="generated-voice-result" aria-live="polite">
           <div><Check size={18} weight="bold" /><span><strong>{t("voiceAddedToTimeline", "已加入配音时间线")}</strong><em>{t("voicePreviewHint", "试听本次已生成的时间线配音")}</em></span></div>
-          <audio controls preload="metadata" src={audioUrl} />
+          <AudioPreviewPlayer t={t} src={audioUrl} label={t("voicePreviewHint")} />
         </div>
       ) : null}
     </>
@@ -2724,11 +2723,11 @@ export function MyVoicesPanel({
         <section className="clone-enrollment-card">
           <header><div><strong>{t("cloneTestTitle", "克隆试听")}</strong><span>{draft.name}</span></div><button type="button" onClick={() => setDraft(null)}><X size={15} /></button></header>
           <div className="clone-test-language"><span>{t("cloneTestLanguage", "测试语言")}</span><strong>{selectedVoice.language}</strong><em>{getVoiceCloneTestSentence(selectedVoice)}</em></div>
-          <audio controls preload="metadata" src={referenceUrl} />
+          <AudioPreviewPlayer t={t} src={referenceUrl} label={draft.name || t("uploadVoice")} />
           <label className="clone-consent"><input type="checkbox" checked={authorized} onChange={(event) => setAuthorized(event.target.checked)} /><span>{t("cloneConsent", "我确认已获得该声音的授权，并仅用于合法、非误导用途。")}</span></label>
           {cloneState === "running" ? <div className="voice-generation-loading clone-generation-loading" role="status" aria-live="polite"><i className="voice-generation-spinner" aria-hidden="true" /><div><strong>{clonePhase}</strong><span>{t("cloneLocalHint", "声音只在当前浏览器中处理")}</span></div><em>{cloneProgress}%</em><div className="progress-track"><span style={{ width: `${cloneProgress}%` }} /></div></div> : null}
           {cloneState === "error" ? <div className="clone-inline-error">{clonePhase}</div> : null}
-          {testUrl ? <div className="clone-ab-preview"><span>{t("cloneListenBeforeSave", "请先试听克隆结果，确认满意后再保存")}</span><audio controls preload="metadata" src={testUrl} /></div> : null}
+          {testUrl ? <div className="clone-ab-preview"><span>{t("cloneListenBeforeSave", "请先试听克隆结果，确认满意后再保存")}</span><AudioPreviewPlayer t={t} src={testUrl} label={t("cloneListenBeforeSave")} /></div> : null}
           <div className="clone-actions"><button type="button" disabled={!authorized || cloneState === "running"} onClick={runCloneTest}>{testBlob ? t("cloneRetest", "重新测试") : t("cloneTest", "测试克隆")}</button><button type="button" className="is-primary" disabled={!testBlob || cloneState !== "ready"} onClick={saveClone}>{t("saveToMyVoices", "保存到我的声音")}</button></div>
         </section>
       ) : null}

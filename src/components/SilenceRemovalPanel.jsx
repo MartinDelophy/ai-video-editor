@@ -1,9 +1,10 @@
 import { CircleNotch, Play, Scissors } from "@phosphor-icons/react";
+import { CaptionCutImpact } from "./SentenceCut.jsx";
 import "./SilenceRemovalPanel.css";
 
 const time = (seconds) => `${Math.floor(seconds / 60)}:${(seconds % 60).toFixed(2).padStart(5, "0")}`;
 
-export function SilenceRemovalPanel({ t, tool }) {
+export function SilenceRemovalPanel({ t, tool, onUpload }) {
   const { segment, supported, locked, settings, draft, stale, job, error } = tool;
   const selected = draft?.candidates.filter((cut) => cut.enabled) || [];
   const savings = selected.reduce((sum, cut) => sum + cut.end - cut.start, 0);
@@ -11,6 +12,7 @@ export function SilenceRemovalPanel({ t, tool }) {
   return <section className="pause-panel" aria-label={t("pauseTitle")}>
     <p className="pause-intro">{t("pauseIntro")}</p>
     {segment?.type === "video" ? <strong className="pause-clip" title={segment.name}>{segment.name || t("video")}</strong> : <p>{t("pauseSelect")}</p>}
+    {!tool.hasVideo && <button type="button" className="panel-secondary" onClick={onUpload}>{t("importVideo")}</button>}
     {segment?.preparing ? <p role="status">{t("timelineMediaPreparing")}</p>
       : segment?.type === "video" && !supported ? <p className="pause-notice">{t("pauseUnsupported")}</p> : null}
     {locked ? <p className="pause-notice">{t("pauseLocked")}</p> : null}
@@ -21,8 +23,14 @@ export function SilenceRemovalPanel({ t, tool }) {
             onChange={(event) => tool.updateSettings({ [key]: Number(event.target.value) })} />
         </label>)}
     </div>
-    <label className="pause-ripple"><input type="checkbox" checked={tool.rippleEditing} onChange={(event) => tool.setRippleEditing(event.target.checked)} />{t("pauseRipple")}</label>
-    <p className="pause-note">{t(tool.rippleEditing ? "pauseRippleOn" : "pauseRippleOff")}</p>
+    <div className="cut-options">
+      {!tool.rippleEditing && tool.hasCaptions ? <label className="pause-ripple">
+        <input type="checkbox" checked={!tool.captionLocked && tool.syncCaptions} disabled={tool.captionLocked}
+          onChange={(event) => tool.setSyncCaptions(event.target.checked)} />{t("syncVideoCaptions")}
+      </label> : null}
+      <label className="pause-ripple"><input type="checkbox" checked={tool.rippleEditing} onChange={(event) => tool.setRippleEditing(event.target.checked)} />{t("pauseRipple")}</label>
+      <p className="pause-note">{t(tool.rippleEditing ? "pauseRippleOn" : tool.hasCaptions && tool.syncCaptions && !tool.captionLocked ? "syncVideoHint" : "pauseRippleOff")}</p>
+    </div>
     <button type="button" className={job.running ? "panel-secondary" : "panel-primary"} disabled={!job.running && (!supported || locked)} onClick={job.running ? tool.cancel : tool.run}>
       {job.running ? <CircleNotch size={16} className="pause-spinner" /> : <Scissors size={16} />} {t(job.running ? "pauseCancel" : "pauseAnalyze")}
     </button>
@@ -36,6 +44,7 @@ export function SilenceRemovalPanel({ t, tool }) {
           <label><input type="checkbox" checked={cut.enabled} onChange={() => tool.toggle(cut.id)} /><span>{time(draft.start + cut.start)} – {time(draft.start + cut.end)}<small>−{(cut.end - cut.start).toFixed(2)} s</small></span></label>
           <button type="button" aria-label={`${t("pausePreview")} ${time(draft.start + cut.start)}`} title={t("pausePreview")} onClick={() => tool.preview(cut)}><Play size={15} /></button>
         </div>)}</div>
+        <CaptionCutImpact t={t} impact={tool.captionImpact} />
         <button type="button" className="panel-primary" disabled={!selected.length || locked} onClick={tool.apply}><Scissors size={16} />{t("pauseApply")}</button>
       </> : <p role="status">{t("pauseEmpty")}</p>}
     </div> : null}

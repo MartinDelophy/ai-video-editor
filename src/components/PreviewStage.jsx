@@ -12,6 +12,9 @@ import {
   ArrowDown,
   ArrowUp,
   CloudArrowUp,
+  ClosedCaptioning,
+  SquaresFour,
+  UserFocus,
   FrameCorners,
   Pause,
   Play,
@@ -243,6 +246,7 @@ export function PreviewStage({
   previewFrameSize,
   trackVisibility,
   fileInputRef,
+  workflow,
   selectedFilter,
   fitMode,
   ratioId,
@@ -857,11 +861,18 @@ export function PreviewStage({
         }}
       >
         {!hasPreviewContent ? (
-          <button className="preview-empty" type="button" onClick={() => fileInputRef.current?.click()}>
-            <CloudArrowUp size={38} />
-            <strong>{t("previewEmptyTitle")}</strong>
-            <span>{t("previewEmptySubtitle")}</span>
-          </button>
+          <div className="preview-start">
+            <button className="preview-empty" type="button" onClick={() => fileInputRef.current?.click()}>
+              <CloudArrowUp size={38} />
+              <strong>{t("previewEmptyTitle")}</strong>
+              <span>{t("startHint")}</span>
+            </button>
+            <div className="workflow-actions">
+              <button type="button" className="panel-secondary" onClick={workflow.uploadVideo}><ClosedCaptioning size={16} />{t("spokenEdit")}</button>
+              <button type="button" className="panel-secondary" onClick={workflow.avatar}><UserFocus size={16} />{t("smartAvatar")}</button>
+              <button type="button" className="panel-secondary" onClick={workflow.templates}><SquaresFour size={16} />{workflow.templateLabel}</button>
+            </div>
+          </div>
         ) : (
           <div
             ref={previewCanvasRef}
@@ -1225,7 +1236,7 @@ export function PreviewStage({
             {smartCropActive || captionAvoidanceActive || backgroundRemoved ? (
               <div className="preview-ai-badges" aria-hidden="true">
                 {backgroundRemoved ? <span>MODNet</span> : null}
-                {smartCropActive ? <span>{t("smartVisionCrop")}</span> : null}
+                {smartCropActive ? <span>{t(smartContainActive ? "frameKeepAll" : "smartVisionCrop")}</span> : null}
                 {captionAvoidanceActive ? <span>{t("smartVisionCaptionAvoidance")}</span> : null}
               </div>
             ) : null}
@@ -1290,8 +1301,10 @@ export function PreviewStage({
         <input
           className="scrubber"
           type="range"
+          disabled={!estimatedDuration}
+          aria-label={t("dragPlayhead")}
           min="0"
-          max={Math.max(estimatedDuration, 1)}
+          max={estimatedDuration || 1}
           step="0.01"
           value={Math.min(currentTime, estimatedDuration)}
           onChange={(event) => seekTo(Number(event.target.value))}
@@ -1301,13 +1314,13 @@ export function PreviewStage({
             {formatTime(currentTime)} <em>/ {formatTime(estimatedDuration)}</em>
           </span>
           <div className="playback-controls">
-            <IconButton label={t("backTwoSeconds")} onClick={() => seekTo(currentTime - 2)}>
+            <IconButton label={t("backTwoSeconds")} disabled={!estimatedDuration} onClick={() => seekTo(Math.min(estimatedDuration, currentTime - 2))}>
               <SkipBack size={18} weight="fill" />
             </IconButton>
-            <IconButton label={t("play")} active onClick={handlePlayToggle}>
+            <IconButton label={t(isPlaying ? "pause" : "play")} disabled={!canPreview} active onClick={handlePlayToggle}>
               {isPlaying ? <Pause size={20} weight="fill" /> : <Play size={20} weight="fill" />}
             </IconButton>
-            <IconButton label={t("forwardTwoSeconds")} onClick={() => seekTo(currentTime + 2)}>
+            <IconButton label={t("forwardTwoSeconds")} disabled={!estimatedDuration} onClick={() => seekTo(Math.min(estimatedDuration, currentTime + 2))}>
               <SkipForward size={18} weight="fill" />
             </IconButton>
           </div>

@@ -11,16 +11,24 @@ export function shouldAutoAddImportedVisual(assets, visualSegments) {
 }
 
 export function useFileUpload(deps) {
-  return useCallback((files, { insertFirstVisual = true, quiet = false } = {}) => {
+  return useCallback((files, { insertFirstVisual = true, quiet = false, decodedMedia = null } = {}) => {
     const mediaFiles = Array.from(files ?? []).filter((file) =>
       SUPPORTED_MEDIA_TYPES.some((type) => file.type.startsWith(type)) || isSupportedMediaFile(file));
     if (!mediaFiles.length) return void deps.notify("请选择图片、视频或音频素材");
     const assets = mediaFiles.map((file) => {
       const src = URL.createObjectURL(file); deps.imageUrlRefs.current.add(src);
       const type = getMediaFileKind(file);
-      return { id: crypto.randomUUID(), type, src, name: file.name, meta: "读取中", blob: file,
+      const asset = { id: crypto.randomUUID(), type, src, name: file.name, meta: "读取中", blob: file,
         duration: type === "video" ? 0 : 4, width: 0, height: 0, trackFrames: [],
         preparing: type === "video", prepareProgress: type === "video" ? 0.08 : 1 };
+      // The avatar picker already decoded this input. Commit its dimensions
+      // or duration with the insertion so Undo removes it in a single step.
+      if (decodedMedia?.file === file) {
+        const { width, height, duration, peaks } = decodedMedia;
+        if (type === "image") return { ...asset, width, height, meta: `${width} x ${height}` };
+        if (type === "audio") return { ...asset, duration, peaks, meta: `音频 · ${formatTime(duration)}` };
+      }
+      return asset;
     });
     const primary = assets[0]; deps.setSelectedLibraryAssetId(primary.id); deps.setUserAssets((current) => [...assets, ...current]);
     const primaryVisual = assets.find((asset) => asset.type === "image" || asset.type === "video");
@@ -32,6 +40,7 @@ export function useFileUpload(deps) {
     }
     const update = (id, patch) => deps.setUserAssets((current) => current.map((item) => item.id === id ? { ...item, ...patch } : item));
     assets.forEach((asset) => {
+      if (asset.blob === decodedMedia?.file && asset.type !== "video") return;
       if (asset.type === "audio") {
         decodeWaveform(asset.blob, 96).then((decoded) => update(asset.id, { meta: `音频 · ${formatTime(decoded.duration)}`, duration: decoded.duration, peaks: decoded.peaks }))
           .catch(() => update(asset.id, { meta: "音频读取失败", mediaUnavailable: true }));

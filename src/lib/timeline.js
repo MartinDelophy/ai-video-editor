@@ -498,9 +498,12 @@ export function getVisualSegmentStartTime(visualSegments, index) {
 
 export function formatTime(value) {
   const seconds = Math.max(0, Number.isFinite(value) ? value : 0);
-  const minutes = Math.floor(seconds / 60);
-  const wholeSeconds = Math.floor(seconds % 60);
-  const centiseconds = Math.floor((seconds % 1) * 100);
+  // Keep the clock truncated, without displaying 2.42 as 2.41 due to the
+  // binary rounding error in the fractional part of imported timestamps.
+  const ticks = Math.floor(seconds * 100 + 1e-8);
+  const minutes = Math.floor(ticks / 6000);
+  const wholeSeconds = Math.floor(ticks / 100) % 60;
+  const centiseconds = ticks % 100;
   return `${String(minutes).padStart(2, "0")}:${String(wholeSeconds).padStart(
     2,
     "0",

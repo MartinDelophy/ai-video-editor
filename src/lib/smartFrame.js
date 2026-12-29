@@ -322,6 +322,22 @@ export function buildSmartFrameRecord({
   });
 }
 
+// Explicit full-frame mode uses the same contain/blur path in preview and
+// export. It needs no detector samples and can retain a prior tracking pass.
+export function buildFullFrameRecord(segment, targetRatio, settings, analysisTrack = null) {
+  return normalizeSmartFrame({
+    enabled: true, version: SMART_FRAME_VERSION, targetRatio, presentation: "safe-contain",
+    settings: { ...settings, fullFrame: true },
+    sourceSize: { width: segment.width, height: segment.height },
+    sourceSignature: {
+      assetId: segment.assetId || segment.id, sourceStart: segment.sourceStart || 0,
+      sourceDuration: segment.sourceDuration || segment.duration, playbackRate: segment.playbackRate || 1,
+    },
+    analysisTrack,
+    cropKeyframes: [{ time: 0, x: 0, y: 0, width: 1, height: 1, state: "fixed" }],
+  });
+}
+
 export function normalizeSmartFrame(value) {
   if (!value || value.enabled === false || !Array.isArray(value.cropKeyframes) || !value.cropKeyframes.length) return null;
   const cropKeyframes = value.cropKeyframes
@@ -349,6 +365,7 @@ export function normalizeSmartFrame(value) {
     targetRatio: String(value.targetRatio || "16:9"),
     presentation: storedVersion >= 2 && value.presentation === "safe-contain" ? "safe-contain" : "crop",
     settings: {
+      ...(value.settings?.fullFrame === true && value.presentation === "safe-contain" ? { fullFrame: true } : {}),
       motion: SMART_FRAME_MOTIONS[value.settings?.motion] ? value.settings.motion : "smooth",
       padding: clamp(value.settings?.padding ?? 0.16, 0.04, 0.4),
       maxZoom: storedVersion < 2 ? 1.45 : Math.max(1, Math.min(2, Number(value.settings?.maxZoom) || 1.45)),

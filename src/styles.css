@@ -1003,6 +1003,14 @@ button:disabled {
 .plugin-file-field em { display: flex; align-items: center; min-height: 28px; overflow: hidden; border-radius: 6px; padding: 0 9px; color: #8fb8eb; font-size: 9.5px; font-style: normal; text-overflow: ellipsis; white-space: nowrap; background: rgba(74,137,218,.09); }
 .plugin-space-field { width: 100%; margin: 16px 0 10px; text-align: left; }
 .plugin-field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
+.plugin-connect-view > .plugin-field-row {
+  align-self: stretch;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 132px), 1fr));
+  align-items: end;
+  margin-bottom: 12px;
+  text-align: start;
+}
+.plugin-connect-view > .plugin-field-row select { height: 38px; }
 .plugin-mode-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; border: 1px solid rgba(255,255,255,.07); border-radius: 8px; padding: 3px; background: #171c22; }
 .plugin-mode-tabs button { min-height: 31px; border: 0; border-radius: 6px; color: #7f8c96; font-size: 10px; background: transparent; cursor: pointer; }
 .plugin-mode-tabs button.is-active { color: #c9fffa; background: rgba(60,228,212,.12); box-shadow: inset 0 0 0 1px rgba(66,231,216,.17); }

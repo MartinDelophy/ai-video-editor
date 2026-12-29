@@ -13,7 +13,7 @@ Choose **Smart → Smart redaction** with a video selected on the main or overla
 
 ## Reusing a track
 
-A clip stores independent `motionTracks` and `redactions` arrays. A redaction refers to a track by `trackId`. Observed samples store a source timestamp in seconds, a normalized top-left rectangle and a positive confidence value. A gap marker stores only `time` and `confidence: 0`. A manual sample anchors corrections. A fixed track holds a single sample. Tracks created from detected faces keep `detector: "face"` for subsequent corrections. Face landmarks are discarded.
+A clip stores independent `motionTracks` and `redactions` arrays. A redaction refers to a track by `trackId`. Observed samples store a source timestamp in seconds, a normalized top-left rectangle and a positive confidence value. A gap marker stores only `time` and `confidence: 0`. A manual sample anchors corrections. A fixed track holds a single sample. Moving or resizing a detected face keeps `detector: "face"` for subsequent corrections, including after using a fixed mask. Drawing a fresh box starts generic region tracking. To keep face checks when choosing a new target, use **Detect faces** again. Face landmarks are discarded.
 
 Consumers can sample the same path at clip-local time without invoking a detector or reading redaction settings.
 

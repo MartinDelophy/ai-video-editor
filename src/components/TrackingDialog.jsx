@@ -166,10 +166,9 @@ export function TrackingDialog({ t, segment, start, end, initial, onSave, onClos
     return () => video.pause();
   }, []);
 
-  const select = (region, detected) => {
+  const select = (region, detected = false) => {
     setBox(region);
-    // Moving or resizing a detected region keeps detector verification on.
-    if (!region || detected !== undefined) setFace(Boolean(detected));
+    setFace(detected);
     setFaces([]);
     setError("");
   };
@@ -194,13 +193,14 @@ export function TrackingDialog({ t, segment, start, end, initial, onSave, onClos
   };
   const correct = () => {
     media.current.pause();
-    select(normalizeRegion(motionAtTime(track, time)));
+    select(normalizeRegion(motionAtTime(track, time)), track.detector === "face");
     setDrawing(true);
   };
   const fixed = () => {
     setTrack({
       id: track?.id || crypto.randomUUID(),
       fixed: true,
+      ...(face ? { detector: "face" } : {}),
       samples: [motionSample(time, box, 1, true)],
     });
     setDrawing(false);
@@ -236,7 +236,7 @@ export function TrackingDialog({ t, segment, start, end, initial, onSave, onClos
           time: anchor,
           start,
           end,
-          face: face || track?.detector === "face",
+          face,
           signal,
           onProgress: setProgress,
         });
@@ -315,7 +315,7 @@ export function TrackingDialog({ t, segment, start, end, initial, onSave, onClos
                 disabled={!canDraw}
                 box={drawing ? box : null}
                 faces={faces}
-                onChange={select}
+                onChange={(region, gesture) => select(region, !gesture?.fresh && face)}
                 onFace={(region) => select(region, true)}
               />
             </div>

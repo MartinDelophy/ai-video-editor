@@ -33,7 +33,7 @@ export function TrackingBox({ t, disabled, box, faces, onChange, onFace }) {
       start.x = corner.endsWith("w") ? box.x + box.width : box.x;
       start.y = corner.startsWith("n") ? box.y + box.height : box.y;
     }
-    drag.current = { ...start, box, moving, id: event.pointerId };
+    drag.current = { ...start, box, moving, resizing: Boolean(corner), id: event.pointerId };
   };
   const move = (event) => {
     const p = drag.current;
@@ -52,7 +52,8 @@ export function TrackingBox({ t, disabled, box, faces, onChange, onFace }) {
         width: Math.abs(x - p.x),
         height: Math.abs(y - p.y),
       });
-      if (region && region.width > 0.012 && region.height > 0.012) onChange(region);
+      if (region && region.width > 0.012 && region.height > 0.012)
+        onChange(region, { fresh: !p.resizing });
     }
   };
   const adjust = (event) => {
@@ -71,6 +72,7 @@ export function TrackingBox({ t, disabled, box, faces, onChange, onFace }) {
             height: dy ? Math.min(1 - b.y, Math.max(0.02, b.height + dy)) : b.height,
           }
         : { ...b, x: clamp(b.x + dx, 1 - b.width), y: clamp(b.y + dy, 1 - b.height) },
+      { fresh: !box },
     );
   };
   return (

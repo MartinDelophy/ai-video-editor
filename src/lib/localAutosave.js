@@ -100,17 +100,27 @@ export function createLocalProjectStore() {
     },
 
     // Turns a stored snapshot back into editor state with Blobs and object URLs.
-    async resolve(saved) {
+    async resolve(saved, { signal } = {}) {
       if (saved?.format !== "timeline-studio-editor-snapshot" || !saved.payload || !Array.isArray(saved.refs)) throw new Error("invalid autosave");
       const media = (await db()).transaction("media").objectStore("media");
       const blobs = new Map();
       for (const item of saved.refs) {
+        signal?.throwIfAborted();
         const blob = await request(media.get(item.entityId));
         if (!(blob instanceof Blob)) throw new Error("autosave media missing");
         blobs.set(item.entityId, blob);
         blobIds.set(blob, item.entityId);
       }
+      signal?.throwIfAborted();
       const urls = new Map();
+      // Only discard URLs allocated by this restore, never current editor media.
+      signal?.addEventListener("abort", () => {
+        for (const url of urls.values()) {
+          URL.revokeObjectURL(url);
+          urlIds.delete(url);
+        }
+        urls.clear();
+      }, { once: true });
       const urlFor = (id) => {
         if (!urls.has(id)) {
           const url = URL.createObjectURL(blobs.get(id));

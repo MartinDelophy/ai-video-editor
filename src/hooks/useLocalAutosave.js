@@ -18,7 +18,7 @@ export function useLocalAutosave({ enabled, captureCompleteProject, prepareCompl
     const store = createLocalProjectStore();
     let cancelled = false;
     let timer = 0;
-    let restoring = true;
+    let restoring = new AbortController();
     let saving = false;
     let queued = false;
     let lastSignature = null;
@@ -51,7 +51,11 @@ export function useLocalAutosave({ enabled, captureCompleteProject, prepareCompl
       queued = false;
     };
     const requestSave = () => {
-      if (restoring || saving) { queued = true; return; }
+      if (restoring || saving) {
+        queued = true;
+        restoring?.abort();
+        return;
+      }
       if (timer) window.clearTimeout(timer);
       void tick();
     };
@@ -65,22 +69,25 @@ export function useLocalAutosave({ enabled, captureCompleteProject, prepareCompl
         const saved = await store.load();
         if (saved && !cancelled && !queued) {
           void navigator.storage?.persist?.();
-          const restored = await store.resolve(saved);
+          const restored = await store.resolve(saved, { signal: restoring.signal });
+          restoring.signal.throwIfAborted();
           const prepared = await latest.current.prepareCompleteProject(saved, LOCAL_PROJECT_ID, { restored });
           if (cancelled) return;
           // A user may already have edited a new project while the previous
           // one's large media were loading. Never apply that stale snapshot.
           if (!queued) {
             prepared.apply();
+            restoring = null;
             lastSignature = store.signature(prepared.captured);
             latest.current.onRestored?.(saved);
           }
         }
       } catch (error) {
-        latest.current.onError?.(error);
+        restoring?.abort();
+        if (!cancelled && !queued) latest.current.onError?.(error);
       }
       if (cancelled) return;
-      restoring = false;
+      restoring = null;
       document.addEventListener("visibilitychange", flush);
       if (queued) {
         queued = false;
@@ -90,6 +97,7 @@ export function useLocalAutosave({ enabled, captureCompleteProject, prepareCompl
 
     return () => {
       cancelled = true;
+      restoring?.abort();
       saveNow.current = null;
       if (timer) window.clearTimeout(timer);
       document.removeEventListener("visibilitychange", flush);

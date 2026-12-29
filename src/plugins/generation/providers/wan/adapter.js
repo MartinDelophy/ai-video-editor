@@ -312,9 +312,8 @@ export function createWanAdapter({
     };
   }
 
-  // The job that is generating now. Model Studio has no way to stop a video
-  // task once it is submitted, and a submitted task is billed, so a Stop can
-  // only be honoured before the submit.
+  // This adapter only stops before submission. Once the request is sent,
+  // keep polling so a late Stop cannot drop a potentially billed result.
   let activeRun = null;
 
   return {
@@ -330,19 +329,13 @@ export function createWanAdapter({
     async connect({ config, signal }) {
       const { apiKey, region, workspaceId } = normalizeWanConfig(config);
       const base = wanApiBase({ region, workspaceId }, relayBase);
-      // There is no documented free key check. Looking up a task id that does
-      // not exist costs nothing: a bad key gets InvalidApiKey, a good one the
-      // documented answer for that id (task_status UNKNOWN) or a not-found.
-      // Any other answer (another error status, another shape, a different
-      // task id) does not prove that this key, region and workspace can
-      // generate, so it is refused rather than shown as connected.
+      // Verify the lookup with an UNKNOWN response for this exact task ID.
+      // A generic 404 can also mean a missing workspace or API route.
       let answer;
       try {
         answer = await requestJson(apiKey, `${base}/tasks/${PROBE_TASK_ID}`, { signal });
       } catch (error) {
         if (error?.code !== "wan_request_failed") throw error;
-        // A not-found answer for the made-up id also shows the key works.
-        if (error.status === 404) return { state: "connected", endpoint: base, apiKey, region, workspaceId };
         throw wanError("wan_connect_unverified", "Model Studio did not confirm this key for the chosen region and workspace.", { status: error.status, detail: error.detail || error.message });
       }
       const output = answer?.output;

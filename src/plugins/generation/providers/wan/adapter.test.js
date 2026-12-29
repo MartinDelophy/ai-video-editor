@@ -36,16 +36,30 @@ test("connect treats an unknown-task answer as a valid key and InvalidApiKey as 
   const connection = await good.connect({ config: { apiKey: "sk-good" } });
   assert.equal(connection.state, "connected");
   assert.equal(connection.region, "ap-southeast-1");
-  assert.match(calls[0][0], /^\/api\/wan\/ap-southeast-1\/-\/api\/v1\/tasks\//);
+  assert.equal(calls[0][0], `${BASE}/tasks/${PROBE_ID}`);
+  assert.equal(calls[0][1].method, "GET");
   assert.equal(calls[0][1].headers.Authorization, "Bearer sk-good");
 
   const bad = createWanAdapter({ fetchImpl: async () => jsonResponse({ code: "InvalidApiKey", message: "Invalid API-key provided." }, 401) });
   await assert.rejects(() => bad.connect({ config: { apiKey: "sk-bad" } }), (error) => error.code === "wan_unauthorized");
 });
 
-test("connect accepts a not-found answer for the made-up task id", async () => {
-  const adapter = createWanAdapter({ fetchImpl: async () => jsonResponse({ code: "NotFound", message: "Not found" }, 404) });
-  assert.equal((await adapter.connect({ config: { apiKey: "sk" } })).state, "connected");
+test("connect never accepts a missing workspace, route or resource as a valid key", async () => {
+  const config = { apiKey: "sk", region: "us-east-1", workspaceId: "ws-check" };
+  for (const body of [
+    { code: "WorkSpaceNotFound", message: "WorkSpace can not be found." },
+    { code: "NotFound", message: "Request path not found." },
+    { code: "NotFound", message: "Not found" },
+    null,
+  ]) {
+    const calls = [];
+    const adapter = createWanAdapter({ fetchImpl: async (url) => {
+      calls.push(url);
+      return jsonResponse(body, 404);
+    } });
+    await assert.rejects(() => adapter.connect({ config }), { code: "wan_connect_unverified", status: 404 });
+    assert.deepEqual(calls, [`/api/wan/us-east-1/ws-check/api/v1/tasks/${PROBE_ID}`]);
+  }
 });
 
 test("connect refuses any answer that is not the documented unknown-task lookup", async () => {
@@ -148,8 +162,7 @@ test("a failed task surfaces the Model Studio message", async () => {
   );
 });
 
-// A Wan task cannot be stopped once submitted and is billed, so cancel only
-// agrees before the submit.
+// This adapter only agrees to stop before submission.
 function stoppableAdapter() {
   const calls = [];
   let releaseFrame;

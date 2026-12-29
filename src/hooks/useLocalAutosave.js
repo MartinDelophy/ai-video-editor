@@ -7,8 +7,10 @@ const SAVE_INTERVAL_MS = 2000;
  * Browser-only autosave (no launcher/host): restores the last project on load,
  * then saves the complete editor state, including My assets, whenever it changes.
  */
-export function useLocalAutosave({ enabled, captureCompleteProject, prepareCompleteProject, isEditorBusy, onRestored, onError }) {
+export function useLocalAutosave({ enabled, captureCompleteProject, prepareCompleteProject, isEditorBusy, onRestored, onError, visualSegments, visualOverlaySegments }) {
   const latest = useRef(null);
+  const saveNow = useRef(null);
+  const previousMasks = useRef([]);
   latest.current = { captureCompleteProject, prepareCompleteProject, isEditorBusy, onRestored, onError };
 
   useEffect(() => {
@@ -17,6 +19,7 @@ export function useLocalAutosave({ enabled, captureCompleteProject, prepareCompl
     let cancelled = false;
     let timer = 0;
     let saving = false;
+    let queued = false;
     let lastSignature = null;
     let reported = false;
 
@@ -43,12 +46,16 @@ export function useLocalAutosave({ enabled, captureCompleteProject, prepareCompl
           saving = false;
         }
       }
-      if (!cancelled) timer = window.setTimeout(tick, SAVE_INTERVAL_MS);
+      if (!cancelled) timer = window.setTimeout(tick, queued ? 0 : SAVE_INTERVAL_MS);
+      queued = false;
     };
-    const flush = () => {
-      if (saving || document.visibilityState !== "hidden") return;
+    const requestSave = () => {
+      if (saving) { queued = true; return; }
       if (timer) window.clearTimeout(timer);
       void tick();
+    };
+    const flush = () => {
+      if (document.visibilityState === "hidden") requestSave();
     };
 
     (async () => {
@@ -67,14 +74,31 @@ export function useLocalAutosave({ enabled, captureCompleteProject, prepareCompl
         latest.current.onError?.(error);
       }
       if (cancelled) return;
+      saveNow.current = requestSave;
       document.addEventListener("visibilitychange", flush);
       timer = window.setTimeout(tick, SAVE_INTERVAL_MS);
     })();
 
     return () => {
       cancelled = true;
+      saveNow.current = null;
       if (timer) window.clearTimeout(timer);
       document.removeEventListener("visibilitychange", flush);
     };
   }, [enabled]);
+
+  // Undo and redo restore immutable clip snapshots. Flush mask changes as
+  // soon as the editor commits them, without saving every playback tick or
+  // resetting the normal save interval on thumbnail refinements.
+  useEffect(() => {
+    if (!enabled) return;
+    const masks = [...visualSegments, ...visualOverlaySegments]
+      .filter(clip => clip.redactions?.length)
+      .flatMap(clip => [clip.id, clip.redactions, clip.motionTracks]);
+    const previous = previousMasks.current;
+    previousMasks.current = masks;
+    if (masks.length !== previous.length || masks.some((value, index) => previous[index] !== value)) {
+      saveNow.current?.();
+    }
+  }, [enabled, visualSegments, visualOverlaySegments]);
 }

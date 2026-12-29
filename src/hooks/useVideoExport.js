@@ -8,6 +8,7 @@ import {
   getExportContentDuration,
   getExportDimensions,
   getExportRange,
+  hasExportVisuals,
   normalizeExportSettings,
   sanitizeExportFileName,
 } from "../lib/exportSettings.js";
@@ -41,7 +42,7 @@ export function useVideoExport(d) {
     if (options.signal?.aborted) return { status: "canceled" };
     const requestedSettings = normalizeExportSettings(options.settings || d.exportSettings);
     const audioOnly = requestedSettings.mediaType === "audio";
-    if (!audioOnly && !d.imageSrc && !d.visualOverlaySegments.some((segment) => segment.src && !segment.hidden && segment.duration > 0)) {
+    if (!audioOnly && !hasExportVisuals(d.imageSrc, d.visualOverlaySegments, d.trackVisibility)) {
       d.notify(d.t("exportVisualRequired"));
       return { status: "blocked", error: d.t("exportVisualRequired") };
     }

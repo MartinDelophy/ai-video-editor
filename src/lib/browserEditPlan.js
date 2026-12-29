@@ -99,6 +99,7 @@ export function supportsBrowserTrim(clip) {
     !clip.cinematicDepth?.enabled &&
     !clip.photoParallax?.enabled &&
     !clip.smartFrame?.enabled &&
+    !clip.redactions?.length &&
     !clip.subjectEffect?.enabled &&
     !clip.vision &&
     !hasTransition(clip) &&

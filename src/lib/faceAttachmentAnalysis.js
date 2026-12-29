@@ -44,7 +44,7 @@ function runtime() {
   };
   return worker;
 }
-async function inferRegion(source, signal, region, stats) {
+async function inferRegion(source, signal, region, stats, boxesOnly = false) {
   if (signal.aborted) throw abort();
   const size = getVisualDimensions(source);
   const crop = region || { x: 0, y: 0, width: size.width, height: size.height };
@@ -83,8 +83,9 @@ async function inferRegion(source, signal, region, stats) {
     };
     requests.set(id, { resolve, reject, cleanup });
     signal.addEventListener("abort", cancel, { once: true });
-    runtime().postMessage({ id, image }, [image]);
+    runtime().postMessage({ id, image, boxesOnly }, [image]);
   });
+  if (boxesOnly) return faces;
   const point = (p) => ({
     x: (crop.x + p.x * crop.width) / size.width,
     z: ((p.z || 0) * crop.width) / size.width,
@@ -97,6 +98,11 @@ async function inferRegion(source, signal, region, stats) {
     forehead: face.forehead ? point(face.forehead) : undefined,
   }));
 }
+// Return boxes only; privacy masks never persist landmarks or biometric data.
+export function detectFaceRegions(source, signal) {
+  return inferRegion(source, signal, null, null, true);
+}
+
 // Reuse the detector that found the source portrait. Only the two workers
 // exchange the small keyframe probes, without copying video through React.
 export function connectAvatarTracker() {
@@ -323,8 +329,8 @@ async function analyzeFaceRange(
         getVisualSourceTime(segment, Math.max(0, time - range.start)),
       );
       if (flow) {
-        const { createFaceAttachmentFrameReader } = await import("./faceAttachmentFrames.js");
-        reader = await createFaceAttachmentFrameReader(segment, sourceTimes, dimensions, signal);
+        const { createVideoFrameReader } = await import("./videoFrameReader.js");
+        reader = await createVideoFrameReader(segment, sourceTimes, dimensions, signal);
       }
       for (let i = 0; i <= count; i++) {
         if (signal.aborted) throw abort();

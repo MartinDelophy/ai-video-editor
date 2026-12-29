@@ -6,6 +6,10 @@ import { getVisionKey } from "./vision.js";
 import { createGeneratedExportMetadata } from "./generatedMediaMetadata.js";
 import { filterTimedSegmentsByLaneVisibility } from "./timeline.js";
 
+// Both browser encoders expect a base layer. A transparent pixel preserves
+// the compositor background and keeps overlay timing independent of the base.
+const TRANSPARENT_BASE = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='1' height='1'/%3E";
+
 /** One composition description for exported files and explicitly requested agent samples. */
 export async function prepareEditorComposition(d, { exportSettings, exportRange, exportAudio, burnCaptions, signal, onProgress }) {
   const progress = onProgress || (() => {});
@@ -83,7 +87,8 @@ export async function prepareEditorComposition(d, { exportSettings, exportRange,
   return {
     timelineMarkers: d.timelineMarkers,
     effectClips: d.trackVisibility.effects === false ? [] : d.effectClips,
-    imageSrc: d.imageSrc, visualType: d.visualType,
+    imageSrc: d.imageSrc || TRANSPARENT_BASE,
+    visualType: d.imageSrc ? d.visualType : "image",
     visualSegments: exportedVisualSegments,
     audioBlob: null,
     voiceAudioSegments: [

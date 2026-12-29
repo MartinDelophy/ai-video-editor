@@ -79,7 +79,7 @@ export function isUntouchedTemplateSource(clip, asset) {
     || clip.hidden || (clip.filterId && clip.filterId !== "none")
     || (clip.mask?.type && clip.mask.type !== "none")
     || (clip.transition?.id && clip.transition.id !== "none")
-    || clip.animation || clip.colorGrade || clip.smartFrame || clip.subjectEffect
+    || clip.animation || clip.colorGrade || clip.redactions?.length || clip.smartFrame || clip.subjectEffect
     || clip.clickRipple?.enabled || clip.cinematicDepth?.enabled || clip.photoParallax?.enabled
     || (clip.spatialEffect && clip.spatialEffect !== "original"));
 }

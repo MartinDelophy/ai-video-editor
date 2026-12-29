@@ -68,6 +68,7 @@ import { decodeWaveform, downloadBlob } from "../lib/media.js";
 import { AudioClipExportControl } from "./AudioClipExportControl.jsx";
 import { AvatarInputs } from "./AvatarInputs.jsx";
 import { SentenceCut } from "./SentenceCut.jsx";
+import { TrackingPanel } from "./TrackingPanel.jsx";
 import { SilenceRemovalPanel } from "./SilenceRemovalPanel.jsx";
 import { cancelOpenVoiceTasks, convertVoiceBlob, extractVoiceEmbedding } from "../lib/openVoiceRuntime.js";
 import { avatarDuration, avatarOutputFps } from "../lib/avatarGeneration.js";
@@ -1645,6 +1646,7 @@ export function VoicePanel({
   aiMusic,
   autoEdit,
   silenceRemoval,
+  tracking,
   uiLanguage,
   captionStyle,
   setCaptionStyle,
@@ -1735,6 +1737,7 @@ export function VoicePanel({
   const isSmartAutoContext = isSmartContext && smartMode === "auto-edit";
   const isSmartFrameContext = isSmartContext && smartMode === "smart-frame";
   const isAiMusicContext = isSmartContext && smartMode === "ai-music";
+  const isTrackingContext = isSmartContext && smartMode === "motion-tracking";
   const isSilenceRemovalContext = isSmartContext && smartMode === "remove-pauses";
   const isFaceSwapContext = isEffectsContext && effectsPanelMode === "face-swap";
   const isOpticalFlowContext = isEffectsContext && effectsPanelMode === "vector-tracking";
@@ -1790,8 +1793,8 @@ export function VoicePanel({
     background: t("effectBackground"),
     edge: t("effectEdgeCleanup"),
   }[mobileInspectorSection];
-  const title = focusedSectionTitle || (isSilenceRemovalContext ? t("pauseTitle") : isPluginsContext ? getPluginCopy(uiLanguage).title : isFaceSwapContext ? t("faceSwapTitle") : isOpticalFlowContext ? t("effectVectorTracking") : isLineArtContext ? t("lineArtTitle") : isCinematicDepthContext ? t(effectsPanelMode === "relight" ? "relightTitle" : effectsPanelMode === "depth-map" ? "depthMapTitle" : "depthTitle") : isPhotoParallaxContext ? t("parallaxTitle") : isEffectsContext ? t("effects") : isAiMusicContext ? (AI_MUSIC_COPY[uiLanguage] || AI_MUSIC_COPY.en).title : isSmartAutoContext ? t("smartAutoEdit") : isSmartFrameContext ? t("smartFrame") : isAvatarContext ? t("avatarTitle") : isVectorOverlay || isVectorVisual ? t("vectorProperties", "矢量图形") : isOverlayContext ? t("pictureInPicture", "画中画") : isStickerContext ? t("stickerProperties") : isVisualContext ? t("visualPanelTitle") : isCaptionContext ? t("caption") : isAudioClipContext ? t("audioClipProperties") : t("aiVoice"));
-  const panelStatusText = isSilenceRemovalContext ? t("pauseHint") : isFaceSwapContext
+  const title = focusedSectionTitle || (isTrackingContext ? t("trackingTitle") : isSilenceRemovalContext ? t("pauseTitle") : isPluginsContext ? getPluginCopy(uiLanguage).title : isFaceSwapContext ? t("faceSwapTitle") : isOpticalFlowContext ? t("effectVectorTracking") : isLineArtContext ? t("lineArtTitle") : isCinematicDepthContext ? t(effectsPanelMode === "relight" ? "relightTitle" : effectsPanelMode === "depth-map" ? "depthMapTitle" : "depthTitle") : isPhotoParallaxContext ? t("parallaxTitle") : isEffectsContext ? t("effects") : isAiMusicContext ? (AI_MUSIC_COPY[uiLanguage] || AI_MUSIC_COPY.en).title : isSmartAutoContext ? t("smartAutoEdit") : isSmartFrameContext ? t("smartFrame") : isAvatarContext ? t("avatarTitle") : isVectorOverlay || isVectorVisual ? t("vectorProperties", "矢量图形") : isOverlayContext ? t("pictureInPicture", "画中画") : isStickerContext ? t("stickerProperties") : isVisualContext ? t("visualPanelTitle") : isCaptionContext ? t("caption") : isAudioClipContext ? t("audioClipProperties") : t("aiVoice"));
+  const panelStatusText = isTrackingContext ? t("trackingHint") : isSilenceRemovalContext ? t("pauseHint") : isFaceSwapContext
     ? faceSwap?.job?.running ? `${faceSwap.job.progress}%` : hasVisual ? t("smartVisualReady") : t("smartWaitingVisual")
     : isLineArtContext ? t("lineArtPreview")
     : isOpticalFlowContext ? t("effectFlowExperimental")
@@ -1960,6 +1963,7 @@ export function VoicePanel({
         {isSmartAutoContext ? <AutoEditPanel t={t} hasVisual={hasVisual} workflow={workflow} autoEdit={autoEdit} /> : null}
         {isSmartFrameContext ? <SmartFramePanel t={t} smartFrame={smartFrame} /> : null}
         {isAiMusicContext ? <AiMusicGenerator language={uiLanguage} music={aiMusic} embedded /> : null}
+        {isTrackingContext ? <TrackingPanel key={tracking.segment?.id} t={t} tool={tracking} /> : null}
         {isSilenceRemovalContext ? <SilenceRemovalPanel t={t} tool={silenceRemoval} onUpload={workflow.uploadForPauses} /> : null}
         {isStickerContext ? <>
           {stickerVisualAssociation && <button className="panel-secondary timed-visual-link" type="button" disabled={stickerVisualAssociation.disabled} onClick={stickerVisualAssociation.toggle}>{getCaptionVisualLinkCopy(uiLanguage)[stickerVisualAssociation.linked ? 1 : 0]}</button>}

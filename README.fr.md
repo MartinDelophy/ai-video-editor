@@ -33,6 +33,7 @@ L’utilisateur assume seul toute responsabilité juridique découlant du non-re
 ## Actualités du projet
 
 - **2026-12-29** — Connectez HaryAI avec votre propre clé API pour créer des vidéos à partir de texte ou d’une image. Studio Router permet de générer des images et des vidéos. Huit extensions cloud acceptent une [vidéo de référence](docs/video-reference.md) pour reprendre les mouvements de caméra ou l’action. Puter permet de modifier une vidéo et ComfyUI de la charger dans un flux de travail.
+  - Dans **Masquage suivi**, détectez un visage ou encadrez une plaque ou un message. La mosaïque, le flou ou l’aplat suit la cible sur votre appareil. En cas de perte du suivi, toute l’image du clip est masquée. Recadrez la cible et vérifiez la vidéo exportée avant de la partager.
 - **2026-12-28** — Le flux optique rend les clignements des yeux et les mouvements des lèvres de l’avatar plus fluides. Le rendu redémarre automatiquement si WebGPU s’interrompt. En mode « Haute qualité », vous pouvez reprendre après avoir rechargé la page avec les mêmes fichiers et réglages dans le même navigateur.
   - Trois nouveaux effets suivent les mouvements du visage — Papillons de verre, Couronne lunaire et Visière cyber.
   - Générez une vidéo à partir de texte ou d’images avec loopling. Les guillemets et les références numériques de caractères s’affichent correctement dans les sous-titres WebVTT importés.

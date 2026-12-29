@@ -972,3 +972,15 @@
 }
 .preview-canvas .preview-mask-transition-front { z-index: 4; }
 .preview-canvas.has-timeline-effects:not(.has-composition-effects) .preview-mask-transition-front { visibility: visible; }
+
+/* Hide raw decoder layers in the same React commit, including during seeks
+   and before the compositor is ready to present its first protected frame. */
+.preview-frame.has-redaction .visual-media-layer,
+.preview-frame.has-redaction .subject-effect-preview,
+.preview-frame.has-redaction .preview-transition-layer,
+.preview-frame.has-overlay-redaction .visual-overlay-viewport > .visual-overlay-layer > :not(svg) {
+  opacity: 0 !important;
+}
+.preview-frame.has-redaction .primary-split-viewport > .click-ripple-preview {
+  visibility: hidden;
+}

@@ -118,6 +118,7 @@ import { normalizePhotoParallax } from "./lib/photoParallax.js";
 import {
   getCaptionOverrun, getExportContentDuration,
   getExportDimensions,
+  hasExportVisuals,
   getEffectiveExportBitrate,
   loadExportSettings,
   saveExportSettings,
@@ -461,6 +462,7 @@ export function App({ hostSession = null }) {
   const selectedEffectSegment = selectedTrack === "overlay" && selectedVisualOverlay
     ? selectedVisualOverlay
     : selectedVisualSegment;
+  const trackingOverlay = Boolean(selectedTrack === "overlay" && selectedVisualOverlay);
   const effectVisionKey = getVisionKey(selectedEffectSegment);
   const effectVisionRecord = effectVisionKey ? visionRecords[effectVisionKey] ?? null : null;
   const effectAnalysis = effectVisionRecord?.analysis ?? null;
@@ -1582,6 +1584,7 @@ export function App({ hostSession = null }) {
     isEditorBusy: () => isEditorBusy() || webMcp.isAiRunning() || (webMcp.execution.busy || webMcp.execution.hasPending) || generationPlugins.job.running });
   // Browser-only mode: keep the project and My assets across reloads (IndexedDB).
   useLocalAutosave({ enabled: !hostSession, captureCompleteProject, prepareCompleteProject,
+    visualSegments, visualOverlaySegments,
     isEditorBusy: () => isEditorBusy() || webMcp.isAiRunning() || (webMcp.execution.busy || webMcp.execution.hasPending) || generationPlugins.job.running,
     onRestored: () => notify(activeLanguage === "id" ? "Proyek terakhir dipulihkan" : "Last project restored"),
     onError: (error) => { console.warn("Autosave:", error); notify(activeLanguage === "id" ? "Autosave gagal: " + (error?.message || error) : "Autosave failed: " + (error?.message || error)); } });
@@ -2035,8 +2038,10 @@ export function App({ hostSession = null }) {
         pauseForTimelineEdit();
         const [asset] = handleFiles([file], { insertFirstVisual: false, quiet: true }) || [];
         const pauses = spokenVideoMode.current === "remove-pauses";
-        if (asset && appendVisualAssetToTimeline(asset, { message: t(pauses ? "pauseTitle" : "captionStart") })) {
-          if (pauses) workflow.pauses();
+        const tracking = spokenVideoMode.current === "motion-tracking";
+        if (asset && appendVisualAssetToTimeline(asset, { message: t(tracking ? "trackingTitle" : pauses ? "pauseTitle" : "captionStart") })) {
+          if (tracking) openInspector("smart", "motion-tracking");
+          else if (pauses) workflow.pauses();
           else workflow.captions();
         }
       }} />
@@ -2082,7 +2087,7 @@ export function App({ hostSession = null }) {
         notify={notify}
         isPlaying={isPlaying}
         handlePlayToggle={handlePlayToggle}
-        imageSrc={imageSrc}
+        hasVisuals={hasExportVisuals(imageSrc, visualOverlaySegments, trackVisibility)}
         exporting={exporting}
         handleExportVideo={handleExportVideo}
         showExportMenu={showExportMenu}
@@ -2480,6 +2485,19 @@ export function App({ hostSession = null }) {
           aiMusic={aiMusic}
           autoEdit={autoEdit}
           silenceRemoval={silenceRemoval}
+          tracking={{
+            segment: selectedEffectSegment,
+            locked: Boolean(trackLocks[trackingOverlay ? "overlay" : "image"]),
+            localTime: Math.max(0, currentTime - ((trackingOverlay ? selectedVisualOverlay.start : selectedVisualRange?.start) || 0)),
+            pause: pauseForTimelineEdit,
+            upload: () => { spokenVideoMode.current = "motion-tracking"; spokenVideoRef.current?.click(); },
+            apply: (patch) => {
+              if (!selectedEffectSegment || trackLocks[trackingOverlay ? "overlay" : "image"]) return notify(t("effectClipLocked"));
+              const setSegments = trackingOverlay ? setVisualOverlaySegments : setVisualSegments;
+              setSegments(items => items.map(item => item.id === selectedEffectSegment.id && item.src === selectedEffectSegment.src
+                ? { ...item, ...patch } : item));
+            },
+          }}
           uiLanguage={activeLanguage}
           captionStyle={captionStyle}
           setCaptionStyle={setCaptionStyle}

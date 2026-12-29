@@ -1,4 +1,5 @@
-import { memo, useEffect, useMemo, useRef, useState } from "react";
+import { hasRedactions, redactVisualSource } from "../lib/trackedRedaction.js";
+import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
   getSampledVideoTrackFrames,
   getVideoTrackFrameAtSourceTime,
@@ -8,6 +9,28 @@ import {
 import { getVisualSourceTime } from "../lib/visualEffects.js";
 
 const EMPTY_FRAMES = [];
+
+// Keep the original thumbnail cache reusable when masks are changed or undone.
+// Only paint into visible cells after the source pixels have been masked.
+const ProtectedThumbnail = memo(function ProtectedThumbnail({ frame, redactions, motionTracks }) {
+  const ref = useRef(null);
+  useLayoutEffect(() => {
+    const canvas = ref.current;
+    const image = new Image();
+    image.crossOrigin = "anonymous";
+    canvas.width = 1;
+    image.onload = () => {
+      const scale = Math.min(1, 256 / Math.max(image.naturalWidth, image.naturalHeight));
+      canvas.width = Math.max(1, Math.round(image.naturalWidth * scale));
+      canvas.height = Math.max(1, Math.round(image.naturalHeight * scale));
+      const masked = redactVisualSource(image, { redactions, motionTracks }, frame?.sourceTime, canvas);
+      canvas.getContext("2d").drawImage(masked, 0, 0, canvas.width, canvas.height);
+    };
+    image.src = getVideoTrackFrameSource(frame);
+    return () => { image.onload = null; };
+  }, [frame, motionTracks, redactions]);
+  return <canvas ref={ref} className="protected-thumbnail" aria-hidden="true" />;
+});
 
 // Only the active visual receives the changing playback time. The other
 // filmstrips keep their full frame density without rebuilding their image
@@ -68,14 +91,15 @@ export const TimelineThumbnails = memo(function TimelineThumbnails({
       const canvas = liveCanvasRef.current;
       if (!canvas || previewVideo.seeking) return;
       const presented = playheadPresentedFrameRef.current;
-      if (presented?.video !== previewVideo || presented.canvas !== canvas || presented.sourceTime !== previewVideoMediaTime) {
+      if (presented?.redactions !== segment.redactions || presented?.video !== previewVideo || presented.canvas !== canvas || presented.sourceTime !== previewVideoMediaTime) {
         const height = 180;
         const width = Math.max(36, Math.min(360, Math.round(height * previewVideo.videoWidth / Math.max(1, previewVideo.videoHeight))));
         if (canvas.width !== width || canvas.height !== height) { canvas.width = width; canvas.height = height; }
         const context = canvas.getContext("2d", { alpha: false });
         if (!context) return;
-        context.drawImage(previewVideo, 0, 0, width, height);
-        playheadPresentedFrameRef.current = { video: previewVideo, canvas, sourceTime: previewVideoMediaTime };
+        const picture = redactVisualSource(previewVideo, segment, previewVideoMediaTime, canvas);
+        context.drawImage(picture, 0, 0, width, height);
+        playheadPresentedFrameRef.current = { redactions: segment.redactions, video: previewVideo, canvas, sourceTime: previewVideoMediaTime };
       }
       setPlayheadFrame((previous) => previous?.segmentId === segment.id
         && previous.sourceTime === previewVideoMediaTime
@@ -146,17 +170,18 @@ export const TimelineThumbnails = memo(function TimelineThumbnails({
     >
       {type === "video"
         ? visibleFrames.length
-          ? visibleFrames.map((frame, index) => (
-            <img src={getVideoTrackFrameSource(frame)} alt="" crossOrigin="anonymous" draggable={false} key={index} />
+          ? visibleFrames.map((frame, index) => hasRedactions(segment)
+            ? <ProtectedThumbnail key={index} frame={frame} motionTracks={segment.motionTracks} redactions={segment.redactions} />
+            : (<img src={getVideoTrackFrameSource(frame)} alt="" crossOrigin="anonymous" draggable={false} key={index} />
           ))
-          : <video src={src} crossOrigin="anonymous" muted playsInline preload="metadata" draggable={false} />
+          : hasRedactions(segment) ? null : <video src={src} crossOrigin="anonymous" muted playsInline preload="metadata" draggable={false} />
         : Array.from({ length: Math.max(1, imageFrameCount) }, (_, index) => (
           <img src={src} alt="" crossOrigin="anonymous" draggable={false} key={index} />
         ))}
       {type === "video" ? <canvas ref={liveCanvasRef} aria-hidden="true" style={{
         position: "absolute", top: 0, left: `${Math.max(0, liveCellIndex) / Math.max(1, sampledFrames.length) * 100}%`,
         width: `${100 / Math.max(1, sampledFrames.length)}%`, height: "100%", objectFit: "cover",
-        visibility: liveCellIndex >= 0 ? "visible" : "hidden", pointerEvents: "none",
+        visibility: liveCellIndex >= 0 && playheadPresentedFrameRef.current?.redactions === segment.redactions ? "visible" : "hidden", pointerEvents: "none",
       }} /> : null}
     </div>
   );

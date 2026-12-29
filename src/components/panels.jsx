@@ -17,6 +17,7 @@ import {
   Diamond,
   DownloadSimple,
   FrameCorners,
+  BoundingBox,
   MicrophoneStage,
   MusicNote,
   MagicWand,
@@ -1431,12 +1432,13 @@ export function ToolPanel(props) {
             ["smart-frame", FrameCorners, t("smartFrame"), t("smartFrameHint")],
             ["avatar", PersonSimpleRun, t("smartAvatar"), t("smartAvatarHint")],
             ["remove-pauses", Waveform, t("pauseTitle"), t("pauseHint")],
+            ["motion-tracking", BoundingBox, t("trackingTitle"), t("trackingHint")],
           ].map(([id, Icon, title, hint]) => (
-            <button className={smartMode === id ? "is-active" : ""} type="button" role="tab" aria-selected={smartMode === id} key={id} onClick={() => {
+            <button className={smartMode === id ? "is-active" : ""} type="button" role="tab" data-smart-mode={id} aria-selected={smartMode === id} key={id} onClick={() => {
               setSmartMode(id);
               if (id === "avatar") openAvatarPanel();
               if (id === "ai-music" && window.matchMedia?.("(max-width: 760px)").matches) openMobileInspector?.();
-              if ((id === "avatar" || id === "remove-pauses") && window.matchMedia?.("(max-width: 1279px)").matches) openMobileInspector?.();
+              if ((id === "avatar" || id === "remove-pauses" || id === "motion-tracking") && window.matchMedia?.("(max-width: 1279px)").matches) openMobileInspector?.();
             }}>
               <Icon size={24} weight="duotone" /><strong>{title}</strong><span>{hint}</span>
             </button>

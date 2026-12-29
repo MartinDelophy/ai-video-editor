@@ -1,3 +1,4 @@
+import { redactVisualSource } from "./trackedRedaction.js";
 import { drawTemplateCard, getTemplateCardBox, hasTemplateCardCorners } from "./templateCardProjection.js";
 import { ensureFaceAttachmentAssets } from "./faceAttachmentAssets.js";
 import { drawTrackedFaceAttachments } from "./faceAttachments.js";
@@ -1233,6 +1234,7 @@ export function drawPreviewFrame(context, visual, canvas, options) {
   context.clearRect(0, 0, width, height);
   context.fillStyle = "#090b0f";
   context.fillRect(0, 0, width, height);
+  visual = redactVisualSource(visual, visualEffects, visual?.currentTime ?? getVisualSourceTime(visualEffects, visualTime), canvas);
   const primarySplitCell = normalizeSplitScreenRect(visualEffects?.splitScreenRect);
   context.save();
   if (primarySplitCell) {
@@ -1357,7 +1359,8 @@ export function drawPreviewFrame(context, visual, canvas, options) {
     const nextFilter = transitionId === "blur" ? `${nextBaseFilter === "none" ? "" : nextBaseFilter} blur(${Math.max(0, (1 - amount) * 14)}px)`.trim() : nextBaseFilter;
     const nextSourceTime = getVisualSourceTime(transitionNext.visualEffects, transitionNext.visualTime || 0);
     const nextSmartFrameCrop = resolveSmartFrameCropAtTime(transitionNext.visualEffects?.smartFrame, nextSourceTime);
-    const nextLayout=drawFittedVisual(context, transitionNext.visual, canvas, (transitionMask && transitionNext.visualEffects?.fitMode) || primaryFitMode, nextFilter, transitionNext.vision || null, null, nextSmartFrameCrop);
+    const incoming = redactVisualSource(transitionNext.visual, transitionNext.visualEffects, transitionNext.visual?.currentTime ?? nextSourceTime, canvas, "layer");
+    const nextLayout=drawFittedVisual(context, incoming, canvas, (transitionMask && transitionNext.visualEffects?.fitMode) || primaryFitMode, nextFilter, transitionNext.vision || null, null, nextSmartFrameCrop);
     drawTrackedFaceAttachments(context,canvas,options.effectClips,options.timelineTime || 0,transitionNext.visualEffects,nextSourceTime,nextLayout);
     context.restore();
     if (transitionMask) strokeMaskTransition(context, transitionMask.edge, width, height);
@@ -1379,8 +1382,8 @@ export function drawPreviewFrame(context, visual, canvas, options) {
   });
 
   visualOverlays.forEach((overlay, index) => {
-    const overlayVisual = visualOverlaySources[index];
-    if (!overlayVisual) return;
+    const source = visualOverlaySources[index];
+    if (!source) return;
     const splitCell = normalizeSplitScreenRect(overlay.splitScreenRect);
     context.save();
     if (splitCell) {
@@ -1389,6 +1392,7 @@ export function drawPreviewFrame(context, visual, canvas, options) {
       context.clip();
     }
     const overlayTime = Math.max(0, visualTime - (overlay.start || 0));
+    const overlayVisual = redactVisualSource(source, overlay, source.currentTime ?? getVisualSourceTime(overlay, overlayTime), canvas, "layer");
     const overlayTransform = resolveVisualTransform(overlay.keyframes, overlayTime, overlay.baseTransform);
     const overlayAnimation = resolveVisualClipAnimation(overlay.animation, overlayTime, overlay.duration);
     const animatedOverlayTransform = {

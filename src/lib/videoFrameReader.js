@@ -1,7 +1,7 @@
 import { ALL_FORMATS, BlobSource, CanvasSink, Input } from "mediabunny";
 /** Decode causal source timestamps in one pass instead of seeking a video
  * element for every sample. The bounded canvas pool never grows with duration. */
-export async function createFaceAttachmentFrameReader(segment, times, dimensions, signal) {
+export async function createVideoFrameReader(segment, times, dimensions, signal) {
   if (signal?.aborted) throw new DOMException("Aborted", "AbortError");
   if (typeof VideoDecoder === "undefined") return null;
   let input;
@@ -45,7 +45,7 @@ export async function createFaceAttachmentFrameReader(segment, times, dimensions
   } catch (error) {
     input?.dispose();
     if (signal.aborted) throw error;
-    console.warn("Face effect sequential decoder unavailable", error);
+    console.warn("Sequential decoder unavailable", error);
     return null;
   }
 }

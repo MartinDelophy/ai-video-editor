@@ -1,6 +1,6 @@
 import { firstMotionGap, motionAtTime, motionSample } from "./motionTracks.js";
 import { sampleSourceTimes } from "./poseSubjects.js";
-import { getVisualSourceTime } from "./visualEffects.js";
+import { getVisualSourceTime, normalizeVisualPlaybackRate } from "./visualEffects.js";
 
 // Camera keyframes live on the source clock, so they travel with a trim,
 // split or speed-curve edit. The inspector navigates on the timeline clock.
@@ -12,7 +12,8 @@ export function framingLocalTime(segment, sourceTime) {
       0,
       Math.min(
         high,
-        (sourceTime - getVisualSourceTime(segment, 0)) / (Number(segment?.playbackRate) || 1),
+        (sourceTime - getVisualSourceTime(segment, 0)) /
+          normalizeVisualPlaybackRate(segment?.playbackRate),
       ),
     );
   }

@@ -32,13 +32,18 @@ function setup(t) {
       this.dispatchEvent(new Event("seeked"));
     }
   })();
-  const scrubber = createCanvasScrubber(video, (settled) => paints.push([video.time, settled]));
+  const errors = [];
+  const scrubber = createCanvasScrubber(
+    video,
+    (settled) => paints.push([video.time, settled]),
+    () => errors.push(video.time),
+  );
   const tick = () => {
     const entries = [...jobs.values()];
     jobs.clear();
     entries.forEach((fn) => fn());
   };
-  return { video, requests, paints, tick, ...scrubber };
+  return { video, requests, paints, errors, tick, ...scrubber };
 }
 
 test("dragging coalesces each paint and never interrupts a slow seek", (t) => {
@@ -100,4 +105,20 @@ test("with cached previews, release flushes just the last full-resolution reques
   assert.deepEqual(requests, [5.1]);
   video.finish();
   assert.deepEqual(paints, [[5.1, true]]);
+});
+
+test("media errors cancel both an in-flight seek and a deferred seek and notify once", (t) => {
+  const { request, flush, video, requests, tick, errors, dispose } = setup(t);
+  request(1);
+  tick();
+  request(4, true);
+  video.dispatchEvent(new Event("error"));
+  video.seeking = false;
+  flush();
+  tick();
+  assert.deepEqual(requests, [1]);
+  assert.deepEqual(errors, [1]);
+  dispose();
+  video.dispatchEvent(new Event("error"));
+  assert.deepEqual(errors, [1]);
 });

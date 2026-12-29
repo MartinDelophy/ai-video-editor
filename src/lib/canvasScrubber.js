@@ -1,6 +1,6 @@
 // Canvas readers can copy pixels on seeked. Hidden decoders do not reliably
 // present a screen frame or fire a video frame callback for every seek.
-export function createCanvasScrubber(video, onFrame) {
+export function createCanvasScrubber(video, onFrame, onError) {
   let latest = null,
     issued = null,
     timer = 0,
@@ -34,6 +34,17 @@ export function createCanvasScrubber(video, onFrame) {
     onFrame(settled);
     if (latest !== null) schedule();
   }
+  function clearPending() {
+    clearTimeout(timer);
+    cancelAnimationFrame(raf);
+    timer = raf = 0;
+    latest = issued = null;
+  }
+  function failed() {
+    clearPending();
+    onError?.();
+  }
+  video.addEventListener("error", failed);
   video.addEventListener("loadeddata", decoded);
   video.addEventListener("seeked", decoded);
   return {
@@ -47,8 +58,8 @@ export function createCanvasScrubber(video, onFrame) {
       } else flush();
     },
     dispose() {
-      clearTimeout(timer);
-      cancelAnimationFrame(raf);
+      clearPending();
+      video.removeEventListener("error", failed);
       video.removeEventListener("loadeddata", decoded);
       video.removeEventListener("seeked", decoded);
     },

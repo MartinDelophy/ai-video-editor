@@ -61,7 +61,10 @@ export function poseSubject(landmarks, aspect = 1) {
     body.xMax >= 0.988 ||
     body.yMin <= 0.012 ||
     body.yMax >= 0.988 ||
-    face?.yMin === 0;
+    face?.yMin === 0 ||
+    face?.yMax === 1 ||
+    face?.xMin === 0 ||
+    face?.xMax === 1;
   return {
     label: "person",
     box,
@@ -103,4 +106,12 @@ export function sampleSourceTimes(start, end, fps = 10, limit = 4801) {
   return Array.from({ length: n + 1 }, (_, index) =>
     index === n ? end : start + ((end - start) * index) / n,
   );
+}
+
+// Preserve fast gestures on short clips, then taper to four anchors per
+// second over longer takes. Beyond five minutes flag sparse spans for review.
+export function poseSampleTimes(start, end) {
+  const duration = end - start;
+  const budget = Math.min(1200, Math.max(600, Math.ceil(duration * 4)));
+  return sampleSourceTimes(start, end, 10, budget + 1);
 }

@@ -153,9 +153,10 @@ export function TrackingDialog({ t, segment, start, end, initial, onSave, onClos
   const toggle = () => {
     const video = media.current;
     if (!video.paused) return video.pause();
-    if (video.currentTime >= end - 0.025) video.currentTime = start;
     select(null);
-    void video.play().catch(() => setError("trackingFailed"));
+    const play = () => void video.play().catch(() => setError("trackingFailed"));
+    if (video.currentTime >= end - 0.025) seek(start, play);
+    else play();
   };
   const correct = () => {
     media.current.pause();
@@ -296,7 +297,7 @@ export function TrackingDialog({ t, segment, start, end, initial, onSave, onClos
                 max={end}
                 step="0.001"
                 value={time}
-                disabled={Boolean(busy)}
+                disabled={Boolean(busy) || !ready}
                 style={{ "--fill": ((time - start) / Math.max(0.001, end - start)) * 100 + "%" }}
                 aria-label={t("trackingTime")}
                 onChange={(event) => scrub(Number(event.target.value))}

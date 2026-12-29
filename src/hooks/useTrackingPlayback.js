@@ -26,6 +26,7 @@ export function useTrackingPlayback({
   const staging = useRef(null);
   const cache = useRef([]);
   const requested = useRef(initialTime);
+  const afterSeek = useRef(null);
   const [windowStart, setWindowStart] = useState(() =>
     Math.max(start, Math.min(end - 24, initialTime - 12)),
   );
@@ -67,9 +68,19 @@ export function useTrackingPlayback({
 
   useLayoutEffect(() => {
     const video = media.current;
-    scrubber.current = createCanvasScrubber(video, (settled) => decoded.current?.(settled));
+    scrubber.current = createCanvasScrubber(
+      video,
+      (settled) => decoded.current?.(settled),
+      () => {
+        afterSeek.current = null;
+        setSeeking(false);
+        setPlaying(false);
+        setReady(false);
+      },
+    );
     return () => {
       scrubber.current.dispose();
+      afterSeek.current = null;
       video.pause();
       lastFrame.current = null;
       staging.current = null;
@@ -110,7 +121,8 @@ export function useTrackingPlayback({
       return true;
     };
     const capture = (settled = true) => {
-      if (job.current || video.seeking || video.readyState < 2 || !video.videoWidth) return;
+      if (job.current || video.error || video.seeking || video.readyState < 2 || !video.videoWidth)
+        return;
       const timestamp = video.currentTime;
       if (
         !settled &&
@@ -139,6 +151,9 @@ export function useTrackingPlayback({
         video.pause();
         setTime(end);
       } else setTime(Math.max(start, timestamp));
+      const resume = afterSeek.current;
+      afterSeek.current = null;
+      resume?.();
     };
     decoded.current = capture;
     present();
@@ -155,13 +170,14 @@ export function useTrackingPlayback({
     };
   }, [media, output, job, preview, playing, start, end]);
 
-  const seek = (next) => {
+  const seek = (next, onSettled = null) => {
     const video = media.current;
-    if (!video || !Number.isFinite(video.duration) || !Number.isFinite(next)) return;
+    if (!video || video.error || !Number.isFinite(video.duration) || !Number.isFinite(next)) return;
     video.pause();
     const target = Math.max(start, Math.min(video.duration - 0.001, end - 0.001, next));
+    afterSeek.current = onSettled;
     requested.current = target;
-    const hasPreview = showFrame.current?.(target);
+    const hasPreview = !onSettled && showFrame.current?.(target);
     setTime(target);
     setSeeking(true);
     scrubber.current.request(target, hasPreview);

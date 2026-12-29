@@ -1,4 +1,5 @@
-import { largestCrop, planCamera } from "./cameraPath.js";
+import { framingFace, largestCrop, planCamera } from "./cameraPath.js";
+import { normalizeVisualPlaybackRate } from "./visualEffects.js";
 import { sampleSourceTimes } from "./poseSubjects.js";
 
 const clamp = (value, min = 0, max = 1) => Math.max(min, Math.min(max, Number(value) || 0));
@@ -48,9 +49,14 @@ function normalizeSubject(subject) {
 
 function normalizeSamples(samples) {
   return (Array.isArray(samples) ? samples : [])
-    .filter((sample) => Number.isFinite(sample?.time))
+    .filter(
+      (sample) =>
+        (typeof sample?.time === "number" ||
+          (typeof sample?.time === "string" && sample.time.trim())) &&
+        Number.isFinite(Number(sample.time)),
+    )
     .map((sample) => ({
-      time: Math.max(0, sample.time),
+      time: Math.max(0, Number(sample.time)),
       subject: normalizeSubject(sample.subject),
       confidence: clamp(sample.subject?.score ?? sample.confidence ?? 0),
       state: sample.state || (sample.subject ? "tracked" : "lost"),
@@ -133,7 +139,8 @@ function shotSamples(samples, segment, config) {
   const start = Math.max(0, Number(segment.sourceStart) || 0);
   const end =
     start +
-    (Number(segment.sourceDuration) || segment.duration * (Number(segment.playbackRate) || 1));
+    (Number(segment.sourceDuration) ||
+      segment.duration * normalizeVisualPlaybackRate(segment.playbackRate));
   if (samples[0].time === start && samples.at(-1).time === end) return samples;
   const edge = (time) => {
     const nearest = samples.reduce((a, b) =>
@@ -184,7 +191,7 @@ export function buildSmartFrameRecord({
         0,
         Number(segment?.sourceDuration) || Number(segment?.duration) || 0,
       ),
-      playbackRate: Math.max(0.25, Math.min(4, Number(segment?.playbackRate) || 1)),
+      playbackRate: normalizeVisualPlaybackRate(segment?.playbackRate),
       modelRevision,
     },
     analysisTrack: {
@@ -230,7 +237,7 @@ export function buildFullFrameRecord(segment, targetRatio, settings, analysisTra
       assetId: segment.assetId || segment.id,
       sourceStart: segment.sourceStart || 0,
       sourceDuration: segment.sourceDuration || segment.duration,
-      playbackRate: segment.playbackRate || 1,
+      playbackRate: normalizeVisualPlaybackRate(segment.playbackRate),
     },
     analysisTrack,
     cropKeyframes: [{ time: 0, x: 0, y: 0, width: 1, height: 1, state: "fixed" }],
@@ -444,7 +451,10 @@ export function cameraReviews(record, start, end) {
     const { time, subject } = sample;
     if (time < start || time > end) continue;
     const crop = resolveSmartFrameCropAtTime(record, time);
-    const box = record.settings.mode === "camera" && subject?.face ? subject.face : subject?.box;
+    const box =
+      record.settings.mode === "protect" || subject?.label !== "person"
+        ? subject?.box
+        : (framingFace(subject) ?? subject.box);
     let reason = null;
     if (!box) reason = "missing";
     else {

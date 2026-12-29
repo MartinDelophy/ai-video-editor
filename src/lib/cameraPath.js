@@ -48,14 +48,8 @@ function padded(box, padding) {
   };
 }
 
-function targetAt(sample, subject, base, settings, progress, cues) {
-  const protect = settings.mode === "protect";
-  const camera = settings.mode === "camera";
-  const { padding } = settings;
-  if (!subject) {
-    const scale = protect ? 1 / Math.min(base.width, base.height) : 1;
-    return { x: 0.5, y: 0.5, scale, minimum: scale, guard: null };
-  }
+export function framingFace(subject) {
+  if (!subject) return null;
   const { box } = subject;
   // Object detection can identify a person without supplying pose or face
   // landmarks. Use the upper part of that box as the headroom guide.
@@ -69,6 +63,24 @@ function targetAt(sample, subject, base, settings, progress, cues) {
           yMax: box.yMin + (box.yMax - box.yMin) * 0.28,
         }
       : null);
+  return face;
+}
+
+function targetAt(sample, subject, base, settings, progress, cues) {
+  const protect = settings.mode === "protect";
+  const camera = settings.mode === "camera";
+  const { padding } = settings;
+  const pan =
+    camera && settings.action === "pan"
+      ? (ease(progress) - 0.5) * settings.strength * 0.5 * base.width
+      : 0;
+  const cameraScale = camera ? 1 / zoomAt(settings, progress, sample.time, cues) : 1;
+  if (!subject) {
+    const scale = protect ? 1 / Math.min(base.width, base.height) : cameraScale;
+    return { x: 0.5 + pan, y: 0.5, scale, minimum: scale, guard: null };
+  }
+  const { box } = subject;
+  const face = framingFace(subject);
   const bounds = protect || subject.label !== "person" ? box : face;
   const guard = bounds ? padded(bounds, padding) : null;
   const fit = guard
@@ -87,9 +99,8 @@ function targetAt(sample, subject, base, settings, progress, cues) {
     const full = 1 / Math.min(base.width, base.height);
     scale = subject.edge && minimum >= 0.8 * full ? full : Math.max(1, minimum);
   } else if (camera) {
-    scale = 1 / zoomAt(settings, progress, sample.time, cues);
-    if (settings.action === "pan")
-      x += (ease(progress) - 0.5) * settings.strength * 0.5 * base.width;
+    scale = cameraScale;
+    x += pan;
   } else {
     const occupancy = 0.8 - padding * 0.35;
     scale = Math.min(
@@ -182,7 +193,7 @@ function smoothShot(shot, base, settings, cues, start, span) {
   // flexible, but the inner margin must survive keyframe simplification.
   if (settings.motion === "responsive") return solved;
   const floor = solved.map(({ subject }) => {
-    const box = protect || subject?.label !== "person" ? subject?.box : subject.face;
+    const box = protect || subject?.label !== "person" ? subject?.box : framingFace(subject);
     return box ? padded(box, settings.padding * (protect ? 0.32 : 1)) : null;
   });
   for (let pass = 0; pass < (settings.motion === "locked" ? 20 : 10); pass++) {

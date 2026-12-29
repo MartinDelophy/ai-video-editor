@@ -1,5 +1,6 @@
 import { getVisualDimensions, loadImage, loadVideo, seekVideoFrame } from "./media.js";
-import { choosePoseSubject, sampleSourceTimes } from "./poseSubjects.js";
+import { choosePoseSubject, poseSampleTimes } from "./poseSubjects.js";
+import { normalizeVisualPlaybackRate } from "./visualEffects.js";
 import { createVideoFrameReader } from "./videoFrameReader.js";
 
 async function detect(worker, frame, signal) {
@@ -46,9 +47,9 @@ export async function analyzePoseClip({ segment, signal, onProgress }) {
     const start = image ? 0 : Math.max(0, Number(segment.sourceStart) || 0);
     const duration =
       Number(segment.sourceDuration) ||
-      Number(segment.duration) * (Number(segment.playbackRate) || 1);
+      Number(segment.duration) * normalizeVisualPlaybackRate(segment.playbackRate);
     const end = image ? 0 : Math.min(video.duration, start + duration);
-    const times = sampleSourceTimes(start, end);
+    const times = poseSampleTimes(start, end);
     const scale = Math.min(1, 640 / Math.max(sourceSize.width, sourceSize.height));
     const canvas = document.createElement("canvas");
     canvas.width = Math.max(2, Math.round(sourceSize.width * scale));

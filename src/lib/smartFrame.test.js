@@ -9,7 +9,12 @@ import {
   framingLocalTime,
   framingRegionTrack,
 } from "./framingTracks.js";
-import { choosePoseSubject, poseSubject, sampleSourceTimes } from "./poseSubjects.js";
+import {
+  choosePoseSubject,
+  poseSampleTimes,
+  poseSubject,
+  sampleSourceTimes,
+} from "./poseSubjects.js";
 import {
   buildSmartFrameRecord,
   cameraReviews,
@@ -259,4 +264,74 @@ test("a near-edge interval is navigable without reporting a hard crop", () => {
   assert.equal(near.length, 1);
   assert.equal(near[0].reason, "near");
   assert.ok(near[0].time <= 2 && near[0].end >= 2);
+});
+
+test("inferred face edges flag clipping even when the landmarks themselves are inside", () => {
+  for (const [x, y] of [
+    [0.02, 0.32],
+    [0.98, 0.32],
+    [0.5, 0.02],
+    [0.5, 0.98],
+    [0.5, 0.4],
+  ]) {
+    const points = Array.from({ length: 33 }, (_, i) =>
+      i < 11 ? { x, y } : { x: i % 2 ? 0.42 : 0.58, y: 0.65 },
+    );
+    const result = poseSubject(points);
+    assert.equal(result.edge, x !== 0.5 || y !== 0.4);
+  }
+});
+
+test("virtual camera still pushes, pulls and pans through a lost shot", () => {
+  const lost = (action) => path({ ...CAMERA_PRESETS.speech, action }, () => null);
+  for (const action of ["emphasis", "push"]) {
+    const p = lost(action);
+    assert.ok(at(p, 4).width < at(p, 0).width * 0.92);
+  }
+  const pull = lost("pull");
+  assert.ok(at(pull, 0).height < at(pull, 4).height);
+  const pan = lost("pan");
+  assert.ok(at(pan, 4).x > at(pan, 0).x + 0.025);
+  assert.ok(
+    at(
+      path(CAMERA_PRESETS.dance, () => null),
+      2,
+    ).width >= 1,
+  );
+});
+
+test("reframe reviews the face, protect reviews the entire performer", () => {
+  const p = path({ mode: "reframe" }, () => person(0.5, 0.35));
+  assert.equal(cameraReviews(p, 0, 4).length, 0);
+  p.settings.mode = "protect";
+  assert.equal(cameraReviews(p, 0, 4)[0].reason, "clipped");
+});
+
+test("numeric legacy sample times survive import while invalid values are excluded", () => {
+  const p = path();
+  p.analysisTrack.samples = ["1.2", null, "", "oops", 0, "2.4"].map((time) => ({
+    time,
+    subject: person(),
+  }));
+  assert.deepEqual(
+    normalizeSmartFrame(p).analysisTrack.samples.map((s) => s.time),
+    [0, 1.2, 2.4],
+  );
+});
+
+test("source clock and key navigation clamp persisted playback rates identically", () => {
+  for (const playbackRate of [0, -1, 0.1, 1.5, 7, Infinity]) {
+    const s = { ...segment, sourceStart: 0.75, playbackRate };
+    close(framingLocalTime(s, getVisualSourceTime(s, 2.12)), 2.12);
+  }
+});
+
+test("pose detection budget preserves short gestures and caps multi-minute takes", () => {
+  assert.equal(poseSampleTimes(5, 17).length, 121);
+  assert.equal(poseSampleTimes(0, 120).length, 601);
+  assert.equal(poseSampleTimes(0, 300).length, 1201);
+  const long = poseSampleTimes(4, 3604);
+  assert.equal(long.length, 1201);
+  assert.equal(long[0], 4);
+  assert.equal(long.at(-1), 3604);
 });

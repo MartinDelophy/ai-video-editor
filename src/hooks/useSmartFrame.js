@@ -24,7 +24,7 @@ const DEFAULTS = Object.freeze({
 const idle = { running: false, progress: 0, error: "" };
 const ratioFor = (id) => RATIO_OPTIONS.find((option) => option.id === id) || RATIO_OPTIONS[0];
 
-function initialEditor(applied, ratioId) {
+function initialEditor(applied) {
   const track = applied?.analysisTrack;
   return {
     draft: applied,
@@ -34,7 +34,7 @@ function initialEditor(applied, ratioId) {
       : track && track.samples[0]?.source !== "pose"
         ? "object"
         : "pose",
-    targetRatioId: applied?.targetRatio || ratioId,
+    targetRatioId: applied?.targetRatio,
     settings: applied?.settings || DEFAULTS,
     compareMode: "after",
   };
@@ -57,10 +57,22 @@ export function useSmartFrame({
   captionTimeline,
 }) {
   const applied = useMemo(() => normalizeSmartFrame(segment?.smartFrame), [segment?.smartFrame]);
-  const [editor, setEditor] = useState(() => initialEditor(applied, ratioId));
+  const [editor, setEditor] = useState(() => initialEditor(applied));
   const [job, setJob] = useState(idle);
   const abortRef = useRef(null);
-  const { draft, settings, track, source, targetRatioId, compareMode } = editor;
+  const { draft, settings, track, source, compareMode } = editor;
+  // Follow the project only until a framing target is chosen. A global
+  // aspect change must not discard a running analysis or manual keyframes.
+  const targetRatioId = editor.targetRatioId ?? ratioId;
+  const dirty = useMemo(
+    () =>
+      Boolean(
+        draft &&
+        draft !== applied &&
+        (!applied || JSON.stringify(draft) !== JSON.stringify(applied)),
+      ),
+    [draft, applied],
+  );
   const start = getVisualSourceTime(segment, 0);
   const end = getVisualSourceTime(segment, segment?.duration);
   const local = Math.min(segment?.duration || 0, Math.max(0, currentTime - timelineStart));
@@ -102,13 +114,13 @@ export function useSmartFrame({
   };
 
   useLayoutEffect(() => {
-    setEditor(initialEditor(applied, ratioId));
+    setEditor(initialEditor(applied));
     setJob(idle);
     return () => {
       abortRef.current?.abort();
       abortRef.current = null;
     };
-  }, [segment?.id, segment?.src, start, end, applied, ratioId]);
+  }, [segment?.id, segment?.src, start, end, applied]);
 
   function build(nextTrack, nextRatio, nextSettings) {
     if (!segment) return null;
@@ -156,7 +168,14 @@ export function useSmartFrame({
     if (region && !nextTrack) return notify(t("sfMissing"));
     const next = build(nextTrack, targetRatioId, settings);
     setJob(idle);
-    setEditor({ ...editor, source: value, track: nextTrack, draft: next, compareMode: "after" });
+    setEditor({
+      ...editor,
+      source: value,
+      track: nextTrack,
+      targetRatioId,
+      draft: next,
+      compareMode: "after",
+    });
     if (next) reveal();
   };
   const analyze = async () => {
@@ -194,7 +213,7 @@ export function useSmartFrame({
       signal.throwIfAborted();
       result.analysisMs = performance.now() - started;
       const next = build(result, targetRatioId, settings);
-      setEditor({ ...editor, draft: next, track: result, compareMode: "after" });
+      setEditor({ ...editor, targetRatioId, draft: next, track: result, compareMode: "after" });
       setJob(idle);
     } catch (error) {
       if (signal.aborted) return;
@@ -249,7 +268,7 @@ export function useSmartFrame({
     local,
     localTime: (when) => markerTimes.get(when) ?? framingLocalTime(segment, when),
     seekLocal: (value) => onSeek(timelineStart + Math.min(segment.duration - 0.001, value)),
-    dirty: Boolean(draft && draft !== applied),
+    dirty,
     analyze,
     chooseSource,
     setSettings: change,
@@ -257,9 +276,9 @@ export function useSmartFrame({
     setTargetRatioId: (id) => change({}, id),
     setCompareMode: (mode) => setEditor({ ...editor, compareMode: mode }),
     resetKeys: () => change({}, targetRatioId, true),
-    apply: () => draft && commit(normalizeSmartFrame(draft)),
+    apply: () => dirty && commit(normalizeSmartFrame(draft)),
     cancel: () => {
-      setEditor(initialEditor(applied, ratioId));
+      setEditor(initialEditor(applied));
       setJob(idle);
     },
     remove: () => commit(null),

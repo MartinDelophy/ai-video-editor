@@ -11,6 +11,10 @@ Select a main-track photo or video and open **Smart → Smart framing**. Start w
 | Interview · 访谈 | A longer smoothing window dampens small movements. | 减少说话时因轻微晃动引起的镜头移动。 |
 | Sports · 运动 | Respond sooner and leave space in front of the moving subject. | 跟随快速移动的人物，并沿运动方向预留空间。 |
 
+Pose analysis samples short clips ten times per second. Longer clips use at most 1,201 poses across the entire selection. For fast movement in takes over five minutes, split the action into shorter clips to improve temporal detail.
+
+人物姿态分析在短片中每秒取样 10 次，长片最多均匀取样 1,201 次。超过 5 分钟的快速动作建议分段分析，能保留更细的动作变化。
+
 ## Review and adjust
 
 - **Reframe** changes the crop. **Camera** adds follow, push, pull, pan or emphasis. **Keep in frame** protects the detected bounds. Use **Keep full frame** for a static fit without analysis.

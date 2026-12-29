@@ -1,3 +1,4 @@
+import { sampleSourceTimes } from "./poseSubjects.js";
 import { YOLOS_TINY_MODEL_REVISION } from "../config/models.js";
 import { analyzeVisualSubject, captureVisualFrame } from "./vision.js";
 import { normalizeVisualPlaybackRate } from "./visualEffects.js";
@@ -8,11 +9,7 @@ let flowReadyPromise = null;
 let nativeFaceDetector;
 
 function createAbortError() {
-  const error = typeof DOMException !== "undefined"
-    ? new DOMException("智能构图分析已取消", "AbortError")
-    : new Error("智能构图分析已取消");
-  error.name = "AbortError";
-  return error;
+  return new DOMException("Aborted", "AbortError");
 }
 
 function throwIfAborted(signal) {
@@ -238,10 +235,7 @@ async function analyzeVideo(segment, signal, onProgress, onSample) {
     const sourceDuration = Math.max(0.05, Number(segment.sourceDuration) || Number(segment.duration) * playbackRate || 0.05);
     const sourceEnd = Math.min(Number(video.duration) || sourceStart + sourceDuration, sourceStart + sourceDuration);
     const fps = 4;
-    const sampleCount = Math.max(2, Math.min(480, Math.ceil((sourceEnd - sourceStart) * fps) + 1));
-    const times = Array.from({ length: sampleCount }, (_, index) => (
-      index === sampleCount - 1 ? sourceEnd : sourceStart + index / fps
-    ));
+    const times = sampleSourceTimes(sourceStart, sourceEnd, fps, 480);
     const anchorEvery = Math.max(2, Math.round(fps * 2.5));
     const samples = [];
     let trackedSubject = null;
@@ -298,6 +292,7 @@ async function analyzeVideo(segment, signal, onProgress, onSample) {
         subject: trackedSubject?.box ? trackedSubject : null,
         source,
         state: trackedSubject?.box ? "tracked" : "lost",
+        ...(sceneCut ? { cut: true } : {}),
       };
       samples.push(sample);
       onSample?.({ sample, index, total: times.length });

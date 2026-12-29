@@ -16,7 +16,7 @@ const COMPOSITION_SCRUB_MAX_EDGE = 640;
 // Use the same primary-picture compositor and post-process as offline export.
 // The underlying video remains mounted for audio, seeking and frame observers.
 export function TimelineEffectPreview({
-  redacting = false, protectOverlays = false, blank = false,
+  redacting = false, compositeBase = redacting, protectOverlays = false, blank = false,
   clips,
   markers,
   overlays,
@@ -37,7 +37,7 @@ export function TimelineEffectPreview({
 }) {
   const ref = useRef(null),
     latest = useRef(null);
-  latest.current = { redacting, protectOverlays, blank, clips, markers, overlays, time, localTime, isPlaying, effects, fitMode, filter, vision, transition };
+  latest.current = { compositeBase, protectOverlays, blank, clips, markers, overlays, time, localTime, isPlaying, effects, fitMode, filter, vision, transition };
   const previousMasks = useRef([]);
   useLayoutEffect(() => {
     if (!redacting) return;
@@ -77,7 +77,7 @@ export function TimelineEffectPreview({
       const timelineTime = d.time + visualTime - d.localTime;
       const active = activeEffectClips(d.clips, timelineTime);
       if (
-        (d.redacting || active.length > 0) &&
+        (d.compositeBase || active.length > 0) &&
         source &&
         (d.blank || source.naturalWidth || (source.videoWidth && source.readyState >= 2)) &&
         !source.seeking &&
@@ -85,7 +85,7 @@ export function TimelineEffectPreview({
       ) {
         // The shell includes editor padding and letterboxed workspace. Rasterize
         // the actual composition frame, which is also the export aspect ratio.
-        const composite = d.protectOverlays || (d.redacting && isMaskTransition(d.transition?.id)) || active.some(isCompositionEffect);
+        const composite = d.protectOverlays || (d.compositeBase && isMaskTransition(d.transition?.id)) || active.some(isCompositionEffect);
         const expensive = composite || active.some((clip) => clip.effect === "ink-print" || REFERENCE_FRAME_EFFECTS.includes(clip.effect));
         const previous = lastDraw?.data;
         const sameScene = previous?.effects?.id === d.effects?.id
@@ -115,10 +115,10 @@ export function TimelineEffectPreview({
         ));
         const compositeReady = composite && overlayLayers.length === d.overlays.length && overlaySources.every(Boolean);
         const next = shell.querySelector(".preview-transition-layer video, .preview-transition-layer img");
-        const mask = d.redacting && shell.querySelector(".redaction-source-mask, .subject-effect-cutout");
+        const mask = d.compositeBase && shell.querySelector(".redaction-source-mask, .subject-effect-cutout");
         const maskVisual = mask?.naturalWidth ? mask : null;
         const depth = depthRef.current;
-        const depthFrame = d.redacting && depth?.previewDepthFrame;
+        const depthFrame = d.compositeBase && depth?.previewDepthFrame;
         const nextTime = next && !next.seeking && (next.naturalWidth || next.readyState >= 2) ? next.currentTime ?? 0 : null;
         if (
           lastDraw?.data === d &&
@@ -149,7 +149,7 @@ export function TimelineEffectPreview({
           compositeReady, overlayFrames, overlaySources,
         };
         const useDepth =
-          !d.redacting && depth &&
+          !d.compositeBase && depth &&
           depth.width > 0 &&
           (d.effects?.cinematicDepth?.enabled || d.effects?.photoParallax?.enabled);
         drawPreviewFrame(canvas.getContext("2d"), useDepth ? depth : source, canvas, {
@@ -168,7 +168,7 @@ export function TimelineEffectPreview({
           transitionNext:
             !d.blank && nextTime !== null
               ? { visual: next, visualEffects: d.transition?.next,
-                visualTime: d.redacting && !isMaskTransition(d.transition?.id) ? d.transition.progress * d.transition.duration : 0 }
+                visualTime: d.compositeBase && !isMaskTransition(d.transition?.id) ? d.transition.progress * d.transition.duration : 0 }
               : null,
           effectClips: compositeReady ? d.clips : d.clips.filter((clip) => !isCompositionEffect(clip)),
           timelineMarkers: d.markers,
@@ -188,7 +188,7 @@ export function TimelineEffectPreview({
         canvas.style.visibility = "visible";
         shell.classList.add("has-timeline-effects");
         shell.classList.toggle("has-composition-effects", compositeReady);
-      } else if (!active.length && !d.redacting) {
+      } else if (!active.length && !d.compositeBase) {
         canvas.style.visibility = "hidden";
         shell.classList.remove("has-timeline-effects", "has-composition-effects");
       }

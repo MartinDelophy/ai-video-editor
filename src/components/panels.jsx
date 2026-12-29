@@ -1438,7 +1438,7 @@ export function ToolPanel(props) {
               setSmartMode(id);
               if (id === "avatar") openAvatarPanel();
               if (id === "ai-music" && window.matchMedia?.("(max-width: 760px)").matches) openMobileInspector?.();
-              if ((id === "avatar" || id === "remove-pauses" || id === "motion-tracking") && window.matchMedia?.("(max-width: 1279px)").matches) openMobileInspector?.();
+              if ((id === "avatar" || id === "remove-pauses" || id === "motion-tracking" || id === "smart-frame") && window.matchMedia?.("(max-width: 1279px)").matches) openMobileInspector?.();
             }}>
               <Icon size={24} weight="duotone" /><strong>{title}</strong><span>{hint}</span>
             </button>

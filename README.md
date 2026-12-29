@@ -44,6 +44,7 @@ Users are solely responsible for any legal liability arising from violations of 
 ## Project updates
 
 - **2026-12-29** — Connect HaryAI with your own API key to generate videos from text or an image. Studio Router supports both image and video generation. Eight cloud plugins now support [video references](docs/video-reference.md) for camera movement or action. Puter can edit a clip, and ComfyUI can load it into a workflow.
+  - [Smart framing](docs/smart-framing.md) adds speech, dance, interview and sports presets. Follow a person, pull back for wide gestures and jump to flagged shots to edit camera keyframes. Smart redaction now keeps the preview visible while scrubbing and settles on the source frame.
   - In **Smart → Smart redaction**, detect a face or draw a box over a plate or chat. Mosaic, blur and solid masks follow the target locally. If tracking is lost, the entire clip frame is covered until you correct it. Review the exported video before sharing.
 - **2026-12-28** — Optical flow smooths blinks and lip movements in talking avatars. Rendering retries automatically after a WebGPU interruption. In High quality mode, you can resume after a reload using the same media and settings in the same browser.
   - Glass butterflies, Moon crown and Cyber visor are three new effects that follow your face as you move.

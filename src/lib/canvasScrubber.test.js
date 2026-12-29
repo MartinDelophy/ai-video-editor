@@ -86,3 +86,18 @@ test("only proximate thumbnail timestamps can be used for masked preview", () =>
   assert.equal(closestScrubFrame(frames, 0.18), frames[0]);
   assert.equal(closestScrubFrame(frames, 0.55), null);
 });
+
+test("with cached previews, release flushes just the last full-resolution request", (t) => {
+  const { request, flush, video, requests, tick, paints } = setup(t);
+  request(1, true);
+  tick();
+  request(2, true);
+  tick();
+  assert.deepEqual(requests, []);
+  request(5.1, true);
+  flush();
+  tick();
+  assert.deepEqual(requests, [5.1]);
+  video.finish();
+  assert.deepEqual(paints, [[5.1, true]]);
+});

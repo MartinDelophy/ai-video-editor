@@ -1,11 +1,22 @@
+import { largestCrop, planCamera } from "./cameraPath.js";
+import { sampleSourceTimes } from "./poseSubjects.js";
+
 const clamp = (value, min = 0, max = 1) => Math.max(min, Math.min(max, Number(value) || 0));
 
-export const SMART_FRAME_VERSION = 2;
-export const SMART_FRAME_MOTIONS = Object.freeze({
-  locked: { smoothing: 0.12, tolerance: 0.018 },
-  smooth: { smoothing: 0.24, tolerance: 0.011 },
-  responsive: { smoothing: 0.46, tolerance: 0.006 },
-});
+export const SMART_FRAME_VERSION = 3;
+const select = (value, allowed) => (allowed.includes(value) ? value : allowed[0]);
+function normalizeSettings(value = {}) {
+  return {
+    mode: select(value.mode, ["reframe", "camera", "protect"]),
+    action: select(value.action, ["follow", "push", "pull", "pan", "emphasis"]),
+    motion: select(value.motion, ["smooth", "locked", "responsive"]),
+    preset: select(value.preset, ["", "speech", "dance", "interview", "sport"]),
+    strength: clamp(value.strength ?? 0.4),
+    padding: clamp(value.padding ?? 0.16, 0.04, 0.4),
+    maxZoom: clamp(Number(value.maxZoom) || 1.45, 1, 2),
+    ...(value.fullFrame ? { fullFrame: true } : {}),
+  };
+}
 
 function normalizeBox(box) {
   if (!box) return null;
@@ -25,178 +36,50 @@ function normalizeSubject(subject) {
     face: normalizeBox(subject?.face?.box ?? subject?.face),
     label: String(subject?.label || "object").toLowerCase(),
     score: clamp(subject?.score ?? 0),
+    ...(subject?.pose
+      ? {
+          pose: true,
+          edge: !!subject.edge,
+          centerX: clamp(subject.centerX ?? (box.xMin + box.xMax) / 2),
+        }
+      : {}),
   };
 }
 
-function inferHeadBox(subject) {
-  if (!subject?.box || subject.label !== "person") return null;
-  const box = subject.box;
-  const width = box.xMax - box.xMin;
-  const height = box.yMax - box.yMin;
-  const centerX = (box.xMin + box.xMax) / 2;
-  const headWidth = Math.max(width * 0.5, height * 0.18);
-  return normalizeBox({
-    xMin: centerX - headWidth / 2,
-    xMax: centerX + headWidth / 2,
-    yMin: box.yMin - height * 0.42,
-    yMax: box.yMin + height * 0.28,
-  });
+function normalizeSamples(samples) {
+  return (Array.isArray(samples) ? samples : [])
+    .filter((sample) => Number.isFinite(sample?.time))
+    .map((sample) => ({
+      time: Math.max(0, sample.time),
+      subject: normalizeSubject(sample.subject),
+      confidence: clamp(sample.subject?.score ?? sample.confidence ?? 0),
+      state: sample.state || (sample.subject ? "tracked" : "lost"),
+      source: sample.source || "detector",
+      ...(sample.cut ? { cut: true } : {}),
+    }))
+    .sort((a, b) => a.time - b.time);
 }
 
-function getCompositionGuide(subjectInput) {
-  const subject = normalizeSubject(subjectInput);
-  if (!subject) return null;
-  const head = subject.face || inferHeadBox(subject);
-  const focus = head || subject.box;
-  return {
-    subject,
-    head,
-    focusX: (focus.xMin + focus.xMax) / 2,
-    focusY: (focus.yMin + focus.yMax) / 2,
-  };
-}
-
-function normalizeCrop(crop) {
+function normalizeCrop(crop, adaptive = false) {
   if (!crop) return null;
-  const width = clamp(crop.width, 0.01, 1);
-  const height = clamp(crop.height, 0.01, 1);
+  const max = adaptive ? 32 : 1;
+  const width = clamp(crop.width, 0.001, max),
+    height = clamp(crop.height, 0.001, max);
   return {
-    x: clamp(crop.x, 0, 1 - width),
-    y: clamp(crop.y, 0, 1 - height),
+    x: width > 1 ? (1 - width) / 2 : clamp(crop.x, 0, 1 - width),
+    y: height > 1 ? (1 - height) / 2 : clamp(crop.y, 0, 1 - height),
     width,
     height,
   };
 }
 
-function getLargestCrop(sourceSize, targetSize) {
-  const sourceAspect = Math.max(0.01, Number(sourceSize?.width) || 1) / Math.max(0.01, Number(sourceSize?.height) || 1);
-  const targetAspect = Math.max(0.01, Number(targetSize?.width) || 1) / Math.max(0.01, Number(targetSize?.height) || 1);
-  const normalizedAspect = targetAspect / sourceAspect;
-  if (normalizedAspect <= 1) return { width: normalizedAspect, height: 1 };
-  return { width: 1, height: 1 / normalizedAspect };
-}
-
-function needsSmartStage(sourceSize, targetSize, subjectInput) {
-  const guide = getCompositionGuide(subjectInput);
-  if (!guide?.head || guide.subject.label !== "person") return false;
-  const largest = getLargestCrop(sourceSize, targetSize);
-  const headWidth = guide.head.xMax - guide.head.xMin;
-  const headHeight = guide.head.yMax - guide.head.yMin;
-  const subjectHeight = guide.subject.box.yMax - guide.subject.box.yMin;
-  // Head estimates from a body detector do not include every hairstyle or piece
-  // of headwear. Protect the complete person too when a wide target discards so
-  // much source height that a subject-filling shot cannot be composed safely.
-  const fullPersonNeedsStage = largest.height < 0.75 && subjectHeight > largest.height * 0.94;
-  return fullPersonNeedsStage
-    || headWidth > largest.width * 0.88
-    || headHeight > largest.height * 0.6;
-}
-
-export function solveSmartFrameCrop(sourceSize, targetSize, subjectBox, options = {}) {
-  const guide = getCompositionGuide(subjectBox);
-  const subject = guide?.subject.box;
-  const largest = getLargestCrop(sourceSize, targetSize);
-  if (!subject) return { x: (1 - largest.width) / 2, y: (1 - largest.height) / 2, ...largest };
-
-  const padding = clamp(options.padding ?? 0.16, 0.04, 0.4);
-  const requestedMaxZoom = Math.max(1, Math.min(2, Number(options.maxZoom) || 1.45));
-  const normalizedAspect = largest.width / largest.height;
-  const subjectWidth = subject.xMax - subject.xMin;
-  const subjectHeight = subject.yMax - subject.yMin;
-  const headHeight = guide.head ? guide.head.yMax - guide.head.yMin : 0;
-  const shot = headHeight > 0.3
-    ? "close"
-    : subjectHeight >= 0.68 ? "full" : subjectHeight >= 0.38 ? "medium" : "wide";
-  const desiredHeightOccupancy = shot === "close" ? 0.78 : shot === "full" ? 0.86 : shot === "medium" ? 0.72 : 0.62;
-  const desiredWidthOccupancy = shot === "close" ? 0.72 : 0.78;
-  const paddedHeightOccupancy = Math.max(0.48, desiredHeightOccupancy - padding * 0.22);
-  const paddedWidthOccupancy = Math.max(0.5, desiredWidthOccupancy - padding * 0.18);
-  const shotZoomLimit = shot === "close" ? 1.08 : shot === "full" ? 1.2 : shot === "medium" ? 1.35 : 1.55;
-  const maxZoom = Math.min(requestedMaxZoom, shotZoomLimit);
-  let height = Math.max(
-    largest.height / maxZoom,
-    subjectHeight / paddedHeightOccupancy,
-    (subjectWidth / paddedWidthOccupancy) / normalizedAspect,
-  );
-  let width = height * normalizedAspect;
-  if (width > largest.width || height > largest.height) {
-    width = largest.width;
-    height = largest.height;
-  }
-
-  const crop = normalizeCrop({
-    x: guide.focusX - width / 2 + (Number(options.leadX) || 0),
-    // Anchor a person shot from the protected head top. Centering the face is
-    // visually tempting but clips hair/headwear in square and portrait outputs.
-    y: guide.head ? guide.head.yMin - height * 0.055 : guide.focusY - height / 2,
-    width,
-    height,
-  });
-  return keepSubjectInside(crop, guide.subject);
-}
-
-function keepSubjectInside(crop, subjectBox, margin = 0.08) {
-  const guide = getCompositionGuide(subjectBox);
-  const subject = guide?.subject.box;
-  if (!guide || !subject) return crop;
-  const next = { ...crop };
-  const subjectWidth = subject.xMax - subject.xMin;
-  const subjectHeight = subject.yMax - subject.yMin;
-  const marginX = next.width * margin;
-  const marginY = next.height * margin;
-
-  if (subjectWidth + marginX * 2 <= next.width) {
-    if (subject.xMin < next.x + marginX) next.x = subject.xMin - marginX;
-    if (subject.xMax > next.x + next.width - marginX) next.x = subject.xMax - next.width + marginX;
-  } else {
-    next.x = guide.focusX - next.width / 2;
-  }
-
-  if (subjectHeight + marginY * 2 <= next.height) {
-    if (subject.yMin < next.y + marginY) next.y = subject.yMin - marginY;
-    if (subject.yMax > next.y + next.height - marginY) next.y = subject.yMax - next.height + marginY;
-  }
-
-  const protectedHead = guide.head;
-  if (protectedHead) {
-    const headMarginX = Math.min(next.width * 0.08, Math.max(0, (next.width - (protectedHead.xMax - protectedHead.xMin)) / 2));
-    const headMarginY = Math.min(next.height * 0.08, Math.max(0, (next.height - (protectedHead.yMax - protectedHead.yMin)) / 2));
-    const headWidth = protectedHead.xMax - protectedHead.xMin;
-    const headHeight = protectedHead.yMax - protectedHead.yMin;
-    if (headWidth + headMarginX * 2 <= next.width) {
-      if (protectedHead.xMin < next.x + headMarginX) next.x = protectedHead.xMin - headMarginX;
-      if (protectedHead.xMax > next.x + next.width - headMarginX) next.x = protectedHead.xMax - next.width + headMarginX;
-    } else {
-      next.x = guide.focusX - next.width / 2;
-    }
-    if (headHeight + headMarginY * 2 <= next.height) {
-      if (protectedHead.yMin < next.y + headMarginY) next.y = protectedHead.yMin - headMarginY;
-      if (protectedHead.yMax > next.y + next.height - headMarginY) next.y = protectedHead.yMax - next.height + headMarginY;
-    } else {
-      next.y = protectedHead.yMin - next.height * 0.055;
-    }
-  }
-  return normalizeCrop(next);
-}
-
-function smoothPass(frames, amount, reverse = false) {
-  const output = frames.map((frame) => ({ ...frame, crop: { ...frame.crop } }));
-  const indexes = reverse
-    ? Array.from({ length: output.length - 1 }, (_, index) => output.length - 2 - index)
-    : Array.from({ length: output.length - 1 }, (_, index) => index + 1);
-  indexes.forEach((index) => {
-    const previous = output[index + (reverse ? 1 : -1)];
-    const current = output[index];
-    const deadX = previous.crop.width * 0.025;
-    const deadY = previous.crop.height * 0.025;
-    ["x", "y", "width", "height"].forEach((key) => {
-      const delta = current.crop[key] - previous.crop[key];
-      const dead = key === "x" ? deadX : key === "y" ? deadY : 0.002;
-      current.crop[key] = previous.crop[key] + (Math.abs(delta) <= dead ? 0 : delta * amount);
-    });
-    current.crop = keepSubjectInside(normalizeCrop(current.crop), current.subject);
-  });
-  return output;
+export function solveSmartFrameCrop(sourceSize, targetSize, subject, options = {}) {
+  const base = largestCrop(sourceSize, targetSize);
+  return planCamera(
+    [{ time: 0, subject: normalizeSubject(subject) }],
+    base,
+    normalizeSettings(options),
+  )[0].crop;
 }
 
 function frameDistance(frame, start, end) {
@@ -226,8 +109,45 @@ function compressFrames(frames, tolerance) {
     visit(startIndex, maximumIndex);
     visit(maximumIndex, endIndex);
   };
-  visit(0, frames.length - 1);
+  let first = 0;
+  for (let i = 1; i < frames.length; i++) {
+    if (!frames[i].cut) continue;
+    keep.add(i - 1);
+    keep.add(i);
+    visit(first, i - 1);
+    first = i;
+  }
+  visit(first, frames.length - 1);
   return [...keep].sort((left, right) => left - right).map((index) => frames[index]);
+}
+
+// Recalculating a movement after a split should span the new clip rather
+// than the entire original asset. Retain the complete analysis for later trims.
+function shotSamples(samples, segment, config) {
+  if (!segment?.duration) return samples;
+  if (segment.type === "image") {
+    return config.mode === "camera"
+      ? sampleSourceTimes(0, segment.duration).map((time) => ({ ...samples[0], time }))
+      : samples;
+  }
+  const start = Math.max(0, Number(segment.sourceStart) || 0);
+  const end =
+    start +
+    (Number(segment.sourceDuration) || segment.duration * (Number(segment.playbackRate) || 1));
+  if (samples[0].time === start && samples.at(-1).time === end) return samples;
+  const edge = (time) => {
+    const nearest = samples.reduce((a, b) =>
+      Math.abs(a.time - time) <= Math.abs(b.time - time) ? a : b,
+    );
+    if (Math.abs(nearest.time - time) > 0.25)
+      return { time, subject: null, state: "lost", confidence: 0 };
+    return { ...nearest, time, cut: nearest.cut && nearest.time === time };
+  };
+  return [
+    edge(start),
+    ...samples.filter((sample) => sample.time > start && sample.time < end),
+    edge(end),
+  ];
 }
 
 export function buildSmartFrameRecord({
@@ -237,80 +157,53 @@ export function buildSmartFrameRecord({
   targetRatio,
   segment,
   settings = {},
+  cues = [],
   modelRevision = "",
+  regionTrackId = "",
   runtimeBackend = "unknown",
   analysisMs = 0,
 }) {
-  const motion = SMART_FRAME_MOTIONS[settings.motion] ? settings.motion : "smooth";
-  const motionConfig = SMART_FRAME_MOTIONS[motion];
-  const rawSamples = (Array.isArray(samples) ? samples : [])
-    .filter((sample) => Number.isFinite(Number(sample?.time)))
-    .map((sample) => ({
-      time: Math.max(0, Number(sample.time)),
-      subject: normalizeSubject(sample.subject),
-      confidence: clamp(sample.subject?.score ?? sample.confidence ?? 0),
-      state: sample.state || (sample.subject ? "tracked" : "lost"),
-      source: sample.source || "detector",
-    }))
-    .sort((left, right) => left.time - right.time);
-  let lastAcceptedSubject = null;
-  const prepared = rawSamples.map((sample, index) => {
-    if (sample.subject) lastAcceptedSubject = sample.subject;
-    const previousSubject = rawSamples[Math.max(0, index - 1)]?.subject;
-    const currentSubject = sample.subject || lastAcceptedSubject;
-    const previousCenterX = previousSubject
-      ? (previousSubject.box.xMin + previousSubject.box.xMax) / 2
-      : currentSubject ? (currentSubject.box.xMin + currentSubject.box.xMax) / 2 : 0.5;
-    const currentCenterX = currentSubject
-      ? (currentSubject.box.xMin + currentSubject.box.xMax) / 2
-      : previousCenterX;
-    const leadX = clamp((currentCenterX - previousCenterX) * 0.35, -0.055, 0.055);
-    return {
-      ...sample,
-      crop: solveSmartFrameCrop(sourceSize, targetSize, currentSubject, { ...settings, leadX }),
-    };
-  });
-  if (!prepared.length) throw new Error("没有可用于智能构图的主体轨迹");
-
-  const forward = smoothPass(prepared, motionConfig.smoothing, false);
-  const smoothed = smoothPass(forward, Math.min(0.7, motionConfig.smoothing * 1.35), true);
-  const compressed = compressFrames(smoothed, motionConfig.tolerance);
-  const personFrames = prepared.filter((frame) => frame.subject?.label === "person");
-  const smartStageFrames = personFrames.filter((frame) => needsSmartStage(sourceSize, targetSize, frame.subject));
-  const presentation = personFrames.length && smartStageFrames.length / personFrames.length >= 0.3
-    ? "safe-contain"
-    : "crop";
+  const config = normalizeSettings(settings);
+  const rawSamples = normalizeSamples(samples);
+  if (!rawSamples.length) throw new Error("NO_FRAMING_SAMPLES");
+  const base = largestCrop(sourceSize, targetSize);
+  const pathSamples = shotSamples(rawSamples, segment, config);
+  const prepared = planCamera(pathSamples, base, config, cues);
+  const compressed = compressFrames(prepared, Math.min(base.width, base.height) * 0.003);
   return normalizeSmartFrame({
     version: SMART_FRAME_VERSION,
     enabled: true,
     targetRatio,
-    presentation,
-    settings: {
-      motion,
-      padding: clamp(settings.padding ?? 0.16, 0.04, 0.4),
-      maxZoom: Math.max(1, Math.min(2, Number(settings.maxZoom) || 1.45)),
-    },
+    presentation: "adaptive",
+    settings: config,
     sourceSize,
     sourceSignature: {
       assetId: segment?.assetId || segment?.id || "",
       sourceStart: Math.max(0, Number(segment?.sourceStart) || 0),
-      sourceDuration: Math.max(0, Number(segment?.sourceDuration) || Number(segment?.duration) || 0),
+      sourceDuration: Math.max(
+        0,
+        Number(segment?.sourceDuration) || Number(segment?.duration) || 0,
+      ),
       playbackRate: Math.max(0.25, Math.min(4, Number(segment?.playbackRate) || 1)),
       modelRevision,
     },
     analysisTrack: {
       samples: rawSamples,
+      ...(regionTrackId ? { regionTrackId } : {}),
       sourceSize,
       modelRevision,
       runtimeBackend,
       analysisMs: Math.max(0, Number(analysisMs) || 0),
     },
     stats: {
-      sampleCount: prepared.length,
-      anchorCount: prepared.filter((sample) => sample.source === "detector").length,
-      flowCount: prepared.filter((sample) => sample.source === "flow").length,
-      lostCount: prepared.filter((sample) => sample.state === "lost").length,
-      runtimeBackend: runtimeBackend === "webgpu" ? "webgpu" : runtimeBackend === "wasm" ? "wasm" : "unknown",
+      sampleCount: rawSamples.length,
+      poseCount: rawSamples.filter((s) => s.subject?.pose).length,
+      cueCount: cues.length,
+      anchorCount: rawSamples.filter((sample) => sample.source === "detector").length,
+      flowCount: rawSamples.filter((sample) => sample.source === "flow").length,
+      lostCount: rawSamples.filter((sample) => sample.state === "lost").length,
+      runtimeBackend:
+        runtimeBackend === "webgpu" ? "webgpu" : runtimeBackend === "wasm" ? "wasm" : "unknown",
       analysisMs: Math.max(0, Number(analysisMs) || 0),
     },
     cropKeyframes: compressed.map((frame) => ({
@@ -318,6 +211,7 @@ export function buildSmartFrameRecord({
       ...frame.crop,
       confidence: frame.confidence,
       state: frame.state,
+      ...(frame.cut ? { cut: true } : {}),
     })),
   });
 }
@@ -326,12 +220,17 @@ export function buildSmartFrameRecord({
 // export. It needs no detector samples and can retain a prior tracking pass.
 export function buildFullFrameRecord(segment, targetRatio, settings, analysisTrack = null) {
   return normalizeSmartFrame({
-    enabled: true, version: SMART_FRAME_VERSION, targetRatio, presentation: "safe-contain",
+    enabled: true,
+    version: SMART_FRAME_VERSION,
+    targetRatio,
+    presentation: "safe-contain",
     settings: { ...settings, fullFrame: true },
     sourceSize: { width: segment.width, height: segment.height },
     sourceSignature: {
-      assetId: segment.assetId || segment.id, sourceStart: segment.sourceStart || 0,
-      sourceDuration: segment.sourceDuration || segment.duration, playbackRate: segment.playbackRate || 1,
+      assetId: segment.assetId || segment.id,
+      sourceStart: segment.sourceStart || 0,
+      sourceDuration: segment.sourceDuration || segment.duration,
+      playbackRate: segment.playbackRate || 1,
     },
     analysisTrack,
     cropKeyframes: [{ time: 0, x: 0, y: 0, width: 1, height: 1, state: "fixed" }],
@@ -339,97 +238,235 @@ export function buildFullFrameRecord(segment, targetRatio, settings, analysisTra
 }
 
 export function normalizeSmartFrame(value) {
-  if (!value || value.enabled === false || !Array.isArray(value.cropKeyframes) || !value.cropKeyframes.length) return null;
+  if (
+    !value ||
+    value.enabled === false ||
+    !Array.isArray(value.cropKeyframes) ||
+    !value.cropKeyframes.length
+  )
+    return null;
+  const storedVersion = Math.max(1, Number(value.version) || 1);
+  const adaptive = storedVersion >= 3 && value.presentation === "adaptive";
   const cropKeyframes = value.cropKeyframes
+    .filter(Boolean)
     .map((frame) => ({
       time: Math.max(0, Number(frame.time) || 0),
-      ...normalizeCrop(frame),
+      ...normalizeCrop(frame, adaptive),
       confidence: clamp(frame.confidence ?? 0),
       state: frame.state || "tracked",
+      ...(frame.cut ? { cut: true } : {}),
+      ...(frame.manual ? { manual: true } : {}),
     }))
-    .sort((left, right) => left.time - right.time);
-  const storedVersion = Math.max(1, Number(value.version) || 1);
-  const analysisSamples = (Array.isArray(value.analysisTrack?.samples) ? value.analysisTrack.samples : [])
-    .filter((sample) => Number.isFinite(Number(sample?.time)))
-    .map((sample) => ({
-      time: Math.max(0, Number(sample.time)),
-      subject: normalizeSubject(sample.subject),
-      confidence: clamp(sample.subject?.score ?? sample.confidence ?? 0),
-      state: sample.state || (sample.subject ? "tracked" : "lost"),
-      source: sample.source || "detector",
-    }))
-    .sort((left, right) => left.time - right.time);
+    .sort((a, b) => a.time - b.time);
+  if (!cropKeyframes.length) return null;
+  const analysisSamples = normalizeSamples(value.analysisTrack?.samples);
+  const contain = storedVersion >= 2 && value.presentation === "safe-contain";
   return {
     version: SMART_FRAME_VERSION,
     enabled: true,
     targetRatio: String(value.targetRatio || "16:9"),
-    presentation: storedVersion >= 2 && value.presentation === "safe-contain" ? "safe-contain" : "crop",
-    settings: {
-      ...(value.settings?.fullFrame === true && value.presentation === "safe-contain" ? { fullFrame: true } : {}),
-      motion: SMART_FRAME_MOTIONS[value.settings?.motion] ? value.settings.motion : "smooth",
-      padding: clamp(value.settings?.padding ?? 0.16, 0.04, 0.4),
-      maxZoom: storedVersion < 2 ? 1.45 : Math.max(1, Math.min(2, Number(value.settings?.maxZoom) || 1.45)),
-    },
+    presentation: adaptive ? "adaptive" : contain ? "safe-contain" : "crop",
+    settings: normalizeSettings({
+      ...value.settings,
+      fullFrame: contain && value.settings?.fullFrame === true,
+    }),
     sourceSize: {
       width: Math.max(1, Number(value.sourceSize?.width) || 1),
       height: Math.max(1, Number(value.sourceSize?.height) || 1),
     },
     sourceSignature: value.sourceSignature || {},
     stats: value.stats || {},
-    analysisTrack: analysisSamples.length ? {
-      samples: analysisSamples,
-      sourceSize: {
-        width: Math.max(1, Number(value.analysisTrack?.sourceSize?.width) || Number(value.sourceSize?.width) || 1),
-        height: Math.max(1, Number(value.analysisTrack?.sourceSize?.height) || Number(value.sourceSize?.height) || 1),
-      },
-      modelRevision: String(value.analysisTrack?.modelRevision || value.sourceSignature?.modelRevision || ""),
-      runtimeBackend: String(value.analysisTrack?.runtimeBackend || value.stats?.runtimeBackend || "unknown"),
-      analysisMs: Math.max(0, Number(value.analysisTrack?.analysisMs) || Number(value.stats?.analysisMs) || 0),
-    } : null,
+    analysisTrack: analysisSamples.length
+      ? {
+          samples: analysisSamples,
+          ...(value.analysisTrack?.regionTrackId
+            ? { regionTrackId: String(value.analysisTrack.regionTrackId) }
+            : {}),
+          sourceSize: {
+            width: Math.max(
+              1,
+              Number(value.analysisTrack?.sourceSize?.width) ||
+                Number(value.sourceSize?.width) ||
+                1,
+            ),
+            height: Math.max(
+              1,
+              Number(value.analysisTrack?.sourceSize?.height) ||
+                Number(value.sourceSize?.height) ||
+                1,
+            ),
+          },
+          modelRevision: String(
+            value.analysisTrack?.modelRevision || value.sourceSignature?.modelRevision || "",
+          ),
+          runtimeBackend: String(
+            value.analysisTrack?.runtimeBackend || value.stats?.runtimeBackend || "unknown",
+          ),
+          analysisMs: Math.max(
+            0,
+            Number(value.analysisTrack?.analysisMs) || Number(value.stats?.analysisMs) || 0,
+          ),
+        }
+      : null,
     cropKeyframes,
   };
 }
 
+// Runtime clips are immutable. Index each path once instead of re-sorting
+// hundreds of pose samples on every video tick and again during export.
+const frameIndex = new WeakMap();
 export function resolveSmartFrameCropAtTime(value, requestedTime = 0) {
-  const smartFrame = normalizeSmartFrame(value);
-  if (!smartFrame) return null;
+  if (!value?.cropKeyframes?.length || value.enabled === false) return null;
+  let record = frameIndex.get(value);
+  if (!record) {
+    record = normalizeSmartFrame({ ...value, analysisTrack: null });
+    if (!record) return null;
+    frameIndex.set(value, record);
+  }
   const time = Math.max(0, Number(requestedTime) || 0);
-  const frames = smartFrame.cropKeyframes;
-  if (time <= frames[0].time) return { ...normalizeCrop(frames[0]), presentation: smartFrame.presentation };
-  if (time >= frames.at(-1).time) return { ...normalizeCrop(frames.at(-1)), presentation: smartFrame.presentation };
-  const nextIndex = frames.findIndex((frame) => frame.time >= time);
-  const previous = frames[Math.max(0, nextIndex - 1)];
-  const next = frames[nextIndex];
-  const mix = clamp((time - previous.time) / Math.max(0.0001, next.time - previous.time));
+  const frames = record.cropKeyframes;
+  let low = 0,
+    high = frames.length - 1;
+  while (low < high) {
+    const mid = (low + high) >>> 1;
+    if (frames[mid].time < time) low = mid + 1;
+    else high = mid;
+  }
+  const next = frames[low];
+  const previous = frames[Math.max(0, low - 1)];
+  const mix =
+    next.cut && time < next.time
+      ? 0
+      : clamp((time - previous.time) / Math.max(0.000001, next.time - previous.time));
+  const lerp = (key) => previous[key] + (next[key] - previous[key]) * mix;
+  const { presentation } = record;
   return {
-    ...normalizeCrop({
-    x: previous.x + (next.x - previous.x) * mix,
-    y: previous.y + (next.y - previous.y) * mix,
-    width: previous.width + (next.width - previous.width) * mix,
-    height: previous.height + (next.height - previous.height) * mix,
-    }),
-    presentation: smartFrame.presentation,
+    ...normalizeCrop(
+      { x: lerp("x"), y: lerp("y"), width: lerp("width"), height: lerp("height") },
+      presentation === "adaptive",
+    ),
+    presentation,
   };
 }
 
-export function smartFrameCropToPixels(crop, sourceSize) {
-  const normalized = normalizeCrop(crop);
+export function smartFrameCropToPixels(crop, sourceSize, output = null) {
+  let normalized = normalizeCrop(crop, crop?.presentation === "adaptive");
   if (!normalized) return null;
   const width = Math.max(1, Number(sourceSize?.width) || 1);
   const height = Math.max(1, Number(sourceSize?.height) || 1);
+  if (output?.width && output?.height && crop.presentation !== "safe-contain") {
+    // A later project ratio change must not stretch already framed clips.
+    const aspect = (output.width / output.height) * (height / width);
+    if (Math.abs(normalized.width / normalized.height / aspect - 1) > 0.01) {
+      const w = Math.max(normalized.width, normalized.height * aspect);
+      const h = w / aspect;
+      normalized = normalizeCrop(
+        {
+          x: normalized.x + (normalized.width - w) / 2,
+          y: normalized.y + (normalized.height - h) / 2,
+          width: w,
+          height: h,
+        },
+        true,
+      );
+    }
+  }
+  const { x, y, width: w, height: h } = normalized;
+  const xMin = Math.max(0, x),
+    yMin = Math.max(0, y),
+    xMax = Math.min(1, x + w),
+    yMax = Math.min(1, y + h);
+  const expanded = w > 1.000001 || h > 1.000001;
   return {
-    x: normalized.x * width,
-    y: normalized.y * height,
-    width: normalized.width * width,
-    height: normalized.height * height,
-    normalized: {
-      xMin: normalized.x,
-      yMin: normalized.y,
-      xMax: normalized.x + normalized.width,
-      yMax: normalized.y + normalized.height,
-      width: normalized.width,
-      height: normalized.height,
-    },
-    presentation: crop?.presentation === "safe-contain" ? "safe-contain" : "crop",
+    x: xMin * width,
+    y: yMin * height,
+    width: (xMax - xMin) * width,
+    height: (yMax - yMin) * height,
+    normalized: { xMin, yMin, xMax, yMax, width: xMax - xMin, height: yMax - yMin },
+    ...(expanded
+      ? {
+          viewport: {
+            x: (xMin - x) / w,
+            y: (yMin - y) / h,
+            width: (xMax - xMin) / w,
+            height: (yMax - yMin) / h,
+          },
+        }
+      : {}),
+    presentation:
+      crop.presentation === "safe-contain" ? "safe-contain" : expanded ? "adaptive" : "crop",
   };
+}
+
+export function editCameraKeyframe(record, time, base, patch) {
+  const current = resolveSmartFrameCropAtTime(record, time);
+  if (!current || current.presentation === "safe-contain") return record;
+  const match = record.cropKeyframes.find((f) => Math.abs(f.time - time) < 0.001);
+  const others = record.cropKeyframes.filter((f) => f !== match);
+  if (patch === null)
+    return !match || match.cut || !others.length ? record : { ...record, cropKeyframes: others };
+  const zoom = clamp(
+    patch.zoom ?? base.width / current.width,
+    Math.min(base.width, base.height),
+    2.5,
+  );
+  const width = base.width / zoom,
+    height = base.height / zoom;
+  const x = (patch.centerX ?? current.x + current.width / 2) - width / 2;
+  const y = (patch.centerY ?? current.y + current.height / 2) - height / 2;
+  const frame = {
+    ...match,
+    time: match?.time ?? time,
+    manual: true,
+    ...normalizeCrop({ x, y, width, height }, true),
+  };
+  return {
+    ...record,
+    presentation: "adaptive",
+    cropKeyframes: [...others, frame].sort((a, b) => a.time - b.time),
+  };
+}
+
+export function cameraReviews(record, start, end) {
+  const warnings = [];
+  if (!record?.analysisTrack || record.presentation === "safe-contain") return warnings;
+  const samples = record.analysisTrack.samples;
+  // A still only has one detection. A pan or manual zoom can introduce
+  // clipping later, so check the camera keys against the same subject.
+  const checks =
+    samples.length === 1
+      ? record.cropKeyframes.map((k) => ({ ...samples[0], time: k.time }))
+      : samples;
+  if (samples.length > 1 && start < samples[0].time - 0.001)
+    warnings.push({ time: start, end: Math.min(end, samples[0].time), reason: "missing" });
+  let previous = null;
+  for (const sample of checks) {
+    const { time, subject } = sample;
+    if (time < start || time > end) continue;
+    const crop = resolveSmartFrameCropAtTime(record, time);
+    const box = record.settings.mode === "camera" && subject?.face ? subject.face : subject?.box;
+    let reason = null;
+    if (!box) reason = "missing";
+    else {
+      const clearance = Math.min(
+        (box.xMin - crop.x) / crop.width,
+        (crop.x + crop.width - box.xMax) / crop.width,
+        (box.yMin - crop.y) / crop.height,
+        (crop.y + crop.height - box.yMax) / crop.height,
+      );
+      if (clearance < -0.002) reason = "clipped";
+      else if (subject.edge && record.settings.mode === "protect") reason = "edge";
+      else if (clearance < 0.03) reason = "near";
+      else if (samples.length > 1 && previous !== null && time - previous > 0.26) reason = "sparse";
+    }
+    const last = warnings.at(-1);
+    if (reason) {
+      if (last?.reason === reason && previous === last.end && !sample.cut) last.end = time;
+      else warnings.push({ time, end: time, reason });
+    }
+    previous = time;
+  }
+  if (samples.length > 1 && end > samples.at(-1).time + 0.001)
+    warnings.push({ time: Math.max(start, samples.at(-1).time), end, reason: "missing" });
+  return warnings;
 }

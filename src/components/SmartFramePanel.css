@@ -1,0 +1,384 @@
+.voice-panel .smart-frame-panel {
+  --sf-line: var(--editor-line, rgba(144, 168, 187, 0.2));
+  --sf-surface: var(--editor-control, #191f25);
+  --sf-fg: var(--editor-text, #e6f0f3);
+  --sf-accent: var(--editor-accent, #5fe7d5);
+  --sf-muted: var(--editor-muted, #98a9b5);
+  gap: 12px;
+  color: var(--sf-fg);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.sf-stack,
+.sf-tuning,
+.sf-key-editor,
+.sf-result {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: 10px;
+  min-width: 0;
+  padding: 0;
+  margin: 0;
+  border: 0;
+}
+.smart-frame-panel > * {
+  flex-shrink: 0;
+  min-width: 0;
+}
+.smart-frame-panel .smart-frame-section-heading {
+  margin: 2px 0 0;
+}
+.smart-frame-panel .smart-frame-section-heading strong {
+  flex-shrink: 0;
+  font-size: 12px;
+}
+.smart-frame-panel .smart-frame-section-heading span {
+  font-size: 11px;
+  color: var(--sf-muted);
+}
+.sf-name {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 56%;
+  min-width: 0;
+}
+.sf-name svg {
+  vertical-align: -2px;
+  margin-right: 4px;
+  font-size: 13px;
+}
+.sf-modes,
+.sf-motions,
+.sf-presets,
+.sf-axes {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 5px;
+}
+.sf-presets {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.sf-axes {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+.sf-modes,
+.sf-motions {
+  border-radius: 11px;
+  border: 1px solid var(--sf-line);
+  background: rgba(0, 0, 0, 0.15);
+  padding: 3px;
+  gap: 2px;
+}
+.smart-frame-panel :is(.sf-modes, .sf-presets, .sf-motions, .sf-key-editor, .sf-reviews) button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 6px 4px;
+  min-height: 31px;
+  min-width: 0;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--sf-muted);
+  font-size: 11px;
+  font-weight: 550;
+  line-height: 1.3;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+.smart-frame-panel .sf-modes button {
+  flex-direction: column;
+  min-height: 54px;
+}
+.smart-frame-panel .sf-presets button {
+  border-color: var(--sf-line);
+  background: var(--sf-surface);
+}
+.smart-frame-panel :is(.sf-modes, .sf-presets, .sf-motions, .sf-key-editor) button:enabled:hover {
+  color: var(--sf-fg);
+  background: rgba(174, 212, 229, 0.08);
+}
+.smart-frame-panel button[aria-pressed="true"]:not(.smart-frame-compare button),
+.smart-frame-panel .sf-key-editor button.is-active {
+  color: var(--sf-accent);
+  background: var(--editor-active, rgba(86, 229, 215, 0.1));
+  border-color: var(--editor-active-line, rgba(86, 229, 215, 0.35));
+}
+.sf-stack:disabled,
+.sf-key-editor button:disabled,
+.sf-slider:has(input:disabled) {
+  opacity: 0.5;
+}
+.sf-stack:disabled button,
+.sf-key-editor button:disabled {
+  cursor: default;
+}
+.smart-frame-panel .smart-frame-ratios {
+  gap: 6px;
+}
+.smart-frame-panel .smart-frame-ratios button {
+  min-height: 62px;
+  gap: 5px;
+  grid-template-rows: 26px 15px;
+  padding: 7px 3px;
+}
+.smart-frame-panel .sf-help,
+.smart-frame-panel .sf-error {
+  color: var(--sf-muted);
+  margin: 0;
+  font-size: 11px;
+  line-height: 1.55;
+}
+.sf-choice {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.65fr);
+  gap: 8px;
+  align-items: center;
+}
+.smart-frame-panel .sf-choice select {
+  min-width: 0;
+  width: 100%;
+  min-height: 34px;
+  color: var(--sf-fg);
+  background-color: var(--sf-surface);
+  border: 1px solid var(--sf-line);
+  border-radius: 8px;
+  font-size: 12px;
+  text-overflow: ellipsis;
+  padding-inline: 9px 23px;
+}
+.smart-frame-panel .smart-frame-analyze,
+.smart-frame-panel .smart-frame-actions button {
+  margin: 0;
+  min-height: 36px;
+  height: auto;
+  white-space: normal;
+  padding: 8px;
+}
+.sf-key-editor {
+  padding: 10px;
+  gap: 8px;
+  border-radius: 11px;
+  border: 1px solid var(--sf-line);
+  background: var(--sf-surface);
+}
+.sf-key-editor .smart-frame-section-heading {
+  gap: 7px;
+}
+.sf-key-editor .smart-frame-section-heading span {
+  margin-left: auto;
+}
+.sf-key-strip {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.sf-key-editor button {
+  flex: 0 0 28px;
+}
+.sf-key-editor button svg {
+  font-size: 16px;
+}
+.sf-key-lane {
+  position: relative;
+  flex: 1;
+  margin-inline: 5px;
+  height: 30px;
+}
+.sf-key-lane::before {
+  content: "";
+  position: absolute;
+  inset: 50% 0 auto;
+  height: 2px;
+  background: #455360;
+}
+.sf-key-lane i,
+.sf-key-lane b {
+  position: absolute;
+  top: 50%;
+  width: 6px;
+  height: 6px;
+  transform: translate(-50%, -50%) rotate(45deg);
+  background: #9eacb8;
+  border-radius: 1px;
+  pointer-events: none;
+}
+.sf-key-lane i.is-manual {
+  background: var(--sf-accent);
+  width: 8px;
+  height: 8px;
+  z-index: 1;
+}
+.sf-key-lane b {
+  height: 21px;
+  width: 2px;
+  background: #fff;
+  transform: translate(-50%, -50%);
+  z-index: 2;
+}
+.sf-key-lane input[type="range"] {
+  cursor: ew-resize;
+  position: absolute;
+  inset: 0 -8px;
+  width: calc(100% + 16px);
+  height: 100%;
+  opacity: 0;
+  margin: 0;
+}
+.sf-key-lane:focus-within {
+  outline: 2px solid var(--sf-accent);
+  border-radius: 3px;
+}
+.smart-frame-panel .sf-slider {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 4px 6px;
+  align-items: center;
+  font-size: 11px;
+  margin: 0;
+  min-width: 0;
+  color: var(--sf-fg);
+}
+.sf-slider output {
+  color: var(--sf-accent);
+}
+.sf-slider input[type="range"] {
+  grid-column: 1/-1;
+  min-width: 0;
+  width: 100%;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--sf-accent);
+}
+.sf-tuning {
+  gap: 9px;
+  border-top: 1px solid var(--sf-line);
+  padding-top: 11px;
+}
+.sf-reviews {
+  display: grid;
+  gap: 5px;
+  overflow: auto;
+  max-height: 112px;
+}
+.smart-frame-panel .sf-reviews button,
+.smart-frame-panel .sf-error {
+  color: #fac482;
+  border: 1px solid #edb66735;
+  background: #edb6670c;
+  border-radius: 8px;
+  padding: 8px;
+  text-align: left;
+}
+.sf-reviews button span {
+  margin-right: auto;
+}
+.sf-reviews svg {
+  font-size: 14px;
+  flex-shrink: 0;
+}
+.sf-reviews button:hover {
+  filter: brightness(1.2);
+}
+.smart-frame-panel .smart-frame-remove {
+  padding: 7px;
+  font-size: 11px;
+}
+@media (max-width: 760px) {
+  .smart-frame-panel :is(.sf-modes, .sf-presets, .sf-motions, .sf-key-editor) button {
+    min-height: 36px;
+  }
+  .sf-key-editor button {
+    flex-basis: 32px;
+  }
+}
+.sf-slider input[type="range"] {
+  appearance: none;
+  background: transparent;
+  cursor: pointer;
+  padding: 0;
+}
+.sf-slider input[type="range"]::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: 4px;
+  background: linear-gradient(to right, var(--sf-accent) 0 var(--fill), #36424a var(--fill) 100%);
+}
+.sf-slider input[type="range"]::-webkit-slider-thumb {
+  appearance: none;
+  width: 12px;
+  height: 12px;
+  margin-top: -4px;
+  background: #a0faf0;
+  border-radius: 50%;
+  box-shadow: 0 0 0 2px #17272d;
+}
+.sf-slider input[type="range"]::-moz-range-track {
+  height: 4px;
+  background: #36424a;
+}
+.sf-slider input[type="range"]::-moz-range-progress {
+  height: 4px;
+  background: var(--sf-accent);
+}
+.sf-slider input[type="range"]::-moz-range-thumb {
+  border: 0;
+  background: #a0faf0;
+}
+.sf-key-lane em {
+  position: absolute;
+  top: 3px;
+  height: 3px;
+  background: #ffc27a;
+  border-radius: 3px;
+  min-width: 3px;
+  pointer-events: none;
+}
+.sf-reviews time {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  font-size: 10px;
+}
+.smart-frame-panel .sf-key-editor .smart-frame-section-heading strong {
+  min-width: 0;
+  flex-shrink: 1;
+}
+
+/* Keep the real player and transport visible while editing camera keys.
+   This only changes the phone sheet for Smart Framing. */
+@media (max-width: 760px) and (min-height: 500px) {
+  .app-shell.mobile-panel-inspector:has(.smart-frame-panel) {
+    --mobile-sheet-height: clamp(240px, 47dvh, 540px);
+    grid-template-rows: auto minmax(0, 1fr) calc(var(--mobile-sheet-height) + 8px) auto;
+  }
+  .app-shell.mobile-panel-inspector:has(.smart-frame-panel) .preview-stage:not(.is-focus-preview) {
+    position: relative;
+    min-height: 0;
+    z-index: 90;
+  }
+  .app-shell.mobile-panel-inspector:has(.smart-frame-panel) .voice-panel {
+    box-shadow: 0 -4px 12px rgba(0, 0, 0, 0.32);
+  }
+  .app-shell.mobile-panel-inspector:has(.smart-frame-panel) .mobile-sheet-backdrop {
+    backdrop-filter: none;
+  }
+  .smart-frame-panel .smart-frame-actions {
+    position: static;
+    padding: 0;
+    background: none;
+  }
+}
+
+/* The framing panel already identifies the tool. On a small vertical
+   preview the extra badge can obscure exactly the face being adjusted. */
+.app-shell.mobile-panel-inspector:has(.smart-frame-panel)
+  .preview-frame.has-smart-crop
+  .preview-ai-badges {
+  display: none;
+}

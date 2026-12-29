@@ -49,14 +49,10 @@ export function usePreviewModel(d) {
       ? "50% 50%"
       : getObjectPositionForCrop(previewSmartCropRect)
     : "50% 50%";
-  const previewSmartBackgroundPosition = previewSmartCropRect
-    ? getObjectPositionForCrop(previewSmartCropRect)
-    : "50% 50%";
-
   return {
     effectiveCaptionPlacement, previewSmartCropRect, previewVisionAnalysis,
     previewVisionFrameSize, previewVisionMaskUrl, previewVisionOptions,
-    previewSmartBackgroundPosition, previewVisualObjectFit, previewVisualObjectPosition,
+    previewVisualObjectFit, previewVisualObjectPosition,
     previewVisualRenderSrc,
   };
 }

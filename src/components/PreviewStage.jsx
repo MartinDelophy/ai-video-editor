@@ -260,7 +260,6 @@ export function PreviewStage({
   backgroundRemoved = false,
   smartCropActive = false,
   smartFramePresentation = "crop",
-  smartFrameBackgroundPosition = "50% 50%",
   captionAvoidanceActive = false,
   setFitMode,
   captionsEnabled,
@@ -339,7 +338,6 @@ export function PreviewStage({
   const previewOverlays = [...visualOverlays, ...upcomingOverlays].sort((a, b) => (a.layer || 1) - (b.layer || 1));
 
   const previewImageRef = useRef(null);
-  const smartBackgroundVideoRef = useRef(null);
   const depthCanvasRef = useRef(null);
   const lastReportedVideoTimeRef = useRef(-Infinity);
   const latestPlaybackRef = useRef({ isPlaying, trackVisibility });
@@ -362,6 +360,8 @@ export function PreviewStage({
   const protectedPrimary = trackVisibility.image && (hasRedactions(visualEffects) || hasRedactions(previewTransition?.next));
   const protectedOverlay = visualOverlays.some(hasRedactions);
   const protectedPreview = protectedPrimary || protectedOverlay;
+  const framing = trackVisibility.image && Boolean(smartCropActive || previewTransition?.next?.smartFrame?.enabled);
+  const compositeBase = protectedPreview || framing;
   const hasPreviewContent = Boolean(previewVisualSrc || hasStickerOverlay || visualOverlays.length);
   const baseRenderedVisualSrc = previewVisualRenderSrc || previewVisualSrc;
   const primarySplitCell = normalizeSplitScreenRect(previewVisualSegment?.splitScreenRect);
@@ -370,18 +370,6 @@ export function PreviewStage({
   const activeObjectPosition = visualObjectPosition || "50% 50%";
   const smartContainActive = smartCropActive && smartFramePresentation === "safe-contain";
 
-  const syncSmartBackgroundVideo = (sourceVideo) => {
-    const backgroundVideo = smartBackgroundVideoRef.current;
-    if (!backgroundVideo || !sourceVideo) return;
-    if (Math.abs(backgroundVideo.currentTime - sourceVideo.currentTime) > 0.04) {
-      backgroundVideo.currentTime = sourceVideo.currentTime;
-    }
-    if (sourceVideo.paused) backgroundVideo.pause();
-    else void backgroundVideo.play().catch(() => {});
-  };
-  useLayoutEffect(() => {
-    if (smartContainActive) syncSmartBackgroundVideo(previewVideoRef.current);
-  }, [smartContainActive, primaryPreviewKey, playbackSrc, previewVideoRef]);
   const visualTransform = resolveVisualTransform(visualEffects?.keyframes, visualLocalTime, visualEffects?.baseTransform);
   const visualAnimation = resolveVisualClipAnimation(visualEffects?.animation, visualLocalTime, visualEffects?.duration);
   const visualMask = visualEffects?.mask ?? {};
@@ -799,7 +787,7 @@ export function PreviewStage({
   const transitionVideoRef = useRef(null);
   useLayoutEffect(() => {
     const video = transitionVideoRef.current;
-    if (!video || !protectedPreview || isMaskTransition(previewTransition?.id)) return;
+    if (!video || !compositeBase || isMaskTransition(previewTransition?.id)) return;
     const sync = () => {
       if (!Number.isFinite(video.duration)) return;
       const local = previewTransition.progress * previewTransition.duration;
@@ -814,7 +802,7 @@ export function PreviewStage({
     video.addEventListener("loadedmetadata", sync);
     sync();
     return () => video.removeEventListener("loadedmetadata", sync);
-  }, [protectedPreview, previewTransition, transitionPlaybackSrc, isPlaying]);
+  }, [compositeBase, previewTransition, transitionPlaybackSrc, isPlaying]);
 
   const transitionLayer = previewTransition?.next?.src && trackVisibility.image ? (
     <div className={`preview-transition-layer type-${previewTransition.id}${geometricTransition ? " preview-mask-transition-front" : ""}`} style={{ "--transition-progress": previewTransition.progress, ...(geometricTransition ? { opacity: 1 } : {}) }}>
@@ -828,7 +816,7 @@ export function PreviewStage({
           onLoadedData={geometricTransition ? ({ currentTarget: video }) => { if (!video.seeking) video.style.visibility = ""; } : undefined}
           onSeeked={geometricTransition ? ({ currentTarget: video }) => { video.style.visibility = ""; } : undefined}
           onError={() => { if (transitionPlaybackSrc !== previewTransition.next.src) proxy.cancel(previewTransition.next.src); }}
-          src={transitionPlaybackSrc} crossOrigin="anonymous" muted playsInline autoPlay={!geometricTransition && !protectedPreview} preload="auto"
+          src={transitionPlaybackSrc} crossOrigin="anonymous" muted playsInline autoPlay={!geometricTransition && !compositeBase} preload="auto"
           style={{ objectFit: geometricTransition ? previewTransition.next.fitMode || activeObjectFit : activeObjectFit, objectPosition: activeObjectPosition, maskImage: geometricTransition?.maskImage, maskSize: "100% 100%" }} />
       ) : (
         <img src={previewTransition.next.src} alt="" crossOrigin="anonymous" style={{ objectFit: geometricTransition ? previewTransition.next.fitMode || activeObjectFit : activeObjectFit, objectPosition: activeObjectPosition, maskImage: geometricTransition?.maskImage, maskSize: "100% 100%" }} />
@@ -917,7 +905,7 @@ export function PreviewStage({
           >
             <div className="caption-canvas-guide is-vertical" aria-hidden="true" />
             <div className="caption-canvas-guide is-horizontal" aria-hidden="true" />
-            {protectedPreview && previewVisionMaskUrl ? <img hidden className="redaction-source-mask" src={previewVisionMaskUrl} alt="" /> : null}
+            {compositeBase && previewVisionMaskUrl ? <img hidden className="redaction-source-mask" src={previewVisionMaskUrl} alt="" /> : null}
             <div className="primary-split-viewport" style={primarySplitStyle}>
             {renderedVisualSrc && trackVisibility.image && subjectEffectActive ? (
               <div className={`subject-effect-preview is-background-${normalizedSubjectEffect.background.mode}`} data-preview-track="image" data-preview-clip-id={previewVisualSegment?.id} aria-hidden="true"
@@ -958,24 +946,6 @@ export function PreviewStage({
                 aria-hidden={replacesBackground ? "true" : undefined}
                 onPointerDown={replacesBackground ? undefined : selectPrimaryVisual}
               >
-                {smartContainActive && previewVisualType === "image" ? <img
-                  className="smart-frame-fill-background"
-                  src={renderedVisualSrc}
-                  alt=""
-                  crossOrigin="anonymous"
-                  style={{ objectPosition: smartFrameBackgroundPosition }}
-                /> : null}
-                {smartContainActive && previewVisualType === "video" ? <video
-                  ref={smartBackgroundVideoRef}
-                  className="smart-frame-fill-background"
-                  src={playbackSrc}
-                  crossOrigin="anonymous"
-                  muted
-                  playsInline
-                  preload="metadata"
-                  aria-hidden="true"
-                  style={{ objectPosition: smartFrameBackgroundPosition }}
-                /> : null}
                 {previewVisualType === "image" ? <img
                   ref={previewImageRef}
                   src={renderedVisualSrc}
@@ -1011,7 +981,6 @@ export function PreviewStage({
                     video.playbackRate = getVisualPlaybackRateAtTime(previewVisualSegment, visualLocalTime);
                     if ("preservesPitch" in video) video.preservesPitch = true;
                     setTimelineAudioGain(video, getAudioSegmentPreviewVolume({ ...previewVisualSegment, start: 0 }, visualLocalTime), previewVisualSegment?.spatialEffect, previewVisualSegment?.spatialAmount);
-                    syncSmartBackgroundVideo(video);
                     requestLatestVideoFrame(video, Math.max(0, Math.min(sourceTime, maxTime)), {
                       immediate: true,
                       onDecoded: () => {
@@ -1026,12 +995,10 @@ export function PreviewStage({
                     });
                   }}
                   onTimeUpdate={standby ? undefined : (event) => {
-                    syncSmartBackgroundVideo(event.currentTarget);
                     if (!event.currentTarget.seeking && !event.currentTarget.__timelineFramePending) onPreviewVideoTimeUpdate?.(event.currentTarget.currentTime);
                   }}
                   onSeeked={standby ? undefined : (event) => {
                     setDecodedFrameRevision((revision) => revision + 1);
-                    syncSmartBackgroundVideo(event.currentTarget);
                     // Native seek completion is sufficient to resume decoding,
                     // including low-frame-rate sources whose causal PTS can be
                     // farther from the requested clock. PTS publication still
@@ -1075,10 +1042,10 @@ export function PreviewStage({
             ) : null}
             {!geometricTransition ? transitionLayer : null}
             </div>
-            {protectedPreview || (effectClips.length > 0 && renderedVisualSrc && trackVisibility.image) ? (
+            {compositeBase || (effectClips.length > 0 && renderedVisualSrc && trackVisibility.image) ? (
               <TimelineEffectPreview
                 key={protectedPreview ? "redacted" : "effects"}
-                redacting={protectedPreview} protectOverlays={protectedOverlay}
+                redacting={protectedPreview} compositeBase={compositeBase} protectOverlays={protectedOverlay}
                 blank={!renderedVisualSrc || !trackVisibility.image}
                 isPlaying={isPlaying} timelineScrubbingRef={timelineScrubbingRef}
                 markers={timelineMarkers} overlays={visualOverlays} clips={effectClips}

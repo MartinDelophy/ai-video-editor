@@ -33,6 +33,7 @@ Für sämtliche rechtlichen Folgen eines Verstoßes gegen diese Anforderungen is
 ## Projektneuigkeiten
 
 - **2026-12-29** — Verbinde HaryAI mit deinem eigenen API-Schlüssel, um aus Text oder einem Bild Videos zu erstellen. Mit Studio Router kannst du Bilder und Videos erzeugen. Acht Cloud-Plugins übernehmen Kameraführung oder Bewegungen aus einem [Referenzvideo](docs/video-reference.md). Puter kann Clips bearbeiten und ComfyUI kann sie in einen Workflow laden.
+  - [Intelligenter Bildausschnitt](docs/smart-framing.md) bietet Vorgaben für Vortrag, Tanz, Interview und Sport. Die Kamera folgt der Person und zoomt bei großen Gesten heraus. Über Warnungen gelangst du direkt zu den Keyframes. Beim Ziehen des Zeitreglers bleibt die Vorschau mit Verdeckung sichtbar.
   - Mit **Intelligent verdecken** kannst du Gesichter erkennen oder Kennzeichen und Chats markieren. Mosaik, Unschärfe oder eine Farbfläche folgen dem Ziel lokal auf deinem Gerät. Geht das Ziel verloren, wird das gesamte Clipbild verdeckt. Markiere das Ziel erneut und prüfe das exportierte Video vor dem Teilen.
 - **2026-12-28** — Optischer Fluss sorgt bei sprechenden Avataren für flüssigere Blinzel- und Lippenbewegungen. Nach einem WebGPU-Ausfall versucht der Editor es automatisch erneut. Im Modus „Hohe Qualität“ lässt sich das Rendern nach einem Neuladen im selben Browser mit denselben Medien und Einstellungen fortsetzen.
   - Drei neue Effekte folgen den Gesichtsbewegungen — Glasfalter, Mondkrone und Cybervisier.

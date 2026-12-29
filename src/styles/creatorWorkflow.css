@@ -109,7 +109,7 @@
   outline: 2px solid var(--editor-accent);
   outline-offset: -2px;
 }
-:is(.voice-panel, .media-panel) :is(.plugin-field input, .plugin-field select, .plugin-browser-tools select, .plugin-search, .caption-grouping-select select),
+:is(.voice-panel, .media-panel) :is(.plugin-field input, .plugin-field select, .plugin-browser-tools :is(input, select), .caption-grouping-select select),
 .export-settings-popover :is(.export-setting-field input, .export-setting-field select) {
   min-height: var(--editor-control-height);
   height: var(--editor-control-height);
@@ -253,11 +253,43 @@
 /* The catalog and the connection form use the same capability names. */
 .media-panel .plugin-catalog-panel { overflow: hidden; gap: 10px; }
 .media-panel .plugin-catalog-heading h2 { margin: 0 0 4px; }
-.plugin-browser-tools { display: grid; gap: 8px; flex: none; }
-.plugin-browser-tools select { min-width: 0; max-width: 100%; padding-inline: 10px; cursor: pointer; }
-.plugin-browser-tools .plugin-search:focus-within { border-color: var(--editor-active-line); }
-.plugin-browser-tools .plugin-search input:focus-visible { outline: none; }
-.plugin-browser-tools .plugin-search input::placeholder, .plugin-field input::placeholder { color: #8799a5; }
+.plugin-browser-tools {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  flex: none;
+  container-type: inline-size;
+}
+/* Only the native control paints the field and its focus indicator. */
+.plugin-browser-tools label { position: relative; display: flex; align-items: center; min-width: 0; }
+.plugin-browser-tools svg {
+  position: absolute;
+  inset-inline-start: 10px;
+  color: var(--editor-muted);
+  pointer-events: none;
+}
+.plugin-mode-filter select + svg { inset-inline: auto 10px; }
+.plugin-browser-tools :is(input, select) {
+  width: 100%;
+  min-width: 0;
+  padding: 0;
+  padding-inline: 33px 10px;
+  text-overflow: ellipsis;
+}
+.plugin-browser-tools select { appearance: none; padding-inline-end: 30px; cursor: pointer; }
+@container (max-width: 271px) {
+  .media-panel .plugin-browser-tools :is(input, select) { font-size: 11.5px; }
+}
+.plugin-search input { caret-color: var(--editor-accent); }
+.plugin-search input::placeholder, .plugin-field input::placeholder { color: #8799a5; }
+.media-panel .plugin-browser-tools :is(input, select):hover { border-color: #ffffff36; }
+.media-panel .plugin-browser-tools :is(input, select):focus {
+  border-color: var(--editor-accent);
+  outline: 1px solid var(--editor-accent);
+  outline-offset: -1px;
+  box-shadow: none;
+}
+.plugin-browser-tools label:focus-within svg { color: var(--editor-accent); }
 .media-panel .plugin-card-list { grid-auto-rows: max-content; grid-template-columns: minmax(0, 1fr); flex: 1 1 0; overflow-y: auto; overscroll-behavior: contain; padding-right: 4px; scrollbar-width: auto; }
 .media-panel .plugin-card-list::-webkit-scrollbar { display: block; width: var(--scrollbar-size); }
 .media-panel .plugin-card { width: 100%; height: auto; min-width: 0; padding: 10px; gap: 8px; align-items: start; grid-template-columns: 34px minmax(0, 1fr); }

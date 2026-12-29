@@ -25,11 +25,13 @@ test("config needs a key, and a workspace ID in regions without a legacy host", 
   assert.equal(wanApiBase({ region: "us-east-1", workspaceId: "ws-abc" }), "/api/wan/us-east-1/ws-abc/api/v1");
 });
 
+const PROBE_ID = "00000000-0000-0000-0000-000000000000";
+
 test("connect treats an unknown-task answer as a valid key and InvalidApiKey as rejected", async () => {
   const calls = [];
   const good = createWanAdapter({ fetchImpl: async (url, options) => {
     calls.push([url, options]);
-    return jsonResponse({ request_id: "r", output: { task_id: "x", task_status: "UNKNOWN" } });
+    return jsonResponse({ request_id: "r", output: { task_id: PROBE_ID, task_status: "UNKNOWN" } });
   } });
   const connection = await good.connect({ config: { apiKey: "sk-good" } });
   assert.equal(connection.state, "connected");
@@ -39,6 +41,27 @@ test("connect treats an unknown-task answer as a valid key and InvalidApiKey as 
 
   const bad = createWanAdapter({ fetchImpl: async () => jsonResponse({ code: "InvalidApiKey", message: "Invalid API-key provided." }, 401) });
   await assert.rejects(() => bad.connect({ config: { apiKey: "sk-bad" } }), (error) => error.code === "wan_unauthorized");
+});
+
+test("connect accepts a not-found answer for the made-up task id", async () => {
+  const adapter = createWanAdapter({ fetchImpl: async () => jsonResponse({ code: "NotFound", message: "Not found" }, 404) });
+  assert.equal((await adapter.connect({ config: { apiKey: "sk" } })).state, "connected");
+});
+
+test("connect refuses any answer that is not the documented unknown-task lookup", async () => {
+  const answers = [
+    ["a server error", jsonResponse({ code: "InternalError", message: "boom" }, 500)],
+    ["a bad request", jsonResponse({ code: "InvalidParameter", message: "workspace" }, 400)],
+    ["another task status", jsonResponse({ request_id: "r", output: { task_id: PROBE_ID, task_status: "SUCCEEDED" } })],
+    ["another task id", jsonResponse({ request_id: "r", output: { task_id: "x", task_status: "UNKNOWN" } })],
+    ["no task id", jsonResponse({ request_id: "r", output: { task_status: "UNKNOWN" } })],
+    ["no output", jsonResponse({ request_id: "r" })],
+    ["an empty body", jsonResponse(null)],
+  ];
+  for (const [label, response] of answers) {
+    const adapter = createWanAdapter({ fetchImpl: async () => response });
+    await assert.rejects(() => adapter.connect({ config: { apiKey: "sk" } }), (error) => error.code === "wan_connect_unverified", label);
+  }
 });
 
 test("connect reports a missing relay when the host answers with HTML", async () => {
@@ -123,6 +146,51 @@ test("a failed task surfaces the Model Studio message", async () => {
     () => adapter.generate({ request: { prompt: "x" }, connection: { apiKey: "sk" } }),
     (error) => error.code === "wan_generation_failed" && /inappropriate/.test(error.message),
   );
+});
+
+// A Wan task cannot be stopped once submitted and is billed, so cancel only
+// agrees before the submit.
+function stoppableAdapter() {
+  const calls = [];
+  let releaseFrame;
+  const frameReady = new Promise((resolve) => { releaseFrame = resolve; });
+  let submitted;
+  const submittedNow = new Promise((resolve) => { submitted = resolve; });
+  const adapter = createWanAdapter({
+    pollIntervalMs: 1,
+    blobToDataUrlImpl: async () => { await frameReady; return "data:image/png;base64,AA=="; },
+    fetchImpl: async (url, options = {}) => {
+      calls.push([url, options]);
+      if (url.endsWith("video-synthesis")) { submitted(); return jsonResponse({ output: { task_id: "t9", task_status: "PENDING" } }); }
+      if (url.endsWith("/tasks/t9")) return jsonResponse({ output: { task_id: "t9", task_status: "SUCCEEDED", video_url: "https://x.aliyuncs.com/v.mp4" } });
+      if (url === "/api/wan-result") return jsonResponse({});
+      throw new Error(`Unexpected request: ${url}`);
+    },
+  });
+  const request = { prompt: "x", firstFrame: new Blob(["png"], { type: "image/png" }) };
+  return { adapter, calls, releaseFrame, submittedNow, request };
+}
+
+test("cancel before the submit stops the job and nothing is ever submitted", async () => {
+  const { adapter, calls, releaseFrame, request } = stoppableAdapter();
+  const controller = new AbortController();
+  const running = adapter.generate({ request, connection: { apiKey: "sk" }, signal: controller.signal });
+  assert.equal(await adapter.cancel(), true, "nothing submitted yet, so the job may be dropped");
+  releaseFrame();
+  await assert.rejects(running, (error) => error.name === "AbortError");
+  assert.equal(calls.length, 0, "no request reached Model Studio");
+});
+
+test("cancel after the submit answers too late, and the paid video still arrives", async () => {
+  const { adapter, calls, releaseFrame, submittedNow, request } = stoppableAdapter();
+  const running = adapter.generate({ request, connection: { apiKey: "sk" } });
+  releaseFrame();
+  await submittedNow;
+  assert.equal(await adapter.cancel(), false, "a submitted Wan task cannot be stopped");
+  const { outputs } = await running;
+  assert.equal(outputs[0].type, "video");
+  assert.equal(calls.filter(([url]) => url.endsWith("video-synthesis")).length, 1);
+  assert.equal(await adapter.cancel(), true, "with no job running there is nothing to keep");
 });
 
 test("a submit is never retried on 429", async () => {

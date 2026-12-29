@@ -40,6 +40,7 @@ export const WAN_MODELS = Object.freeze({
 export const WAN_DEFAULT_MODEL = "wan3.0-video";
 
 const RUNNING_STATUSES = new Set(["PENDING", "RUNNING"]);
+const PROBE_TASK_ID = "00000000-0000-0000-0000-000000000000";
 const MAX_PROMPT = 5000;
 const MAX_IMAGE_BYTES = 20 * 1024 * 1024;
 const IMAGE_TYPES = new Set(["image/jpeg", "image/png", "image/bmp", "image/webp"]);
@@ -241,17 +242,112 @@ export function createWanAdapter({
     }
   }
 
+  async function runTask({ apiKey, base, request, signal, onState, run }) {
+    const task = await buildWanTask(request, { blobToDataUrlImpl });
+    // Checked in the same tick as the submit, so a Stop that was told
+    // "nothing submitted" can never be followed by a billed task.
+    if (run.stopped || signal?.aborted) throw signal?.reason || new DOMException("Aborted", "AbortError");
+    run.submitted = true;
+    const created = await requestJson(apiKey, `${base}/services/aigc/video-generation/video-synthesis`, { method: "POST", body: task, signal, async: true });
+    const taskId = String(created?.output?.task_id || "");
+    if (!taskId) throw wanError("wan_request_failed", "Model Studio did not return a task id.");
+    onState?.("queued");
+
+    const taskUrl = `${base}/tasks/${encodeURIComponent(taskId)}`;
+    const pollController = new AbortController();
+    const pollSignal = pollController.signal;
+    const onAbort = () => pollController.abort(signal.reason);
+    if (signal?.aborted) onAbort();
+    signal?.addEventListener("abort", onAbort, { once: true });
+    const timer = setTimeout(() => pollController.abort(
+      wanError("wan_generation_timeout", `Wan task ${taskId} did not finish in time. It may still finish in the Model Studio console.`),
+    ), maxPollMs);
+    let answer = created;
+    try {
+      let status = String(answer?.output?.task_status || "PENDING");
+      while (RUNNING_STATUSES.has(status)) {
+        onState?.("running");
+        await sleep(pollIntervalMs, pollSignal);
+        answer = await requestJson(apiKey, taskUrl, { signal: pollSignal });
+        status = String(answer?.output?.task_status || "");
+      }
+      if (status === "FAILED") {
+        const detail = String(answer.output.message || "");
+        throw wanError("wan_generation_failed", detail || `Wan task ${taskId} failed.`, { detail: answer.output.code ? `${answer.output.code}: ${detail}` : detail });
+      }
+      if (status === "CANCELED") throw wanError("wan_generation_failed", `Wan task ${taskId} was cancelled.`);
+      if (status === "UNKNOWN") throw wanError("wan_generation_failed", `Wan task ${taskId} expired or is unknown.`);
+      if (status !== "SUCCEEDED") throw wanError("wan_request_failed", `Wan task ${taskId} answered an unknown status (${status}).`);
+    } catch (error) {
+      if (pollSignal.aborted && !signal?.aborted) throw pollSignal.reason;
+      throw error;
+    } finally {
+      clearTimeout(timer);
+      signal?.removeEventListener("abort", onAbort);
+    }
+
+    const videoUrl = answer.output.video_url;
+    if (typeof videoUrl !== "string" || !videoUrl) throw wanError("wan_no_result", "Wan finished without a downloadable video.");
+    const blob = await download(videoUrl, signal);
+    const model = answer.usage?.served_model || task.model;
+    const durationSeconds = Number(answer.usage?.output_video_duration ?? answer.usage?.duration) || task.parameters.duration;
+    const prompt = task.input.prompt || "";
+    return {
+      outputs: [{
+        type: "video",
+        blob,
+        mimeType: blob.type || "video/mp4",
+        fileName: `${prompt.slice(0, 34) || "Wan generation"}.mp4`,
+        durationSeconds,
+        prompt,
+        providerLabel: `Wan · ${WAN_MODELS[model]?.label || model}`,
+        provenance: {
+          provider: "Alibaba Cloud Model Studio",
+          model,
+          generationId: taskId,
+          generatedAt: new Date().toISOString(),
+          parameters: task.parameters,
+        },
+      }],
+    };
+  }
+
+  // The job that is generating now. Model Studio has no way to stop a video
+  // task once it is submitted, and a submitted task is billed, so a Stop can
+  // only be honoured before the submit.
+  let activeRun = null;
+
   return {
+    // false: too late, the task is submitted, so keep the job (and its paid
+    // result). true: nothing was submitted yet and nothing will be.
+    async cancel() {
+      if (!activeRun) return true;
+      if (activeRun.submitted) return false;
+      activeRun.stopped = true;
+      return true;
+    },
+
     async connect({ config, signal }) {
       const { apiKey, region, workspaceId } = normalizeWanConfig(config);
       const base = wanApiBase({ region, workspaceId }, relayBase);
       // There is no documented free key check. Looking up a task id that does
-      // not exist costs nothing: a bad key gets InvalidApiKey, a good one an
-      // UNKNOWN (or not-found) answer.
+      // not exist costs nothing: a bad key gets InvalidApiKey, a good one the
+      // documented answer for that id (task_status UNKNOWN) or a not-found.
+      // Any other answer (another error status, another shape, a different
+      // task id) does not prove that this key, region and workspace can
+      // generate, so it is refused rather than shown as connected.
+      let answer;
       try {
-        await requestJson(apiKey, `${base}/tasks/00000000-0000-0000-0000-000000000000`, { signal });
+        answer = await requestJson(apiKey, `${base}/tasks/${PROBE_TASK_ID}`, { signal });
       } catch (error) {
-        if (error?.code !== "wan_request_failed" || error.status !== 404) throw error;
+        if (error?.code !== "wan_request_failed") throw error;
+        // A not-found answer for the made-up id also shows the key works.
+        if (error.status === 404) return { state: "connected", endpoint: base, apiKey, region, workspaceId };
+        throw wanError("wan_connect_unverified", "Model Studio did not confirm this key for the chosen region and workspace.", { status: error.status, detail: error.detail || error.message });
+      }
+      const output = answer?.output;
+      if (output?.task_status !== "UNKNOWN" || output?.task_id !== PROBE_TASK_ID) {
+        throw wanError("wan_connect_unverified", "Model Studio did not confirm this key for the chosen region and workspace.", { detail: JSON.stringify(answer ?? null).slice(0, 300) });
       }
       return { state: "connected", endpoint: base, apiKey, region, workspaceId };
     },
@@ -260,69 +356,13 @@ export function createWanAdapter({
       const apiKey = String(connection?.apiKey || "").trim();
       if (!apiKey) throw wanError("wan_api_key_required", "Connect Wan with your Model Studio API key first.");
       const base = wanApiBase({ region: connection.region || WAN_DEFAULT_REGION, workspaceId: connection.workspaceId }, relayBase);
-      const task = await buildWanTask(request, { blobToDataUrlImpl });
-      const created = await requestJson(apiKey, `${base}/services/aigc/video-generation/video-synthesis`, { method: "POST", body: task, signal, async: true });
-      const taskId = String(created?.output?.task_id || "");
-      if (!taskId) throw wanError("wan_request_failed", "Model Studio did not return a task id.");
-      onState?.("queued");
-
-      const taskUrl = `${base}/tasks/${encodeURIComponent(taskId)}`;
-      const pollController = new AbortController();
-      const pollSignal = pollController.signal;
-      const onAbort = () => pollController.abort(signal.reason);
-      if (signal?.aborted) onAbort();
-      signal?.addEventListener("abort", onAbort, { once: true });
-      const timer = setTimeout(() => pollController.abort(
-        wanError("wan_generation_timeout", `Wan task ${taskId} did not finish in time. It may still finish in the Model Studio console.`),
-      ), maxPollMs);
-      let answer = created;
+      const run = { submitted: false, stopped: false };
+      activeRun = run;
       try {
-        let status = String(answer?.output?.task_status || "PENDING");
-        while (RUNNING_STATUSES.has(status)) {
-          onState?.("running");
-          await sleep(pollIntervalMs, pollSignal);
-          answer = await requestJson(apiKey, taskUrl, { signal: pollSignal });
-          status = String(answer?.output?.task_status || "");
-        }
-        if (status === "FAILED") {
-          const detail = String(answer.output.message || "");
-          throw wanError("wan_generation_failed", detail || `Wan task ${taskId} failed.`, { detail: answer.output.code ? `${answer.output.code}: ${detail}` : detail });
-        }
-        if (status === "CANCELED") throw wanError("wan_generation_failed", `Wan task ${taskId} was cancelled.`);
-        if (status === "UNKNOWN") throw wanError("wan_generation_failed", `Wan task ${taskId} expired or is unknown.`);
-        if (status !== "SUCCEEDED") throw wanError("wan_request_failed", `Wan task ${taskId} answered an unknown status (${status}).`);
-      } catch (error) {
-        if (pollSignal.aborted && !signal?.aborted) throw pollSignal.reason;
-        throw error;
+        return await runTask({ apiKey, base, request, signal, onState, run });
       } finally {
-        clearTimeout(timer);
-        signal?.removeEventListener("abort", onAbort);
+        if (activeRun === run) activeRun = null;
       }
-
-      const videoUrl = answer.output.video_url;
-      if (typeof videoUrl !== "string" || !videoUrl) throw wanError("wan_no_result", "Wan finished without a downloadable video.");
-      const blob = await download(videoUrl, signal);
-      const model = answer.usage?.served_model || task.model;
-      const durationSeconds = Number(answer.usage?.output_video_duration ?? answer.usage?.duration) || task.parameters.duration;
-      const prompt = task.input.prompt || "";
-      return {
-        outputs: [{
-          type: "video",
-          blob,
-          mimeType: blob.type || "video/mp4",
-          fileName: `${prompt.slice(0, 34) || "Wan generation"}.mp4`,
-          durationSeconds,
-          prompt,
-          providerLabel: `Wan · ${WAN_MODELS[model]?.label || model}`,
-          provenance: {
-            provider: "Alibaba Cloud Model Studio",
-            model,
-            generationId: taskId,
-            generatedAt: new Date().toISOString(),
-            parameters: task.parameters,
-          },
-        }],
-      };
     },
   };
 }

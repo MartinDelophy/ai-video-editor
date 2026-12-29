@@ -477,6 +477,7 @@ export const WAN_COPY = {
     wanNetworkError: "无法连接阿里云百炼。",
     wanRelayMissing: "Wan 中转服务不可用。请检查部署，或在本地运行 npm run dev。",
     wanAuthError: "密钥无效或不属于所选地域。",
+    wanConnectUnverified: "无法确认此密钥可用于所选地域和 Workspace。",
     wanWorkspaceError: "该地域需要有效的工作空间 ID（如 ws-xxxx）。",
     wanRateLimited: "请求过于频繁，请稍后重试。",
     wanCredits: "阿里云账户余额或额度不足。",
@@ -498,6 +499,7 @@ export const WAN_COPY = {
     wanNetworkError: "Could not reach Alibaba Cloud Model Studio.",
     wanRelayMissing: "Wan relay unavailable. Check the deployment or run npm run dev locally.",
     wanAuthError: "Invalid API key or region mismatch.",
+    wanConnectUnverified: "Couldn’t confirm this key for the region and workspace.",
     wanWorkspaceError: "A valid workspace ID (e.g. ws-xxxx) is required in this region.",
     wanRateLimited: "Too many requests. Try again later.",
     wanCredits: "Insufficient Alibaba Cloud balance or quota.",
@@ -520,6 +522,7 @@ export const WAN_COPY = {
     wanRelayMissing:
       "Wan 中継が利用できません。デプロイを確認するか、ローカルで npm run dev を実行してください。",
     wanAuthError: "キーが無効か、リージョンが一致しません。",
+    wanConnectUnverified: "このリージョンとワークスペースでキーを確認できませんでした。",
     wanWorkspaceError: "この地域では有効なワークスペース ID（例 ws-xxxx）が必要です。",
     wanRateLimited: "リクエストが多すぎます。しばらくしてから再試行してください。",
     wanCredits: "Alibaba Cloud の残高または利用枠が不足しています。",
@@ -543,6 +546,7 @@ export const WAN_COPY = {
     wanRelayMissing:
       "Wan 중계 서버를 사용할 수 없습니다. 배포를 확인하거나 로컬에서 npm run dev를 실행하세요.",
     wanAuthError: "키가 잘못되었거나 리전이 일치하지 않습니다.",
+    wanConnectUnverified: "이 리전과 워크스페이스에서 키를 확인하지 못했습니다.",
     wanWorkspaceError: "이 리전에는 유효한 워크스페이스 ID(예 ws-xxxx)가 필요합니다.",
     wanRateLimited: "요청이 너무 많습니다. 잠시 후 다시 시도하세요.",
     wanCredits: "Alibaba Cloud 잔액 또는 할당량이 부족합니다.",
@@ -565,6 +569,7 @@ export const WAN_COPY = {
     wanRelayMissing:
       "El servidor de enlace de Wan no está disponible. Revisa el despliegue o ejecuta npm run dev en local.",
     wanAuthError: "Clave no válida o de otra región.",
+    wanConnectUnverified: "No se pudo confirmar la clave para esta región y espacio de trabajo.",
     wanWorkspaceError: "Esta región requiere un ID de espacio válido (p. ej. ws-xxxx).",
     wanRateLimited: "Demasiadas solicitudes. Inténtalo más tarde.",
     wanCredits: "Saldo o cuota de Alibaba Cloud insuficiente.",
@@ -587,6 +592,7 @@ export const WAN_COPY = {
     wanRelayMissing:
       "Relais Wan indisponible. Vérifiez le déploiement ou lancez npm run dev en local.",
     wanAuthError: "Clé non valide ou d’une autre région.",
+    wanConnectUnverified: "Impossible de confirmer la clé pour cette région et cet espace de travail.",
     wanWorkspaceError: "Un ID d’espace valide (ex. ws-xxxx) est requis dans cette région.",
     wanRateLimited: "Trop de requêtes. Réessayez plus tard.",
     wanCredits: "Solde ou quota Alibaba Cloud insuffisant.",
@@ -609,6 +615,7 @@ export const WAN_COPY = {
     wanRelayMissing:
       "Wan-Weiterleitung nicht verfügbar. Prüfe die Bereitstellung oder starte lokal npm run dev.",
     wanAuthError: "Ungültiger Schlüssel oder falsche Region.",
+    wanConnectUnverified: "Schlüssel für diese Region und diesen Workspace nicht bestätigt.",
     wanWorkspaceError: "Diese Region benötigt eine gültige Arbeitsbereich-ID (z. B. ws-xxxx).",
     wanRateLimited: "Zu viele Anfragen. Versuche es später erneut.",
     wanCredits: "Guthaben oder Kontingent bei Alibaba Cloud reicht nicht aus.",
@@ -631,6 +638,7 @@ export const WAN_COPY = {
     wanRelayMissing:
       "O intermediário do Wan está indisponível. Verifique a implantação ou execute npm run dev localmente.",
     wanAuthError: "Chave inválida ou de outra região.",
+    wanConnectUnverified: "Não foi possível confirmar a chave para esta região e workspace.",
     wanWorkspaceError: "Esta região exige um ID de espaço válido (ex. ws-xxxx).",
     wanRateLimited: "Muitas solicitações. Tente mais tarde.",
     wanCredits: "Saldo ou cota insuficiente na Alibaba Cloud.",
@@ -652,6 +660,7 @@ export const WAN_COPY = {
     wanNetworkError: "เชื่อมต่อ Model Studio ไม่ได้",
     wanRelayMissing: "ตัวกลาง Wan ไม่พร้อมใช้งาน ตรวจสอบการติดตั้งหรือเรียก npm run dev ในเครื่อง",
     wanAuthError: "คีย์ไม่ถูกต้องหรือภูมิภาคไม่ตรงกัน",
+    wanConnectUnverified: "ยืนยันคีย์สำหรับภูมิภาคและเวิร์กสเปซนี้ไม่ได้",
     wanWorkspaceError: "ภูมิภาคนี้ต้องใช้ ID พื้นที่ทำงานที่ถูกต้อง (เช่น ws-xxxx)",
     wanRateLimited: "คำขอมากเกินไป โปรดลองใหม่ภายหลัง",
     wanCredits: "ยอดเงินหรือโควตา Alibaba Cloud ไม่เพียงพอ",
@@ -674,6 +683,7 @@ export const WAN_COPY = {
     wanRelayMissing:
       "Dịch vụ chuyển tiếp Wan không khả dụng. Kiểm tra triển khai hoặc chạy npm run dev trên máy.",
     wanAuthError: "Khóa không hợp lệ hoặc sai khu vực.",
+    wanConnectUnverified: "Không xác nhận được khóa cho khu vực và workspace này.",
     wanWorkspaceError: "Khu vực này cần ID không gian làm việc hợp lệ (ví dụ ws-xxxx).",
     wanRateLimited: "Quá nhiều yêu cầu. Hãy thử lại sau.",
     wanCredits: "Không đủ số dư hoặc hạn mức Alibaba Cloud.",
@@ -696,6 +706,7 @@ export const WAN_COPY = {
     wanRelayMissing:
       "Прокси Wan недоступен. Проверьте развёртывание или запустите npm run dev локально.",
     wanAuthError: "Ключ недействителен или относится к другому региону.",
+    wanConnectUnverified: "Не удалось подтвердить ключ для этого региона и рабочей области.",
     wanWorkspaceError: "Для региона нужен ID рабочего пространства (например ws-xxxx).",
     wanRateLimited: "Слишком много запросов. Повторите позже.",
     wanCredits: "Недостаточно средств или квоты Alibaba Cloud.",
@@ -718,6 +729,7 @@ export const WAN_COPY = {
     wanRelayMissing:
       "Il proxy di Wan non è disponibile. Verifica la distribuzione o esegui npm run dev in locale.",
     wanAuthError: "Chiave non valida o di un’altra regione.",
+    wanConnectUnverified: "Impossibile confermare la chiave per questa regione e workspace.",
     wanWorkspaceError: "Questa regione richiede un ID area di lavoro valido (es. ws-xxxx).",
     wanRateLimited: "Troppe richieste. Riprova più tardi.",
     wanCredits: "Saldo o quota Alibaba Cloud insufficienti.",
@@ -747,6 +759,7 @@ export const WAN_COPY = {
     wanRelayMissing:
       "Relai Wan tidak tersedia. Periksa penerapan atau jalankan npm run dev secara lokal.",
     wanAuthError: "Kunci tidak valid atau wilayah tidak cocok.",
+    wanConnectUnverified: "Kunci tidak dapat dikonfirmasi untuk wilayah dan workspace ini.",
     wanWorkspaceError: "Wilayah ini membutuhkan ID ruang kerja yang valid (misalnya ws-xxxx).",
     wanRateLimited: "Terlalu banyak permintaan. Coba lagi nanti.",
     wanCredits: "Saldo atau kuota Alibaba Cloud tidak cukup.",

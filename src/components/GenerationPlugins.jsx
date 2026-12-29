@@ -208,6 +208,7 @@ function getWanError(copy, code, fallback) {
   if (code === "wan_network_error") return copy.wanNetworkError;
   if (code === "wan_relay_missing") return copy.wanRelayMissing;
   if (code === "wan_unauthorized" || code === "wan_api_key_required") return copy.wanAuthError;
+  if (code === "wan_connect_unverified") return copy.wanConnectUnverified;
   if (code === "wan_workspace_required" || code === "wan_workspace_invalid") return copy.wanWorkspaceError;
   if (code === "wan_rate_limited") return copy.wanRateLimited;
   if (code === "wan_insufficient_credits") return copy.wanCredits;

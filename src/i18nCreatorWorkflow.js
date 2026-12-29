@@ -136,19 +136,19 @@ const controls = {
 
 const mediaOptions = {
   keys: ["workflowImage", "workflowVideo", "avatarTrackFull"],
-  zh: ["图片工作流", "视频工作流", "主画面已达 30 分钟上限。请缩短时间线后再添加照片。"],
-  en: ["Image workflow", "Video workflow", "The main video has reached 30 minutes. Shorten it before adding a photo."],
-  ja: ["画像ワークフロー", "動画ワークフロー", "メイン映像は上限の30分に達しました。写真を追加する前に映像を短くしてください。"],
-  ko: ["이미지 워크플로", "동영상 워크플로", "기본 영상이 30분 한도에 도달했습니다. 사진을 추가하기 전에 영상을 줄이세요."],
-  es: ["Flujo de imágenes", "Flujo de vídeo", "La pista principal ha alcanzado los 30 minutos. Acórtala antes de añadir una foto."],
-  fr: ["Flux d’images", "Flux vidéo", "La piste principale a atteint la limite de 30 minutes. Raccourcissez-la avant d’ajouter une photo."],
-  de: ["Bild-Workflow", "Video-Workflow", "Die Hauptspur ist 30 Minuten lang. Kürze sie, bevor du ein Foto hinzufügst."],
-  pt: ["Fluxo de imagens", "Fluxo de vídeo", "A faixa principal atingiu o limite de 30 minutos. Encurte-a antes de adicionar uma foto."],
-  th: ["เวิร์กโฟลว์ภาพ", "เวิร์กโฟลว์วิดีโอ", "แทร็กหลักยาวครบ 30 นาทีแล้ว โปรดย่อแทร็กก่อนเพิ่มรูปภาพ"],
-  vi: ["Quy trình tạo ảnh", "Quy trình tạo video", "Video chính đã đạt giới hạn 30 phút. Hãy rút ngắn video trước khi thêm ảnh."],
-  ru: ["Процесс для изображений", "Процесс для видео", "Основная дорожка достигла лимита в 30 минут. Сократите её, прежде чем добавлять фото."],
-  it: ["Flusso immagini", "Flusso video", "La traccia principale ha raggiunto i 30 minuti. Accorciala prima di aggiungere una foto."],
-  id: ["Alur kerja gambar", "Alur kerja video", "Video utama sudah mencapai batas 30 menit. Persingkat video sebelum menambahkan foto."],
+  zh: ["图片工作流", "视频工作流", "主画面轨道已满。请先缩短轨道上的片段，再添加照片。"],
+  en: ["Image workflow", "Video workflow", "The main video track is full. Shorten a clip before adding a photo."],
+  ja: ["画像ワークフロー", "動画ワークフロー", "メイン映像トラックに空きがありません。クリップを短くしてから写真を追加してください。"],
+  ko: ["이미지 워크플로", "동영상 워크플로", "기본 영상 트랙이 가득 찼습니다. 클립을 줄인 후 사진을 추가하세요."],
+  es: ["Flujo de imágenes", "Flujo de vídeo", "La pista de vídeo principal está llena. Acorta un clip antes de añadir una foto."],
+  fr: ["Flux d’images", "Flux vidéo", "La piste vidéo principale est pleine. Raccourcissez un clip avant d’ajouter une photo."],
+  de: ["Bild-Workflow", "Video-Workflow", "Die Hauptvideospur ist voll. Kürze einen Clip, bevor du ein Foto hinzufügst."],
+  pt: ["Fluxo de imagens", "Fluxo de vídeo", "A faixa de vídeo principal está cheia. Encurte um clipe antes de adicionar uma foto."],
+  th: ["เวิร์กโฟลว์ภาพ", "เวิร์กโฟลว์วิดีโอ", "แทร็กวิดีโอหลักเต็มแล้ว โปรดย่อคลิปให้สั้นลงก่อนเพิ่มรูปภาพ"],
+  vi: ["Quy trình tạo ảnh", "Quy trình tạo video", "Rãnh video chính đã đầy. Hãy rút ngắn một đoạn video trước khi thêm ảnh."],
+  ru: ["Процесс для изображений", "Процесс для видео", "Основная видеодорожка заполнена. Укоротите клип перед добавлением фото."],
+  it: ["Flusso immagini", "Flusso video", "La traccia video principale è piena. Accorcia una clip prima di aggiungere una foto."],
+  id: ["Alur kerja gambar", "Alur kerja video", "Trek video utama sudah penuh. Persingkat klip sebelum menambahkan foto."],
 };
 
 const groups = [entry, inputs, plugins, synchronization, sentence, constraints, frame, controls, mediaOptions];

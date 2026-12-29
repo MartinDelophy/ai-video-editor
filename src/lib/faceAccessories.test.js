@@ -4,7 +4,7 @@ import { APP_LANGUAGES } from "../i18n.js";
 import { faceEffectCopy } from "../i18nFaceEffects.js";
 import { createEffectClip, normalizeEffectClips } from "./timelineEffects.js";
 import { resolveEffectParameters } from "./effectKeyframes.js";
-import { FACE_EFFECT_IDS, isFaceEffect } from "./faceEffectKinds.js";
+import { FACE_EFFECT_COLORS, FACE_EFFECT_IDS, isFaceEffect } from "./faceEffectKinds.js";
 import { drawFaceAttachment, resolveFaceAttachmentPose } from "./faceAttachments.js";
 import { heartBlushMounts, rabbitEarMounts } from "./faceNoveltyEffects.js";
 import { crownMount } from "./moonCrownEffect.js";
@@ -106,36 +106,105 @@ test("visor lens has no folds at extreme head angles and size keyframes", () => 
   }
 });
 
-test("new face effects are tracked, restorable and localized", () => {
-  for (const kind of ["rabbit-ears", "angel-halo", "heart-blush"]) {
+const noveltyKinds = ["rabbit-ears", "angel-halo", "heart-blush"];
+
+test("new accessories keep their color, alignment and size keyframes after reloading", () => {
+  for (const kind of noveltyKinds) {
     const clip = createEffectClip(kind, 1);
-    assert.ok(isFaceEffect(clip));
+    clip.parameterKeyframes = [
+      { time: 0, values: { alignmentYaw: -10, intensity: 0.3 } },
+      { time: 2, values: { alignmentYaw: 30, intensity: 0.9 } },
+    ];
     const [restored] = normalizeEffectClips(JSON.parse(JSON.stringify([clip])));
+    assert.ok(isFaceEffect(restored));
     assert.equal(restored.effect, kind);
-    assert.equal(restored.color, clip.color);
-    for (const { id } of APP_LANGUAGES) assert.ok(faceEffectCopy(id)[kind]?.trim(), `${id} ${kind}`);
+    assert.equal(restored.color, FACE_EFFECT_COLORS[kind]);
+    const halfway = resolveEffectParameters(restored, 2);
+    assert.equal(halfway.alignmentYaw, 10);
+    assert.ok(Math.abs(halfway.intensity - 0.6) < 1e-8);
   }
 });
 
-test("rabbit ears and heart blush mirror their mounts and fade the far side", () => {
-  const ears = rabbitEarMounts(0, 1);
-  assert.equal(ears[0].x, -ears[1].x);
-  assert.equal(ears[0].height, ears[1].height);
-  assert.equal(ears[0].opacity, ears[1].opacity);
-  const turnedEars = rabbitEarMounts(0.8, 1);
-  assert.ok(turnedEars[0].opacity < turnedEars[1].opacity);
-  const cheeks = heartBlushMounts(-0.8, 1);
-  assert.ok(cheeks[1].opacity < cheeks[0].opacity);
-  assert.equal(cheeks[0].x, -cheeks[1].x);
+test("ear and cheek mounts fade the far side smoothly in both directions", () => {
+  for (const mounts of [rabbitEarMounts, heartBlushMounts]) {
+    const [left, right] = mounts(0);
+    assert.equal(left.x, -right.x);
+    assert.equal(left.opacity, right.opacity);
+    let previous = 1;
+    for (let i = 0; i <= 110; i++) {
+      const yaw = i / 100;
+      const [near, far] = mounts(yaw);
+      assert.equal(near.opacity, 1);
+      assert.equal(far.opacity, mounts(-yaw)[0].opacity);
+      assert.ok(far.opacity > 0 && far.opacity <= previous);
+      assert.ok(previous - far.opacity < 0.02);
+      previous = far.opacity;
+    }
+    assert.ok(previous < 0.6);
+  }
 });
 
-test("new face effects draw only when a usable face exists", () => {
-  for (const kind of ["rabbit-ears", "angel-halo", "heart-blush"]) {
-    assert.doesNotThrow(() => drawFaceAttachment(null, null, kind));
+function recordingContext() {
+  const translations = [],
+    colors = [];
+  const gradient = { addColorStop: (_, color) => colors.push(color) };
+  return {
+    translations,
+    colors,
+    paints: 0,
+    globalAlpha: 1,
+    translate(x, y) {
+      translations.push({ x, y });
+    },
+    createLinearGradient: () => gradient,
+    createRadialGradient: () => gradient,
+    fill() {
+      this.paints++;
+    },
+    stroke() {
+      colors.push(this.strokeStyle);
+      this.paints++;
+    },
+    fillRect() {
+      this.paints++;
+    },
+    save() {},
+    restore() {},
+    rotate() {},
+    scale() {},
+    transform() {},
+    beginPath() {},
+    moveTo() {},
+    ellipse() {},
+    bezierCurveTo() {},
+    quadraticCurveTo() {},
+  };
+}
+
+test("the shared renderer anchors ears and halo at the forehead, blush at the nose", () => {
+  const pose = { ...frontal, forehead: { x: 230, y: 110 } };
+  for (const kind of noveltyKinds) {
+    for (const color of [undefined, "invalid", "#319aff"]) {
+      const ctx = recordingContext();
+      drawFaceAttachment(ctx, pose, kind, { color });
+      assert.ok(ctx.paints > 0, kind);
+      assert.deepEqual(ctx.translations[0], kind === "heart-blush" ? pose.nose : pose.forehead);
+      if (kind !== "heart-blush") assert.ok(ctx.translations[1].y < 0);
+      assert.ok(ctx.colors.includes(color === "#319aff" ? color : FACE_EFFECT_COLORS[kind]), kind);
+    }
   }
-  assert.equal(resolveFaceAttachmentPose(null, 640, 480), null);
-  assert.equal(
-    resolveFaceAttachmentPose({ score: 0.69, five: Array.from({ length: 5 }, () => ({ x: 0.5, y: 0.5 })) }, 640, 480),
-    null,
-  );
+});
+
+test("missing or rejected landmarks do not paint any face effect", () => {
+  const five = Array.from({ length: 5 }, () => ({ x: 0.5, y: 0.5 }));
+  for (const face of [null, { score: 0.69, five }, { score: 1, five }]) {
+    const pose = resolveFaceAttachmentPose(face, 640, 480);
+    assert.equal(pose, null);
+    for (const kind of noveltyKinds) {
+      const ctx = recordingContext();
+      drawFaceAttachment(ctx, pose, kind);
+      assert.equal(ctx.paints, 0);
+      assert.equal(ctx.translations.length, 0);
+    }
+  }
 });

@@ -1,190 +1,160 @@
 import { FACE_EFFECT_COLORS } from "./faceEffectKinds.js";
+import { glint, halo, ramp } from "./faceEffectPaint.js";
 
 const radians = Math.PI / 180;
 const clamp = (value, low, high) => Math.max(low, Math.min(high, value));
-const colorOr = (color, fallback) => (/^#[0-9a-f]{6}$/i.test(color) ? color : fallback);
-const rgba = (color, alpha, fallback) => {
-  const hex = colorOr(color, fallback).slice(1);
-  return `rgba(${[0, 2, 4].map((offset) => parseInt(hex.slice(offset, offset + 2), 16)).join(",")},${alpha})`;
-};
 
-// These mounts are intentionally expressed in face-space units. The renderer
-// and its card preview use the same measurements, so turning a head does not
-// change the effect's size or detach it from the tracked landmarks.
-export function rabbitEarMounts(yaw = 0, scale = 1) {
-  const farSide = Math.abs(yaw) < 0.12 ? null : yaw > 0 ? -1 : 1;
+// As in crownMount, positive yaw puts the positive-X side farther away.
+// Smooth both ends of the fade so landmark noise near frontal stays invisible.
+function visibility(side, yaw, minimum) {
+  const t = clamp((side * Math.sin(yaw) - 0.12) / 0.68, 0, 1);
+  return 1 - (1 - minimum) * t * t * (3 - 2 * t);
+}
+
+export function rabbitEarMounts(yaw = 0) {
   return [-1, 1].map((side) => ({
     side,
-    x: side * 0.43 * scale,
-    y: -0.08 * scale,
-    width: 0.34 * scale,
-    height: 1.02 * scale,
-    opacity: side === farSide ? 0.58 : 1,
+    x: side * 0.48,
+    y: -0.5,
+    opacity: visibility(side, yaw, 0.52),
   }));
 }
 
-export function heartBlushMounts(yaw = 0, scale = 1) {
-  const farSide = Math.abs(yaw) < 0.12 ? null : yaw > 0 ? -1 : 1;
+export function heartBlushMounts(yaw = 0) {
   return [-1, 1].map((side) => ({
     side,
-    x: side * 0.62 * scale,
-    y: 0.31 * scale,
-    opacity: side === farSide ? 0.45 : 1,
+    x: side * 0.59,
+    y: -0.12,
+    opacity: visibility(side, yaw, 0.18),
   }));
 }
 
-function withFaceFrame(context, pose, options, draw) {
-  if (!pose?.forehead || !pose?.nose) return;
-  const { opacity = 1, scale = 1, color, yaw = 0, pitch = 0, rotation = 0 } = options;
-  const ry = clamp(pose.yawRadians + yaw * radians, -1.1, 1.1);
-  const rx = clamp(pose.pitchRadians + pitch * radians, -0.75, 0.75);
-  const roll = pose.angle + rotation * radians;
-  const size = pose.scale * scale;
-  context.save();
-  context.globalAlpha *= clamp(opacity, 0, 1);
-  context.translate(pose.nose.x, pose.nose.y);
-  context.rotate(roll);
-  context.scale(size, size);
-  context.transform(Math.cos(ry), -Math.sin(ry) * Math.sin(rx), 0, Math.cos(rx), 0, 0);
-  draw(context, colorOr(color, FACE_EFFECT_COLORS["rabbit-ears"]), ry);
-  context.restore();
+// Work in eye spans. The roots stay attached when the size is keyframed.
+// Project the crown behind the forehead and the cheeks behind the nose tip.
+function withFaceFrame(ctx, pose, kind, options, draw) {
+  const onHead = kind !== "heart-blush";
+  const anchor = onHead ? pose?.forehead : pose?.nose;
+  if (!anchor) return;
+  const { opacity = 1, scale = 1, color, yaw = 0, pitch = 0, rotation = 0, time = 0 } = options;
+  const tint = /^#[0-9a-f]{6}$/i.test(color) ? color : FACE_EFFECT_COLORS[kind];
+  const turn = clamp(pose.yawRadians + yaw * radians, -1.1, 1.1);
+  const tilt = clamp((pose.pitchRadians - 0.24) * 0.65 + pitch * radians, -0.65, 0.65);
+  const depth = onHead ? 0.68 : 0.32;
+  ctx.save();
+  ctx.globalAlpha *= clamp(opacity, 0, 1);
+  ctx.translate(anchor.x, anchor.y);
+  ctx.rotate(pose.angle + rotation * radians);
+  ctx.scale(pose.scale, pose.scale);
+  ctx.transform(
+    Math.cos(turn),
+    Math.sin(turn) * Math.sin(tilt),
+    0,
+    Math.cos(tilt),
+    -depth * Math.sin(turn),
+    depth * Math.cos(turn) * Math.sin(tilt),
+  );
+  draw(ctx, tint, turn, scale, time);
+  ctx.restore();
 }
 
-function drawRabbitEar(context, x, y, width, height, color) {
-  const outer = context.createLinearGradient(x, y - height, x + width, y);
-  outer.addColorStop(0, "#fff7fb");
-  outer.addColorStop(0.56, color);
-  outer.addColorStop(1, "#b95889");
-  context.beginPath();
-  context.moveTo(x - width * 0.52, y);
-  context.bezierCurveTo(
-    x - width * 0.9,
-    y - height * 0.36,
-    x - width * 0.62,
-    y - height * 0.94,
-    x - width * 0.05,
-    y - height,
-  );
-  context.bezierCurveTo(
-    x + width * 0.45,
-    y - height * 0.9,
-    x + width * 0.7,
-    y - height * 0.28,
-    x + width * 0.45,
-    y + height * 0.03,
-  );
-  context.bezierCurveTo(
-    x + width * 0.2,
-    y + height * 0.12,
-    x - width * 0.2,
-    y + height * 0.1,
-    x - width * 0.52,
-    y,
-  );
-  context.fillStyle = outer;
-  context.fill();
-  context.beginPath();
-  context.moveTo(x - width * 0.27, y - height * 0.1);
-  context.bezierCurveTo(
-    x - width * 0.51,
-    y - height * 0.47,
-    x - width * 0.35,
-    y - height * 0.79,
-    x - width * 0.06,
-    y - height * 0.86,
-  );
-  context.bezierCurveTo(
-    x + width * 0.23,
-    y - height * 0.72,
-    x + width * 0.36,
-    y - height * 0.4,
-    x + width * 0.24,
-    y - height * 0.12,
-  );
-  context.bezierCurveTo(
-    x + width * 0.1,
-    y - height * 0.03,
-    x - width * 0.1,
-    y - height * 0.02,
-    x - width * 0.27,
-    y - height * 0.1,
-  );
-  context.fillStyle = "rgba(255,174,206,.66)";
-  context.fill();
+function ear(ctx, tint) {
+  // Rounded ivory rim, inset velvet and a soft tuft over the attachment point.
+  ctx.beginPath();
+  ctx.moveTo(-0.19, 0);
+  ctx.bezierCurveTo(-0.29, -0.43, -0.19, -1.07, 0.015, -1.07);
+  ctx.bezierCurveTo(0.21, -1.07, 0.29, -0.42, 0.19, 0);
+  ctx.quadraticCurveTo(0, 0.12, -0.19, 0);
+  ctx.fillStyle = ramp(ctx, -0.24, -0.62, 0.24, -0.48, [tint, "#fff6f4", "#fffdf8", tint]);
+  ctx.fill();
+  ctx.lineWidth = 0.018;
+  ctx.strokeStyle = "#fff8f7d9";
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(-0.105, -0.09);
+  ctx.bezierCurveTo(-0.18, -0.54, -0.08, -0.93, 0.018, -0.93);
+  ctx.bezierCurveTo(0.135, -0.92, 0.17, -0.4, 0.09, -0.09);
+  ctx.quadraticCurveTo(0, 0.01, -0.105, -0.09);
+  ctx.fillStyle = ramp(ctx, 0, -0.93, 0, -0.02, ["#bc638c", tint, tint, "#ffecee"]);
+  ctx.fill();
+  for (let i = -3; i <= 3; i++) {
+    ctx.beginPath();
+    ctx.ellipse(i * 0.055, -0.015 + 0.017 * Math.cos(i * 2), 0.067, 0.07, 0, 0, Math.PI * 2);
+    ctx.fillStyle = i % 2 ? "#fff7f4ed" : "#ffede9ed";
+    ctx.fill();
+  }
 }
 
 export function drawRabbitEars(context, pose, options = {}) {
-  withFaceFrame(context, pose, options, (ctx, color, yaw) => {
-    for (const mount of rabbitEarMounts(yaw, 1)) {
+  withFaceFrame(context, pose, "rabbit-ears", options, (ctx, color, yaw, scale, time) => {
+    const twitch = 0.075 * Math.sin(time * 6) * Math.max(0, Math.cos(time * 2)) ** 6;
+    for (const mount of rabbitEarMounts(yaw)) {
       ctx.save();
       ctx.globalAlpha *= mount.opacity;
       ctx.translate(mount.x, mount.y);
-      ctx.rotate(mount.side * 0.08);
-      drawRabbitEar(ctx, 0, 0, mount.width, mount.height, color);
+      ctx.rotate(mount.side * (0.24 + twitch));
+      ctx.scale(mount.side * scale, scale);
+      ear(ctx, color);
       ctx.restore();
     }
   });
 }
 
 export function drawAngelHalo(context, pose, options = {}) {
-  withFaceFrame(context, pose, options, (ctx, color) => {
-    const glow = ctx.createRadialGradient(0, -0.76, 0.08, 0, -0.76, 0.84);
-    glow.addColorStop(0, rgba(color, 0.22, FACE_EFFECT_COLORS["angel-halo"]));
-    glow.addColorStop(1, rgba(color, 0, FACE_EFFECT_COLORS["angel-halo"]));
-    ctx.fillStyle = glow;
+  withFaceFrame(context, pose, "angel-halo", options, (ctx, color, yaw, scale, time) => {
+    ctx.translate(0, -1.15 + 0.035 * Math.sin(time * 2));
+    ctx.scale(scale, scale);
+    ctx.save();
+    ctx.scale(1, 0.36);
+    halo(ctx, 0, 0, 1.1, color + "80");
+    ctx.restore();
     ctx.beginPath();
-    ctx.ellipse(0, -0.76, 0.86, 0.37, 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.strokeStyle = rgba(color, 0.96, FACE_EFFECT_COLORS["angel-halo"]);
-    ctx.lineWidth = 0.055;
-    ctx.shadowColor = rgba(color, 0.8, FACE_EFFECT_COLORS["angel-halo"]);
-    ctx.shadowBlur = 0.16;
-    ctx.beginPath();
-    ctx.ellipse(0, -0.76, 0.62, 0.14, 0, 0, Math.PI * 2);
-    ctx.stroke();
-    ctx.shadowBlur = 0;
-    for (const [x, y, r] of [
-      [-0.72, -0.74, 0.035],
-      [0.72, -0.77, 0.028],
-      [0, -1.05, 0.024],
+    ctx.ellipse(0, 0, 0.78, 0.15, 0, 0, Math.PI * 2);
+    // Layer strokes in face space so the glow scales with export resolution.
+    for (const [width, stroke] of [
+      [0.2, color + "24"],
+      [0.11, color + "55"],
+      [0.063, color],
+      [0.025, "#fffdf1"],
     ]) {
-      ctx.fillStyle = "#fff8d9";
-      ctx.beginPath();
-      ctx.arc(x, y, r, 0, Math.PI * 2);
-      ctx.fill();
+      ctx.lineWidth = width;
+      ctx.strokeStyle = stroke;
+      ctx.stroke();
     }
+    const sparkle = 0.025 * Math.sin(time * 3 + yaw);
+    glint(ctx, -0.69, -0.07, 0.105 + sparkle);
+    glint(ctx, 0.51, 0.12, 0.09 - sparkle);
+    glint(ctx, 0.88, -0.1, 0.05);
   });
 }
 
-function drawHeart(context, x, y, size, color) {
-  context.save();
-  context.translate(x, y);
-  context.scale(size, size);
-  context.beginPath();
-  context.moveTo(0, 0.38);
-  context.bezierCurveTo(-0.8, -0.12, -0.58, -0.75, -0.18, -0.62);
-  context.bezierCurveTo(-0.04, -0.58, 0, -0.43, 0, -0.31);
-  context.bezierCurveTo(0, -0.43, 0.04, -0.58, 0.18, -0.62);
-  context.bezierCurveTo(0.58, -0.75, 0.8, -0.12, 0, 0.38);
-  context.fillStyle = color;
-  context.fill();
-  context.restore();
+function drawHeart(ctx, color) {
+  ctx.beginPath();
+  ctx.moveTo(0, 0.095);
+  ctx.bezierCurveTo(-0.24, -0.06, -0.065, -0.17, 0, -0.075);
+  ctx.bezierCurveTo(0.065, -0.17, 0.24, -0.06, 0, 0.095);
+  ctx.fillStyle = ramp(ctx, 0, -0.12, 0, 0.1, ["#ffcadc", color, color]);
+  ctx.fill();
+  ctx.lineWidth = 0.008;
+  ctx.strokeStyle = "#fff7f9b0";
+  ctx.stroke();
 }
 
 export function drawHeartBlush(context, pose, options = {}) {
-  withFaceFrame(context, pose, options, (ctx, color, yaw) => {
-    for (const mount of heartBlushMounts(yaw, 1)) {
+  withFaceFrame(context, pose, "heart-blush", options, (ctx, color, yaw, scale, time) => {
+    for (const mount of heartBlushMounts(yaw)) {
       ctx.save();
       ctx.globalAlpha *= mount.opacity;
-      const blush = ctx.createRadialGradient(mount.x, mount.y, 0.03, mount.x, mount.y, 0.3);
-      blush.addColorStop(0, rgba(color, 0.3, FACE_EFFECT_COLORS["heart-blush"]));
-      blush.addColorStop(0.65, rgba(color, 0.12, FACE_EFFECT_COLORS["heart-blush"]));
-      blush.addColorStop(1, rgba(color, 0, FACE_EFFECT_COLORS["heart-blush"]));
-      ctx.fillStyle = blush;
-      ctx.beginPath();
-      ctx.ellipse(mount.x, mount.y, 0.33, 0.2, 0, 0, Math.PI * 2);
-      ctx.fill();
-      drawHeart(ctx, mount.x, mount.y - 0.01, 0.14, color);
+      ctx.translate(mount.x, mount.y);
+      ctx.scale(scale, scale);
+      ctx.save();
+      ctx.scale(1, 0.64);
+      halo(ctx, 0, 0, 0.38, color + "9c");
+      ctx.restore();
+      ctx.rotate(mount.side * 0.15);
+      const pulse = 1 + 0.07 * Math.sin(time * 4);
+      ctx.scale(pulse, pulse);
+      drawHeart(ctx, color);
+      glint(ctx, 0.15 * mount.side, -0.07, 0.045);
       ctx.restore();
     }
   });

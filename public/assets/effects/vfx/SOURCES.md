@@ -47,5 +47,5 @@ High-resolution source PNGs are retained in the generation workspace outside the
 
 ## Rabbit ears, angel halo and heart blush — 2026-12-29
 
-- `rabbit-ears-cover.svg`, `angel-halo-cover.svg` and `heart-blush-cover.svg` are original SVG card covers. Each reuses the existing local neutral portrait as its background and adds the matching effect with original vector paths; no private or external runtime asset is included.
-- The three effects are original canvas drawings in `src/lib/faceNoveltyEffects.js`. They reuse the existing five-point face pose, head-angle projection, saved keyframes and export compositor, so no model or paid service is added.
+- The resting covers for `rabbit-ears`, `angel-halo` and `heart-blush` are 640×480 WebP captures of the editor's card renderer at time zero, quality 91. They use the existing neutral `moon-crown-base.webp`, `cat-face-base.webp` and `glass-butterfly-base.webp` portraits respectively, with the same measured landmarks as the live cards.
+- The three canvas effects in `src/lib/faceNoveltyEffects.js` use the existing face tracks and shared preview/export compositor. No new portrait, model or service is needed.

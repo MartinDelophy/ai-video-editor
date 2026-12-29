@@ -72,17 +72,22 @@ const PORTRAIT_FACES = {
   "glass-butterfly": BUTTERFLY_COVER,
   "moon-crown": CROWN_COVER,
   "cyber-visor": VISOR_COVER,
-  "rabbit-ears": CAT_FACE_COVER,
-  "angel-halo": CAT_FACE_COVER,
-  "heart-blush": CAT_FACE_COVER,
 };
+// A reused portrait must also use that photograph's measured landmarks.
+const PORTRAIT_ALIASES = {
+  "rabbit-ears": "moon-crown",
+  "angel-halo": "cat-face",
+  "heart-blush": "glass-butterfly",
+};
+export const facePreviewPortrait = (kind) => PORTRAIT_ALIASES[kind] ?? kind;
+
 export function drawEffectCardPreview(canvas, image, clip, { live = false, time = 0 } = {}) {
   const context = canvas.getContext("2d");
   if (clip.effect === "shape-flash") time = live ? time % 1.35 : clip.duration * 0.25;
   const referenceEffect = REFERENCE_FRAME_EFFECTS.includes(clip.effect);
   if (referenceEffect) time = live ? time % clip.duration : clip.duration * (clip.effect === "film-orbit" ? 0.58 : 0.64);
   const person = isFaceEffect(clip);
-  const portraitFace = PORTRAIT_FACES[clip.effect];
+  const portraitFace = PORTRAIT_FACES[facePreviewPortrait(clip.effect)];
   const sprite = person && !portraitFace && live ? getFaceAttachmentAsset(clip.effect, clip.color) : null;
   if (person && !portraitFace && live && !sprite) return false;
   drawPreviewFrame(context, image, canvas, {

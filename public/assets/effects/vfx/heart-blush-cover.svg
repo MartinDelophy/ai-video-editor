@@ -1,9 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="640" height="480" viewBox="0 0 640 480">
-  <image href="/assets/effects/vfx/cat-face-cover.webp" width="640" height="480"/>
-  <g fill="#ff719d" opacity=".78">
-    <ellipse cx="254" cy="276" rx="43" ry="22" fill="#ff719d" opacity=".22"/>
-    <ellipse cx="386" cy="276" rx="43" ry="22" fill="#ff719d" opacity=".22"/>
-    <path d="M254 282c-24-18-15-38 0-27 15-11 24 9 0 27z"/>
-    <path d="M386 282c-24-18-15-38 0-27 15-11 24 9 0 27z"/>
-  </g>
-</svg>

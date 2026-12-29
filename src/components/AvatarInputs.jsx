@@ -31,6 +31,7 @@ export function AvatarInputs({ t, workflow, hasPortrait, audioBlob, audioDuratio
     const file = event.target.files?.[0];
     event.target.value = "";
     if (!file || loading || running) return;
+    const session = workflow.getProjectSession();
     setLoading(kind);
     setFailure("");
     try {
@@ -42,8 +43,9 @@ export function AvatarInputs({ t, workflow, hasPortrait, audioBlob, audioDuratio
       // while the browser decodes the file. Never apply to a stale selection.
       const next = latest.current;
       if (!next) return;
-      if (next.running || next.workflow.version !== workflow.version ||
-        (portrait ? next.hasPortrait || next.workflow.visualTrackBlocked : next.audioBlob || next.workflow.avatarAudioBlocked)) {
+      if (next.running || next.workflow.getProjectSession() !== session || next.workflow.version !== workflow.version ||
+        next.workflow.targetClipId !== workflow.targetClipId ||
+        (portrait ? next.hasPortrait || next.workflow.visualTrackBlocked || next.workflow.visualTrackFull : next.audioBlob || next.workflow.avatarAudioBlocked)) {
         setFailure("avatarInputChanged");
         return;
       }
@@ -65,7 +67,7 @@ export function AvatarInputs({ t, workflow, hasPortrait, audioBlob, audioDuratio
         <strong>{t("avatarPortrait")}</strong>
         <em>{t(hasPortrait ? "avatarCurrentPortrait" : workflow.hasVisuals ? "avatarAppendPhoto" : "avatarNeedsPortrait")}</em>
       </span>
-      {!hasPortrait && <button className="panel-secondary" type="button" disabled={disabled || workflow.visualTrackBlocked}
+      {!hasPortrait && <button className="panel-secondary" type="button" disabled={disabled || workflow.visualTrackBlocked || workflow.visualTrackFull}
         onClick={() => photo.current?.click()}><UploadSimple size={15} />{t("pickPhoto")}</button>}
     </div>
     <div className={audioBlob ? "is-ready" : ""}>
@@ -83,6 +85,7 @@ export function AvatarInputs({ t, workflow, hasPortrait, audioBlob, audioDuratio
     </div>
     {loading && <p role="status" className="workflow-note">{t("timelineMediaPreparing")}</p>}
     {failure && <p role="alert" className="workflow-warning">{t(failure)}</p>}
+    {!hasPortrait && workflow.visualTrackFull && <p role="status" className="workflow-warning">{t("avatarTrackFull")}</p>}
     {(!hasPortrait && workflow.visualTrackBlocked || !audioBlob && workflow.avatarAudioBlocked)
       && <p role="status" className="workflow-warning">{t("workflowTrackBlocked")}</p>}
   </div>;

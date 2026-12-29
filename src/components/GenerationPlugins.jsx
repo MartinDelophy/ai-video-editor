@@ -214,6 +214,8 @@ function getCopy(language) {
   copy.allModes = t("allPluginModes");
   copy.noMatches = t("noPluginMatches");
   copy.ownKey = t("pluginOwnKey");
+  copy.workflowImage = t("workflowImage");
+  copy.workflowVideo = t("workflowVideo");
   copy.connectingLabel = t("pluginConnecting");
   pluginCopies.set(key, copy);
   return copy;
@@ -377,10 +379,10 @@ function JobStatus({ copy, plugins, errorMessage, stoppedLabel }) {
 
 function capabilityLabels(copy) {
   return {
+    [REFERENCE_MODE]: copy.ref.mode, [EDIT_MODE]: copy.ref.edit,
     "text-to-image": copy.textImage, "text-to-video": copy.textVideo,
     "image-to-video": copy.haryaiImageVideo, "image-to-image": copy.imageToImage,
-    "workflow-image": copy.cardWorkflow, "workflow-video": copy.cardWorkflow,
-    [REFERENCE_MODE]: copy.ref.mode, [EDIT_MODE]: copy.ref.edit,
+    "workflow-image": copy.workflowImage, "workflow-video": copy.workflowVideo,
   };
 }
 
@@ -412,7 +414,7 @@ export function PluginCatalogPanel({ language, plugins, onOpenInspector, onOpenA
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState("");
   const labels = capabilityLabels(copy);
-  const modes = [REFERENCE_MODE, EDIT_MODE, "text-to-video", "image-to-video", "text-to-image", "image-to-image"];
+  const modes = Object.keys(labels).filter((id) => GENERATION_PROVIDERS.some((item) => item.capabilities.includes(id)));
   const matches = (search, mode) => GENERATION_PROVIDERS.filter((plugin) =>
     (!mode || plugin.capabilities.includes(mode)) &&
     [plugin.displayName, ...plugin.badges, ...providerFeatures(plugin, copy)].join(" ").toLowerCase().includes(search.trim().toLowerCase()));

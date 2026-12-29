@@ -9,11 +9,15 @@ export async function decodeAudioRange(input, start, duration, signal, AudioBuff
   if (first) wrapped.push(first);
   for await (const item of sink.buffers(start, end)) {
     signal?.throwIfAborted();
-    if (!wrapped.some((existing) => Math.abs(existing.timestamp - item.timestamp) < 1e-7)) wrapped.push(item);
+    // The sink yields in presentation order and may repeat the first buffer.
+    if (!wrapped.length || Math.abs(wrapped.at(-1).timestamp - item.timestamp) >= 1e-7) wrapped.push(item);
   }
   if (!wrapped.length) return null;
   const sampleRate = wrapped[0].buffer.sampleRate;
   const channels = wrapped[0].buffer.numberOfChannels;
+  if (wrapped.some(({ buffer }) => buffer.sampleRate !== sampleRate || buffer.numberOfChannels !== channels)) {
+    throw new Error("Audio format changed within the selected range.");
+  }
   const output = new AudioBuffer({ numberOfChannels: channels, length: Math.max(1, Math.ceil(duration * sampleRate)), sampleRate });
   wrapped.forEach((item) => {
     const itemStart = item.timestamp;
@@ -28,6 +32,7 @@ export async function decodeAudioRange(input, start, duration, signal, AudioBuff
       item.buffer.length - sourceOffset,
       output.length - targetOffset,
     );
+    if (frameCount <= 0) return;
     for (let channel = 0; channel < channels; channel += 1) {
       output.copyToChannel(item.buffer.getChannelData(channel).subarray(sourceOffset, sourceOffset + frameCount), channel, targetOffset);
     }

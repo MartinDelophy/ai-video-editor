@@ -20,7 +20,7 @@ export function SmartFramePanel({ t, smartFrame }) {
   const segment = smartFrame?.segment;
   const job = smartFrame?.job || {};
   const stats = smartFrame?.draft?.stats || smartFrame?.applied?.stats || null;
-  const presentation = smartFrame?.draft?.presentation || smartFrame?.applied?.presentation || "crop";
+  const frame = smartFrame?.draft ?? smartFrame?.applied;
   const canAnalyze = Boolean(segment && ["image", "video"].includes(segment.type));
   const fullFrame = Boolean(smartFrame?.settings.fullFrame);
   return (
@@ -153,7 +153,7 @@ export function SmartFramePanel({ t, smartFrame }) {
                   </p>
                 </>
               ) : null}
-              {presentation === "safe-contain" && !fullFrame && !smartFrame.applied?.settings.fullFrame ? (
+              {frame?.presentation === "safe-contain" && !fullFrame && !frame.settings?.fullFrame ? (
                 <p className="smart-frame-safe-contain">
                   {t("smartFrameSafeContain", "当前比例无法仅靠裁切完整保留头部，已切换为智能舞台构图；其他比例仍独立使用主体跟随裁切。")}
                 </p>

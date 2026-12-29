@@ -1719,6 +1719,7 @@ export function VoicePanel({
   generationPlugins,
 }) {
   const [captionPanelTab, setCaptionPanelTab] = useState("caption");
+  const lastVoiceRequest = useRef(0);
   const panelRef = useRef(null);
   const panelContext = selectedTrackAudioSegment?.embeddedVideo && ((activeTool === "audio" && !mobileInspectorOrigin) || ["audio", "spatial"].includes(mobileInspectorSection)) ? "audio" : resolveInspectorPanelContext({
     origin: mobileInspectorOrigin,
@@ -1828,21 +1829,22 @@ export function VoicePanel({
     : localizedStatusText;
 
   useEffect(() => {
-    if (!captionVoiceFocusRequest || !isCaptionContext) return;
+    if (!isCaptionContext) return;
+    const focusRequested = captionVoiceFocusRequest !== lastVoiceRequest.current;
+    lastVoiceRequest.current = captionVoiceFocusRequest;
+    if (!focusRequested) {
+      setCaptionPanelTab(mobileInspectorSection === "voice" ? "voice" : "caption");
+      return;
+    }
     setCaptionPanelTab("voice");
+    let scrollFrame;
     const frame = requestAnimationFrame(() => {
-      requestAnimationFrame(() => {
+      scrollFrame = requestAnimationFrame(() => {
         panelRef.current?.querySelector(".voice-header")?.scrollIntoView({ block: "start", behavior: "smooth" });
       });
     });
-    return () => cancelAnimationFrame(frame);
-  }, [captionVoiceFocusRequest, isCaptionContext]);
-
-  useEffect(() => {
-    if (!isCaptionContext) return;
-    if (mobileInspectorSection === "voice") setCaptionPanelTab("voice");
-    else setCaptionPanelTab("caption");
-  }, [isCaptionContext, mobileInspectorSection]);
+    return () => { cancelAnimationFrame(frame); cancelAnimationFrame(scrollFrame); };
+  }, [captionVoiceFocusRequest, isCaptionContext, mobileInspectorSection]);
 
   useEffect(() => {
     panelRef.current?.querySelector(".voice-tab-body")?.scrollTo({ top: 0 });

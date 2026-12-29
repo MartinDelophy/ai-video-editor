@@ -126,7 +126,7 @@ import { createVisualOverlaySegment, getVisualOverlayPreset, updateVisualOverlay
 import { getMobileClipPanelOrigin } from "./lib/mobileClipActions.js";
 import { getVisualPropertyTabIds } from "./lib/visualPropertyTabs.js";
 import { applyTimelineRipple } from "./lib/timelineRipple.js";
-import { MAX_TIMELINE_DURATION_SECONDS, COMPACT_WORKSPACE_QUERY } from "./config/editor.js";
+import { MAX_TIMELINE_DURATION_SECONDS, MIN_VISUAL_SEGMENT_SECONDS, COMPACT_WORKSPACE_QUERY } from "./config/editor.js";
 import { arrangeSplitScreen, alignPreviewSegment, alignedOverlayStart, capturePreviewFrame, moveAlignedOverlay, previewTimingFingerprint } from "./lib/previewAlignment.js";
 
 export function App({ hostSession = null }) {
@@ -273,6 +273,7 @@ export function App({ hostSession = null }) {
   });
   const [avatarPanelOpen, setAvatarPanelOpen] = useState(false);
   const [returnToAvatar, setReturnToAvatar] = useState(false);
+  const projectSessionRef = useRef(0);
   const spokenVideoRef = useRef(null);
   const spokenVideoMode = useRef("caption");
   const [smartMode, setSmartMode] = useState("auto-edit");
@@ -1390,8 +1391,11 @@ export function App({ hostSession = null }) {
     },
     returnToAvatar: returnToAvatar && activeTool === "audio",
     visualTrackBlocked: Boolean(trackLocks.image || trackVisibility.image === false),
+    visualTrackFull: MAX_TIMELINE_DURATION_SECONDS - (visualTimeline.at(-1)?.end ?? (imageSrc ? imageDuration : 0)) < MIN_VISUAL_SEGMENT_SECONDS,
     avatarAudioBlocked: Boolean(trackLocks.audio || trackVisibility.audio === false),
     hasVisuals: visualSegments.length > 0,
+    getProjectSession: () => projectSessionRef.current,
+    targetClipId: previewVisualSegment?.id,
     version: historySignature,
     addAvatarFile: (file, metadata) => {
       pauseForTimelineEdit();
@@ -1544,6 +1548,7 @@ export function App({ hostSession = null }) {
   }), [currentTime, depthRecords, previewVisualOverlays]);
 
   const { projectImportProgress, getProjectSnapshot, createCurrentArchive, handleExportProject, handleImportProject, handleNewProject, captureCompleteProject, prepareCompleteProject } = useProjectFiles({
+    onProjectReplaced: () => { projectSessionRef.current += 1; setReturnToAvatar(false); },
     sourceVoiceColorOriginalRef, autoRatioSourceKeyRef, effectClips, setEffectClips,
     language: activeLanguage, pauseTimelineMedia, setIsPlaying,
     imageSrc, imageName, imageMeta, visualType, imageDuration, imageClipCount,

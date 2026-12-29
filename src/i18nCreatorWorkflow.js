@@ -61,7 +61,7 @@ const synchronization = {
   pt: ["Sincronizar legendas", "Legendas desbloqueadas sem vínculo de voz acompanham o vídeo. As outras faixas ficam no lugar.", "Legendas ajustadas · {count}", "Legendas removidas por inteiro · {count}", "Legendas sem alteração · {count}. Confira a sincronia.", "As legendas passam {seconds} s do fim do vídeo principal. Confira o final.", "Ir à última legenda"],
   th: ["ซิงก์คำบรรยายกับวิดีโอ", "ซิงก์คำบรรยายที่ไม่ล็อกและไม่เชื่อมกับเสียงพากย์ แทร็กอื่นจะอยู่ที่เดิม", "ปรับเวลาคำบรรยาย {count} รายการ", "จะลบคำบรรยายทั้งบรรทัด {count} รายการ", "คำบรรยาย {count} รายการอยู่ที่เดิม โปรดตรวจสอบการซิงก์", "คำบรรยายยาวเกินวิดีโอหลักประมาณ {seconds} วินาที โปรดตรวจสอบตอนท้าย", "ไปยังคำบรรยายสุดท้าย"],
   vi: ["Đồng bộ phụ đề với video", "Phụ đề không bị khóa và không liên kết lời thoại sẽ theo video. Các rãnh khác giữ nguyên.", "Phụ đề được căn lại · {count}", "Phụ đề bị xóa hoàn toàn · {count}", "Phụ đề giữ nguyên vị trí · {count}. Hãy kiểm tra đồng bộ.", "Phụ đề dài hơn video chính {seconds} giây. Hãy kiểm tra đoạn cuối.", "Đến phụ đề cuối"],
-  ru: ["Сдвигать субтитры за видео", "Сдвигаются незаблокированные субтитры без связи с озвучкой. Другие дорожки остаются на месте.", "Сдвинуто субтитров · {count}", "Будут удалены целиком · {count}", "Останутся на месте · {count}. Проверьте синхронизацию.", "Субтитры длиннее основного видео на {seconds} с. Проверьте концовку.", "К последнему субтитру"],
+  ru: ["Синхронизировать субтитры", "Незаблокированные субтитры без привязки к озвучке синхронизируются с видео. Другие дорожки остаются на месте.", "Сдвинуто субтитров · {count}", "Будут удалены целиком · {count}", "Останутся на месте · {count}. Проверьте синхронизацию.", "Субтитры длиннее основного видео на {seconds} с. Проверьте концовку.", "К последнему субтитру"],
   it: ["Sincronizza i sottotitoli", "I sottotitoli sbloccati senza voce collegata seguono il video. Le altre tracce restano ferme.", "Sottotitoli regolati · {count}", "Sottotitoli da eliminare per intero · {count}", "Sottotitoli fermi · {count}. Controlla la sincronizzazione.", "I sottotitoli superano la fine del video principale di {seconds} s. Controlla il finale.", "Vai all’ultimo sottotitolo"],
   id: ["Sinkronkan subtitel", "Subtitel tanpa kunci atau tautan sulih suara mengikuti video. Trek lain tetap di tempat.", "Subtitel disesuaikan · {count}", "Subtitel dihapus seluruhnya · {count}", "Subtitel tetap di tempat · {count}. Periksa sinkronisasi.", "Subtitel melewati akhir video utama sekitar {seconds} dtk. Periksa bagian akhir.", "Ke subtitel terakhir"],
 };
@@ -134,7 +134,24 @@ const controls = {
   id: ["Kembali ke alat pertama", "Alat lainnya", "Posisi pemutaran", "Audio tidak dapat diputar. Coba lagi.", "Kecepatan pemutaran"],
 };
 
-const groups = [entry, inputs, plugins, synchronization, sentence, constraints, frame, controls];
+const mediaOptions = {
+  keys: ["workflowImage", "workflowVideo", "avatarTrackFull"],
+  zh: ["图片工作流", "视频工作流", "主画面已达 30 分钟上限。请缩短时间线后再添加照片。"],
+  en: ["Image workflow", "Video workflow", "The main video has reached 30 minutes. Shorten it before adding a photo."],
+  ja: ["画像ワークフロー", "動画ワークフロー", "メイン映像は上限の30分に達しました。写真を追加する前に映像を短くしてください。"],
+  ko: ["이미지 워크플로", "동영상 워크플로", "기본 영상이 30분 한도에 도달했습니다. 사진을 추가하기 전에 영상을 줄이세요."],
+  es: ["Flujo de imágenes", "Flujo de vídeo", "La pista principal ha alcanzado los 30 minutos. Acórtala antes de añadir una foto."],
+  fr: ["Flux d’images", "Flux vidéo", "La piste principale a atteint la limite de 30 minutes. Raccourcissez-la avant d’ajouter une photo."],
+  de: ["Bild-Workflow", "Video-Workflow", "Die Hauptspur ist 30 Minuten lang. Kürze sie, bevor du ein Foto hinzufügst."],
+  pt: ["Fluxo de imagens", "Fluxo de vídeo", "A faixa principal atingiu o limite de 30 minutos. Encurte-a antes de adicionar uma foto."],
+  th: ["เวิร์กโฟลว์ภาพ", "เวิร์กโฟลว์วิดีโอ", "แทร็กหลักยาวครบ 30 นาทีแล้ว โปรดย่อแทร็กก่อนเพิ่มรูปภาพ"],
+  vi: ["Quy trình tạo ảnh", "Quy trình tạo video", "Video chính đã đạt giới hạn 30 phút. Hãy rút ngắn video trước khi thêm ảnh."],
+  ru: ["Процесс для изображений", "Процесс для видео", "Основная дорожка достигла лимита в 30 минут. Сократите её, прежде чем добавлять фото."],
+  it: ["Flusso immagini", "Flusso video", "La traccia principale ha raggiunto i 30 minuti. Accorciala prima di aggiungere una foto."],
+  id: ["Alur kerja gambar", "Alur kerja video", "Video utama sudah mencapai batas 30 menit. Persingkat video sebelum menambahkan foto."],
+};
+
+const groups = [entry, inputs, plugins, synchronization, sentence, constraints, frame, controls, mediaOptions];
 export const CREATOR_WORKFLOW_COPY = Object.fromEntries(
   Object.keys(entry).filter((id) => id !== "keys").map((id) => [
     id, Object.fromEntries(groups.flatMap((group) => group.keys.map((key, index) => [key, group[id][index]]))),

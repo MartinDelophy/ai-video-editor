@@ -235,7 +235,11 @@ export function buildSentenceCutReview(snapshot, runtime, captionId, rippleEditi
   const cue = project.captionSegments.find(({ id }) => id === captionId);
   if (!cue) fail("cutStale");
   if (project.trackLocks?.caption) fail("pauseLocked");
-  if (cue.audioSegmentId || (runtime.sourceAudioBlob && project.sourceAudioLinked === false)) fail("cutSeparateVoice");
+  // Unlinking a generated voice preserves its clip and a reference for
+  // relinking. Do not leave that spoken line behind after cutting the video.
+  const detachedVoice = cue.detachedAudioSegmentId &&
+    project.audioSegments?.some((audio) => audio.id === cue.detachedAudioSegmentId);
+  if (cue.audioSegmentId || detachedVoice || (runtime.sourceAudioBlob && project.sourceAudioLinked === false)) fail("cutSeparateVoice");
   const index = getVisualSegmentTimeline(runtime.visualSegments).findIndex((span) =>
     cue.start >= span.start - EPS && cue.end <= span.end + EPS);
   const clip = runtime.visualSegments[index];

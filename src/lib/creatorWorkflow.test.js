@@ -3,6 +3,7 @@ import test from "node:test";
 import { APP_LANGUAGES, createTranslator } from "../i18n.js";
 import { CREATOR_WORKFLOW_COPY } from "../i18nCreatorWorkflow.js";
 import { browserProjectFingerprint, restoreBrowserSegmentMedia } from "./browserEditPlan.js";
+import { decodeAudioRange } from "./decodeAudioRange.js";
 import { getCaptionOverrun, getExportContentDuration } from "./exportSettings.js";
 import { buildFullFrameRecord, normalizeSmartFrame, resolveSmartFrameCropAtTime, smartFrameCropToPixels } from "./smartFrame.js";
 import { sentenceAudioWindows } from "./sentencePreview.js";
@@ -62,6 +63,30 @@ test("explicit opt-out, disabled candidates and track locks are honored", () => 
   p.trackLocks = { source: true };
   p.sourceAudioBlob = new Blob(["locked"]);
   assert.throws(() => remove(p), { code: "pauseLocked" });
+});
+
+test("an unlinked generated voice still blocks a sentence cut while its clip exists", () => {
+  const p = sample();
+  p.audioSegments.push({ id: "generated", start: 2.42, duration: 1.43, sourceKind: "ai-voice" });
+  p.captionSegments[1].detachedAudioSegmentId = "generated";
+  for (const ripple of [true, false]) {
+    assert.throws(() => buildSentenceCutReview(p, p, "b", ripple), { code: "cutSeparateVoice" });
+  }
+  assert.equal(p.audioSegments[0].start, 2.42);
+  p.audioSegments.length = 0;
+  close(buildSentenceCutReview(p, p, "b", false).duration, 5.85);
+});
+
+test("range decoding rejects sample-rate and channel changes before copying samples", async () => {
+  const input = { getPrimaryAudioTrack: async () => ({ canDecode: async () => true }) };
+  for (const change of [{ sampleRate: 48000 }, { numberOfChannels: 1 }]) {
+    const base = { duration: 0.5, sampleRate: 44100, numberOfChannels: 2 };
+    class ChangingAudio {
+      async getBuffer() { return { timestamp: 0, buffer: base }; }
+      async *buffers() { yield { timestamp: 0.5, buffer: { ...base, ...change } }; }
+    }
+    await assert.rejects(decodeAudioRange(input, 0, 1, null, ChangingAudio), /Audio format changed/);
+  }
 });
 
 test("independent voice timings stay fixed unless a full ripple moves that voice", () => {

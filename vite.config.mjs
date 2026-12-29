@@ -3,6 +3,7 @@ import react from "@vitejs/plugin-react";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { agentDiscoveryLinkHeader, agentDiscoveryPlugin } from "./scripts/agent-discovery.mjs";
+import { wanProxyPlugin } from "./scripts/wan-proxy.mjs";
 
 const projectRoot = fileURLToPath(new URL(".", import.meta.url));
 const isolationHeaders = {
@@ -53,5 +54,6 @@ export default defineConfig({
   preview: {
     headers: isolationHeaders,
   },
-  plugins: [agentDiscoveryPlugin(), react()],
+  // wanProxyPlugin: same-origin relay for the Wan (Alibaba Model Studio) generation plugin.
+  plugins: [agentDiscoveryPlugin(), wanProxyPlugin(), react()],
 });

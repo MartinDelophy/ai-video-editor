@@ -1,6 +1,15 @@
 import { CHAT_COPY } from "../i18nChat.js";
 import { useEffect, useRef, useState } from "react";
+import { createGenerationTools } from "../lib/chatGenerationTools.js";
+import { GENERATION_PROVIDERS } from "../plugins/generation/registry.js";
 import "./ClaudeChat.css";
+
+// Approval card copy for AI-requested generations (other languages use English).
+const APPROVAL_COPY = {
+  en: { title: "Generate a shot?", cost: "Uses your {provider} balance.", approve: "Generate", decline: "Skip", approved: "Approved", declined: "Skipped" },
+  zh: { title: "生成这个镜头？", cost: "将使用你的 {provider} 账户额度。", approve: "生成", decline: "跳过", approved: "已同意", declined: "已跳过" },
+  id: { title: "Buat shot ini?", cost: "Memakai saldo {provider} kamu.", approve: "Buat", decline: "Lewati", approved: "Disetujui", declined: "Dilewati" },
+};
 
 // In-app Claude chat. The browser runs the agent loop: each model turn goes
 // through the local proxy (server/claude-chat.mjs, which holds the API key);
@@ -104,8 +113,13 @@ export function ClaudeChat(props) {
   return available ? <ClaudeChatPanel {...props} /> : null;
 }
 
-function ClaudeChatPanel({ agent, language = "en" }) {
+function ClaudeChatPanel({ agent, generation, assets, language = "en" }) {
   const copy = CHAT_COPY[language] ?? CHAT_COPY.en;
+  const approvalCopy = APPROVAL_COPY[language] ?? APPROVAL_COPY.en;
+  // Generation tools read the latest plugin connections and assets when they run.
+  const studioRef = useRef({});
+  studioRef.current = { providers: GENERATION_PROVIDERS, plugins: generation, assets };
+  const approvals = useRef(new Map());
   const [open, setOpen] = useState(() => store.get(OPEN_KEY, false));
   const [autoApply, setAutoApply] = useState(() => store.get(AUTO_APPLY_KEY, false));
   const [items, setItems] = useState([]); // display log
@@ -129,8 +143,27 @@ function ClaudeChatPanel({ agent, language = "en" }) {
   const autoApplyRef = useRef(autoApply);
   autoApplyRef.current = autoApply;
 
+  // Shows an approval card and resolves true/false when the user answers (false on Stop).
+  function requestApproval(request, signal) {
+    const id = crypto.randomUUID();
+    setItems((list) => [...list, { id, kind: "approval", status: "pending", request }]);
+    return new Promise((resolve) => {
+      const finish = (approved) => {
+        if (!approvals.current.has(id)) return;
+        approvals.current.delete(id);
+        setItems((list) => list.map((item) => (item.id === id ? { ...item, status: approved ? "approved" : "declined" } : item)));
+        resolve(approved);
+      };
+      approvals.current.set(id, finish);
+      if (signal?.aborted) finish(false);
+      signal?.addEventListener("abort", () => finish(false), { once: true });
+    });
+  }
+
   async function runConversation(text) {
-    const tools = agent.getChatTools();
+    const tools = generation
+      ? [...agent.getChatTools(), ...createGenerationTools(() => studioRef.current)]
+      : agent.getChatTools();
     // Tool descriptions follow the UI language; a changed list cannot continue old thinking blocks.
     const signature = tools.map((tool) => `${tool.name}:${tool.description}`).join("|");
     if (history.current.length && toolSignature.current !== signature) {
@@ -170,20 +203,27 @@ function ClaudeChatPanel({ agent, language = "en" }) {
 
         const results = [];
         for (const call of calls) {
-          push({ kind: "tool", text: `${call.name} ${shortInput(call.name, call.input, copy)}`.trim() });
+          const toolItemId = crypto.randomUUID();
+          setItems((list) => [...list, { id: toolItemId, kind: "tool", text: `${call.name} ${shortInput(call.name, call.input, copy)}`.trim() }]);
           const tool = byName.get(call.name);
           let result;
           try {
             if (call.name === "timeline_edit_apply" && !autoApplyRef.current) {
               result = { ok: false, error: { code: "USER_APPLIES", message: "Auto-apply is off. The preview is waiting in the review card; the user applies it with the Apply button. Do not retry; tell the user what will change." } };
             } else {
-              result = tool ? await tool.execute(call.input || {}, { signal: controller.signal })
+              result = tool ? await tool.execute(call.input || {}, {
+                signal: controller.signal,
+                requestApproval: (request) => requestApproval(request, controller.signal),
+              })
                 : { ok: false, error: { code: "UNKNOWN_TOOL", message: `${call.name}: ${copy.unavailable}` } };
             }
           } catch (error) {
             result = { ok: false, error: { code: "FAILED", message: String(error?.message || error) } };
           }
-          if (result?.ok === false) patchLast((item) => ({ ...item, failed: true, text: `${item.text} → ${result.error?.code || copy.failed}` }));
+          // Patch this call's own line: an approval card may have been added after it.
+          if (result?.ok === false) {
+            setItems((list) => list.map((item) => (item.id === toolItemId ? { ...item, failed: true, text: `${item.text} → ${result.error?.code || copy.failed}` } : item)));
+          }
           results.push({ type: "tool_result", tool_use_id: call.id, content: toToolResultContent(result), ...(result?.ok === false ? { is_error: true } : {}) });
         }
         history.current.push({ role: "user", content: results });
@@ -235,12 +275,26 @@ function ClaudeChatPanel({ agent, language = "en" }) {
             {copy.hint}
           </p>
         )}
-        {items.map((item) => (
+        {items.map((item) => (item.kind === "approval" ? (
+          <div key={item.id} className={`claude-chat-msg approval ${item.status}`} role="group" aria-label={approvalCopy.title}>
+            <strong>{approvalCopy.title}</strong>
+            {item.request.purpose ? <span>{item.request.purpose}</span> : null}
+            <q>{item.request.prompt}</q>
+            <small>{item.request.provider} · {item.request.details}</small>
+            <small>{approvalCopy.cost.replace("{provider}", item.request.provider)}</small>
+            {item.status === "pending" ? (
+              <div className="claude-chat-row">
+                <button type="button" className="primary" onClick={() => approvals.current.get(item.id)?.(true)}>{approvalCopy.approve}</button>
+                <button type="button" onClick={() => approvals.current.get(item.id)?.(false)}>{approvalCopy.decline}</button>
+              </div>
+            ) : <small>{item.status === "approved" ? approvalCopy.approved : approvalCopy.declined}</small>}
+          </div>
+        ) : (
           <div key={item.id} className={`claude-chat-msg ${item.kind}${item.failed ? " failed" : ""}`}>
             {item.kind === "tool" ? `⚙ ${item.text}` : renderInline(item.messageKey ? copy[item.messageKey] : item.text)}
             {item.streaming && <span className="claude-chat-caret" />}
           </div>
-        ))}
+        )))}
       </div>
       <form onSubmit={submit}>
         <textarea

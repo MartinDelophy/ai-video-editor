@@ -11,6 +11,15 @@ A chat panel ("✦ AI Chat", bottom-left) that edits the open project with Claud
 
 "AI boleh Apply sendiri" off (default): Claude only prepares a preview; you press Apply in the review card. On: Claude applies its own previews (still undoable).
 
+## AI-directed generation (Wan and other plugins)
+
+Claude can also create new shots. Connect a generation plugin in **Plugins** first (for example **Wan (Alibaba)** with an Alibaba Cloud Model Studio API key and region). Then ask in the chat, e.g. "make a 15-second 9:16 promo for my coffee shop: three shots, captions, upbeat music".
+
+- `studio_generation_status` lists the connected plugins and their options; `studio_generate_media` makes one clip or image per call (`src/lib/chatGenerationTools.js`).
+- Every generation costs money on your provider account, so each call shows an approval card (Generate / Skip). The auto-apply switch never covers generation.
+- New clips go to My assets; Claude checks them with `timeline_asset_view` and places them with `timeline_edit_preview` (`asset.insert`), which you review as usual.
+- Wan requests go through a same-origin relay (`scripts/wan-proxy.mjs`) that only forwards to Alibaba Cloud hosts. It runs in `npm run dev`, `npm run preview` and `npm run chat:serve`; a static host without it cannot use Wan.
+
 ## Run locally
 
 ```bash

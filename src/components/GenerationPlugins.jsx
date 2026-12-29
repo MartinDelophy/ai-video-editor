@@ -24,6 +24,7 @@ import { useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import { GENERATION_PROVIDERS } from "../plugins/generation/registry.js";
 import { preparePuterAdapter } from "../plugins/generation/adapters.js";
+import { WAN_DEFAULT_MODEL, WAN_DEFAULT_REGION, WAN_MODELS, WAN_REGION_IDS } from "../plugins/generation/providers/wan/adapter.js";
 
 const COPY = {
   zh: { title: "插件", subtitle: "连接网页生成服务，结果进入 My assets。", search: "搜索插件", connected: "已连接", connect: "连接", available: "可用", cancel: "取消", disconnect: "断开连接", capability: "图像与视频生成", authTitle: "连接 Puter.js", authBody: "将打开 Puter 登录弹窗。登录成功后，生成调用会使用你的 Puter 账户额度。", continue: "登录 Puter", secure: "无需 API Key；登录和用量由 Puter 处理。", userPays: "用户账户计费", mode: "生成方式", textVideo: "文生视频", textImage: "文生图", prompt: "描述你想生成的内容", placeholder: "例如：雨后的东京街头，缓慢推进镜头，霓虹倒影在路面流动……", ratio: "画幅", duration: "时长", model: "模型", generate: "开始生成", generating: "正在远端生成", resultSaved: "已保存到 My assets", openAssets: "查看 My assets", puterNote: "视频生成可能需要几分钟，关闭面板不会取消远端任务。", spaceUrl: "Space 地址", spacePlaceholder: "owner/space-name 或 https://…hf.space", connectSpace: "连接 Space", spaceHelp: "支持公开或 Protected 的可嵌入 Space。", embedded: "嵌入式 Space", importUrl: "生成结果地址", importPlaceholder: "粘贴 Space 返回的视频或图片 URL", importAsset: "导入 My assets", hfNote: "不同 Space 的 API 结构不同；当前通过嵌入界面生成，再用结果地址导入。", connectionError: "连接失败", jobError: "任务失败" },
@@ -194,9 +195,29 @@ const HARYAI_COPY = {
   id: { haryaiDescription: "Buat video dengan kunci API Anda", haryaiApiKey: "Kunci API HaryAI", haryaiConnect: "Hubungkan HaryAI", haryaiGetKey: "Dapatkan kunci API", haryaiNote: "Daftar model berasal dari HaryAI. Kunci hanya disimpan di memori selama sesi ini dan hanya dikirim ke api.haryai.com.", haryaiImageVideo: "Gambar ke video", haryaiFirstFrame: "Bingkai pertama", haryaiResolution: "Resolusi", haryaiNetworkError: "Tidak dapat menghubungi HaryAI. Periksa koneksi lalu coba lagi.", haryaiAuthError: "HaryAI menolak kunci API ini. Periksa kunci lalu coba lagi.", haryaiRefused: "HaryAI tidak menerima permintaan ini", haryaiFailed: "HaryAI tidak dapat membuat video ini", haryaiSubmitUnclear: "HaryAI belum mengonfirmasi apakah video ini sudah dimulai. Periksa dasbor HaryAI sebelum membuat lagi agar tidak membayar dua kali.", haryaiUnresolved: "HaryAI belum mengonfirmasi hasilnya dan video mungkin masih dibuat. Biarkan halaman ini terbuka lalu buat lagi dengan pengaturan yang sama untuk mengambilnya. Ini tidak memulai video kedua.", haryaiDownloadFailed: "Video sudah siap, tetapi tidak dapat diunduh. Biarkan halaman ini terbuka lalu buat lagi dengan pengaturan yang sama untuk mengunduhnya. Ini tidak memulai video kedua." },
 };
 
+// Wan copy: English and Chinese; other languages fall back to English.
+const WAN_COPY = {
+  zh: { wanDescription: "阿里云百炼 Wan 3.0 / 2.7 文生视频与图生视频", wanApiKey: "百炼 API Key", wanRegion: "地域", wanWorkspace: "Workspace ID（可选）", wanConnect: "连接 Wan", wanGetKey: "获取 API Key", wanNote: "费用由你的阿里云账户支付。Key 只保存在本次会话内存中，经本机编辑器转发到 aliyuncs.com，不会发往其他地址。结果视频链接 24 小时后失效，生成后会立即存入 My assets。", wanResolution: "分辨率", wanAudio: "生成声音", wanNetworkError: "无法连接阿里云百炼，请用 npm run dev、npm run preview 或 npm run chat:serve 启动编辑器。", wanRelayMissing: "Wan 转发服务未运行。请用 npm run dev、npm run preview 或 npm run chat:serve 启动编辑器。", wanAuthError: "百炼拒绝了此 API Key，或 Key 不属于所选地域。", wanWorkspaceError: "所选地域需要填写 Workspace ID（如 ws-xxxx）。", wanRateLimited: "百炼正在限流，请稍等后重试。", wanCredits: "阿里云账户余额或免费额度不足。", wanRequestFailed: "Wan 未能完成请求，请重试。", wanDownloadFailed: "视频已生成但下载失败，请重试。" },
+  en: { wanDescription: "Alibaba Cloud Model Studio: Wan 3.0 / 2.7 text-to-video and image-to-video", wanApiKey: "Model Studio API key", wanRegion: "Region", wanWorkspace: "Workspace ID (optional)", wanConnect: "Connect Wan", wanGetKey: "Get an API key", wanNote: "Your Alibaba Cloud account pays for each video. The key stays in this session's memory and is relayed by this editor only to aliyuncs.com. Result links expire after 24 hours, so each video is saved to My assets right away.", wanResolution: "Resolution", wanAudio: "Generate sound", wanNetworkError: "Could not reach Alibaba Cloud Model Studio. Start the editor with npm run dev, npm run preview or npm run chat:serve.", wanRelayMissing: "The Wan relay is not running. Start the editor with npm run dev, npm run preview or npm run chat:serve.", wanAuthError: "Model Studio rejected this API key, or the key belongs to another region.", wanWorkspaceError: "This region needs the workspace ID (like ws-xxxx).", wanRateLimited: "Model Studio is rate limiting requests. Wait a moment and try again.", wanCredits: "This Alibaba Cloud account has no balance or free quota left for this model.", wanRequestFailed: "Wan could not complete the request. Try again.", wanDownloadFailed: "The video was generated but could not be downloaded. Try again." },
+};
+
 function getCopy(language) {
   const key = String(language || "en").toLowerCase();
-  return { ...(COPY[key] || COPY.en), ...(AUTH_RECOVERY_COPY[key] || AUTH_RECOVERY_COPY.en), ...(LOCAL_COPY[key] || LOCAL_COPY.en), ...(IMAGINE_COPY[key] || IMAGINE_COPY.en), ...(ATLAS_COPY[key] || ATLAS_COPY.en), ...(MAGIC_HOUR_COPY[key] || MAGIC_HOUR_COPY.en), ...(MARTLLM_COPY[key] || MARTLLM_COPY.en), ...(LOOPLING_COPY[key] || LOOPLING_COPY.en), ...(STUDIO_ROUTER_COPY[key] || STUDIO_ROUTER_COPY.en), ...(HARYAI_COPY[key] || HARYAI_COPY.en) };
+  return { ...(COPY[key] || COPY.en), ...(AUTH_RECOVERY_COPY[key] || AUTH_RECOVERY_COPY.en), ...(LOCAL_COPY[key] || LOCAL_COPY.en), ...(IMAGINE_COPY[key] || IMAGINE_COPY.en), ...(ATLAS_COPY[key] || ATLAS_COPY.en), ...(MAGIC_HOUR_COPY[key] || MAGIC_HOUR_COPY.en), ...(MARTLLM_COPY[key] || MARTLLM_COPY.en), ...(LOOPLING_COPY[key] || LOOPLING_COPY.en), ...(STUDIO_ROUTER_COPY[key] || STUDIO_ROUTER_COPY.en), ...(HARYAI_COPY[key] || HARYAI_COPY.en), ...(WAN_COPY[key] || WAN_COPY.en) };
+}
+
+function getWanError(copy, code, fallback) {
+  if (code === "wan_network_error") return copy.wanNetworkError;
+  if (code === "wan_relay_missing") return copy.wanRelayMissing;
+  if (code === "wan_unauthorized" || code === "wan_api_key_required") return copy.wanAuthError;
+  if (code === "wan_workspace_required" || code === "wan_workspace_invalid") return copy.wanWorkspaceError;
+  if (code === "wan_rate_limited") return copy.wanRateLimited;
+  if (code === "wan_insufficient_credits") return copy.wanCredits;
+  if (code === "wan_download_failed") return copy.wanDownloadFailed;
+  // Generation failures carry Model Studio's own explanation (e.g. content inspection).
+  if (code === "wan_generation_failed" || code === "wan_generation_timeout" || code === "wan_image_unsupported") return fallback;
+  if (code?.startsWith("wan_")) return copy.wanRequestFailed;
+  return fallback;
 }
 
 function getPuterAuthError(copy, connection) {
@@ -825,6 +846,59 @@ function HaryAIInspector({ copy, plugins }) {
   );
 }
 
+const WAN_REGION_LABELS = { "ap-southeast-1": "Singapore", "us-east-1": "US (Virginia)", "cn-beijing": "Beijing", "cn-hongkong": "Hong Kong", "ap-northeast-1": "Japan", "eu-central-1": "Germany" };
+
+function WanInspector({ copy, plugins }) {
+  const [apiKey, setApiKey] = useState("");
+  const [region, setRegion] = useState(WAN_DEFAULT_REGION);
+  const [workspaceId, setWorkspaceId] = useState("");
+  const [model, setModel] = useState(WAN_DEFAULT_MODEL);
+  const [prompt, setPrompt] = useState("");
+  const [ratio, setRatio] = useState("9:16");
+  const [resolution, setResolution] = useState("720P");
+  const [duration, setDuration] = useState("5");
+  const [audio, setAudio] = useState(true);
+  const connection = plugins.connections.wan;
+  const running = plugins.job.providerId === "wan" && ["queued", "running"].includes(plugins.job.state);
+  const spec = WAN_MODELS[model];
+  if (connection.state !== "connected") {
+    const busy = connection.state === "connecting";
+    return (
+      <div className="plugin-connect-view">
+        <span className="plugin-brand-mark large is-orange"><FilmReel size={28} weight="duotone" /></span>
+        <small>{copy.available}</small><h2>Wan (Alibaba)</h2><p>{copy.wanDescription}</p>
+        <div className="plugin-capability-grid"><span><VideoCamera size={17} /> T2V</span><span><ImageSquare size={17} /> I2V</span><span><UserCircle size={17} /> {copy.userPays}</span></div>
+        <label className="plugin-field plugin-local-endpoint"><span>{copy.wanApiKey}</span><input type="password" value={apiKey} onChange={(event) => setApiKey(event.target.value)} autoComplete="off" spellCheck={false} /></label>
+        <div className="plugin-field-row">
+          <label className="plugin-field"><span>{copy.wanRegion}</span><select value={region} onChange={(event) => setRegion(event.target.value)}>{WAN_REGION_IDS.map((id) => <option key={id} value={id}>{WAN_REGION_LABELS[id] || id}</option>)}</select></label>
+          <label className="plugin-field"><span>{copy.wanWorkspace}</span><input value={workspaceId} onChange={(event) => setWorkspaceId(event.target.value)} placeholder="ws-…" autoComplete="off" spellCheck={false} /></label>
+        </div>
+        <button type="button" className="plugin-button primary wide" disabled={busy || !apiKey.trim()} onClick={() => plugins.connectWan({ apiKey, region, workspaceId }).catch(() => {})}>{busy ? <SpinnerGap className="spin" size={17} /> : <LinkSimple size={17} />}{copy.wanConnect}</button>
+        <a className="plugin-button secondary wide" style={{ marginTop: 8, textDecoration: "none" }} href="https://modelstudio.console.alibabacloud.com/" target="_blank" rel="noreferrer"><ArrowSquareOut size={17} />{copy.wanGetKey}</a>
+        <div className="plugin-secure-note"><ShieldCheck size={17} weight="duotone" /><span>{copy.wanNote}</span></div>
+        {connection.error ? <p className="plugin-error">{copy.connectionError}: {getWanError(copy, connection.errorCode, connection.error)}</p> : null}
+      </div>
+    );
+  }
+  const durations = [...new Set([2, 5, 10, 15, 20, 30].filter((value) => value >= spec.minDuration && value <= spec.maxDuration))];
+  return (
+    <div className="plugin-generator">
+      <div className="plugin-connected-banner"><span><CheckCircle size={18} weight="fill" /><strong>Wan · {WAN_REGION_LABELS[connection.region] || connection.region}</strong></span><button type="button" onClick={() => { setApiKey(""); plugins.disconnectWan(); }}>{copy.disconnect}</button></div>
+      <label className="plugin-field"><span>{copy.model}</span><select value={model} onChange={(event) => { const next = event.target.value; setModel(next); if (!WAN_MODELS[next].ratios.includes(ratio)) setRatio("16:9"); if (!WAN_MODELS[next].resolutions.includes(resolution)) setResolution("720P"); if (Number(duration) > WAN_MODELS[next].maxDuration) setDuration("5"); }}>{Object.entries(WAN_MODELS).map(([id, item]) => <option key={id} value={id}>{item.label}</option>)}</select></label>
+      <label className="plugin-field"><span>{copy.prompt}</span><textarea value={prompt} onChange={(event) => setPrompt(event.target.value)} placeholder={copy.placeholder} maxLength={5000} /><small>{prompt.length}/5000</small></label>
+      <div className="plugin-field-row">
+        <label className="plugin-field"><span>{copy.ratio}</span><select value={ratio} onChange={(event) => setRatio(event.target.value)}>{spec.ratios.filter((item) => item !== "adaptive").map((item) => <option key={item}>{item}</option>)}</select></label>
+        <label className="plugin-field"><span>{copy.wanResolution}</span><select value={resolution} onChange={(event) => setResolution(event.target.value)}>{spec.resolutions.map((item) => <option key={item}>{item}</option>)}</select></label>
+        <label className="plugin-field"><span>{copy.duration}</span><select value={duration} onChange={(event) => setDuration(event.target.value)}>{durations.map((value) => <option key={value} value={String(value)}>{value}s</option>)}</select></label>
+      </div>
+      {spec.imageToVideo ? <label className="plugin-field" style={{ flexDirection: "row", alignItems: "center", gap: 8 }}><input type="checkbox" checked={audio} onChange={(event) => setAudio(event.target.checked)} /><span>{copy.wanAudio}</span></label> : null}
+      {plugins.job.providerId === "wan" ? <JobStatus copy={copy} plugins={plugins} errorMessage={getWanError(copy, plugins.job.errorCode, plugins.job.message)} /> : null}
+      <button type="button" className="plugin-button primary wide generation" disabled={!prompt.trim() || running} onClick={() => plugins.generateWithWan({ model, prompt, ratio, resolution, duration: Number(duration), audio })}>{running ? <SpinnerGap className="spin" size={18} /> : <FilmReel size={18} weight="fill" />}{running ? copy.generating : copy.generate}</button>
+      <p className="plugin-prototype-note">{copy.wanNote}</p>
+    </div>
+  );
+}
+
 export function PluginInspector({ language, plugins }) {
   const copy = getCopy(language);
   const Inspector = {
@@ -836,6 +910,7 @@ export function PluginInspector({ language, plugins }) {
     loopling: LooplingInspector,
     studiorouter: StudioRouterInspector,
     haryai: HaryAIInspector,
+    wan: WanInspector,
     comfyui: ComfyUIInspector,
     webui: WebUIInspector,
   }[plugins.selectedPluginId] || PuterInspector;

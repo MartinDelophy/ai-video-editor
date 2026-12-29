@@ -42,7 +42,7 @@ import {
   Pause,
   Play,
   ShieldCheck,
-  SlidersHorizontal,
+  SidebarSimple,
   X,
   XLogo,
 } from "@phosphor-icons/react";
@@ -259,8 +259,9 @@ export function Topbar({
       {namingProject && completeProject ? <LocalProjectNameDialog language={activeLanguage}
         onClose={() => setNamingProject(false)} onSave={name => { setNamingProject(false); void completeProject.save(name); }} /> : null}
       <div className="project-cluster">
+        <img className="studio-brand" src="/icons/timeline-studio-icon.svg" alt="Timeline Studio" width="36" height="36" />
         <IconButton label={t("collapseSidebar")} active={compactRail} onClick={() => setCompactRail((v) => !v)}>
-          <SlidersHorizontal size={19} />
+          <SidebarSimple size={19} />
         </IconButton>
         <div>
           <div className="project-title-row">
@@ -374,13 +375,13 @@ export function Topbar({
       </div>
 
       <div className="topbar-center">
-        <button className="ghost-action" type="button" title={`${t("undo")} · ${shortcutModifier}+Z`} onClick={(event) => { undo(); releasePointerActivatedFocus(event); }}>
+        <button className="ghost-action" type="button" aria-label={t("undo")} title={`${t("undo")} · ${shortcutModifier}+Z`} onClick={(event) => { undo(); releasePointerActivatedFocus(event); }}>
           <ArrowCounterClockwise size={16} />
-          {t("undo")}
+          <span>{t("undo")}</span>
         </button>
-        <button className="ghost-action" type="button" title={`${t("redo")} · ${shortcutModifier}+Shift+Z`} onClick={(event) => { redo(); releasePointerActivatedFocus(event); }}>
+        <button className="ghost-action" type="button" aria-label={t("redo")} title={`${t("redo")} · ${shortcutModifier}+Shift+Z`} onClick={(event) => { redo(); releasePointerActivatedFocus(event); }}>
           <ArrowClockwise size={16} />
-          {t("redo")}
+          <span>{t("redo")}</span>
         </button>
         <span className="divider" />
         <div className="menu-anchor" ref={ratioAnchorRef}>
@@ -448,7 +449,7 @@ export function Topbar({
             <XLogo size={19} weight="fill" aria-hidden="true" />
           </a>
         </nav>
-        <button className="preview-button" type="button" title={`${t("shortcutPlayPause")} · Space`} onClick={(event) => { handlePlayToggle(); releasePointerActivatedFocus(event); }}>
+        <button className="preview-button" type="button" aria-label={t("preview")} title={`${t("shortcutPlayPause")} · Space`} onClick={(event) => { handlePlayToggle(); releasePointerActivatedFocus(event); }}>
           {isPlaying ? <Pause size={16} weight="fill" /> : <Play size={16} weight="fill" />}
           <span>{t("preview")}</span>
         </button>

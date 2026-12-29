@@ -1,0 +1,315 @@
+/* The empty monitor is a single interactive surface. Its drop area and three
+   quick actions size against the actual monitor, including split view. */
+.preview-stage .preview-canvas.is-empty {
+  display: grid;
+  place-items: center;
+  container: empty / size;
+  padding: 0;
+  background: radial-gradient(ellipse at 32% 12%, #2b2d31, #1c1e21 48%, #141618 92%);
+  border-radius: calc(var(--studio-radius) - 4px);
+  overflow: hidden;
+}
+.preview-canvas.is-empty .preview-start {
+  display: grid;
+  width: min(88cqw, 760px);
+  height: min(88cqh, 500px);
+  min-height: 0;
+  grid-template-rows: minmax(0, 1fr) auto;
+  gap: clamp(12px, 4cqh, 23px);
+  align-self: center;
+}
+.preview-stage .preview-start button.studio-drop {
+  position: relative;
+  display: flex;
+  align-items: start;
+  justify-content: start;
+  text-align: start;
+  isolation: isolate;
+  overflow: hidden;
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  min-width: 0;
+  max-width: none;
+  aspect-ratio: auto;
+  padding: clamp(16px, 8cqh, 42px) clamp(20px, 5.5cqw, 46px);
+  border: 1px solid transparent;
+  border-radius: clamp(18px, 5cqw, 42px);
+  background:
+    linear-gradient(to top, #101214 0%, transparent 48%) padding-box,
+    linear-gradient(142deg, #303339 0%, #26282d 34%, #1e2022 69%, #161719 100%) padding-box,
+    linear-gradient(155deg, #ffffff38, #ffffff0b 56%, #00000059 85%) border-box;
+  color: #edf0f4;
+  box-shadow:
+    inset 0 1px 0 #ffffff0d,
+    0 1px 2px #0005,
+    0 14px 24px -6px #0008,
+    -9px -9px 30px -10px #ffffff09;
+  transform: none;
+  transition:
+    box-shadow 0.3s var(--studio-ease),
+    border-color 0.3s;
+}
+.preview-stage .studio-drop > * {
+  pointer-events: none;
+}
+.preview-stage .studio-drop:is(:hover, :focus-visible) {
+  box-shadow:
+    inset 0 1px 0 #ffffff13,
+    0 2px 3px #0006,
+    0 15px 25px -5px #0008,
+    -6px -6px 28px -10px #ffffff11;
+}
+.preview-stage .studio-drop.is-receiving {
+  border-color: var(--editor-active-line);
+  box-shadow:
+    inset 0 0 32px #b4e7e20d,
+    0 14px 26px -8px #000c;
+}
+.studio-drop .ripple-field {
+  position: absolute;
+  inset: auto 1.8% clamp(4px, 1.4cqh, 8px);
+  display: block;
+  width: 96.4%;
+  height: 52%;
+  pointer-events: none;
+}
+.preview-start .studio-drop .studio-drop-copy {
+  position: relative;
+  display: grid;
+  z-index: 1;
+  max-width: calc(100% - clamp(40px, 8cqw, 72px));
+  gap: clamp(6px, 1.7cqh, 12px);
+  color: inherit;
+  overflow: visible;
+  white-space: normal;
+}
+.preview-start .studio-drop-copy strong,
+.preview-start .studio-drop-copy .studio-drop-release {
+  font-family: inherit;
+  font-size: clamp(18px, min(4cqw, 6.55cqh), 32px);
+  line-height: 1.28;
+  font-weight: 485;
+  letter-spacing: -0.035em;
+  text-wrap: balance;
+  color: inherit;
+  max-width: none;
+}
+.preview-start
+  .studio-drop-copy
+  :is(strong, .studio-drop-release):is(:lang(zh), :lang(ja), :lang(ko)) {
+  font-weight: 520;
+  letter-spacing: 0.01em;
+}
+.preview-start .studio-title span {
+  display: inline-block;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  text-wrap: inherit;
+}
+.preview-start .studio-title span span {
+  transform-origin: 40% 90%;
+  transition:
+    transform 0.43s cubic-bezier(0.18, 0.92, 0.21, 1.06) var(--delay),
+    opacity 0.23s ease var(--delay);
+}
+.preview-start .studio-drop .studio-drop-hint {
+  font-size: clamp(12px, 2.45cqw, 16px);
+  font-weight: 420;
+  color: #b0b5bf;
+  transition: opacity 0.21s;
+}
+.preview-start .studio-drop .studio-drop-release {
+  position: absolute;
+  inset: 0 auto auto 0;
+  opacity: 0;
+  transition: opacity 0.16s;
+}
+.preview-start .is-receiving .studio-title span span {
+  opacity: 0;
+  transform: translateY(var(--fall, 42cqh)) rotate(var(--twist));
+  transition:
+    transform 0.49s cubic-bezier(0.34, 0, 0.88, 0.38) var(--delay),
+    opacity 0.14s ease-in calc(0.35s + var(--delay));
+}
+.preview-start .is-receiving .studio-drop-copy :is(strong:not(.studio-title), .studio-drop-hint) {
+  opacity: 0;
+}
+.preview-start .is-receiving .studio-drop-copy .studio-drop-release {
+  opacity: 1;
+  transition-delay: 0.4s;
+}
+.preview-start .studio-drop .studio-drop-action {
+  position: absolute;
+  inset: clamp(13px, 6.5cqh, 34px) clamp(13px, 4.2cqw, 34px) auto auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding-inline: clamp(9px, 2.1cqw, 15px);
+  height: clamp(38px, calc(4.2cqw + 20px), 50px);
+  background: var(--studio-float);
+  border-radius: 100px;
+  box-shadow: var(--studio-raised);
+  color: #e8ecf2;
+  transition:
+    transform 0.26s var(--studio-ease),
+    box-shadow 0.24s;
+}
+.preview-start .studio-drop .studio-drop-action svg {
+  display: block;
+  color: inherit;
+  filter: none;
+  width: 20px;
+  height: 20px;
+}
+.preview-start .studio-drop-action span {
+  display: grid;
+  grid-template-columns: 0fr;
+  transition:
+    grid-template-columns 0.4s var(--studio-ease),
+    opacity 0.24s;
+  opacity: 0;
+}
+.preview-start .studio-drop-action span span {
+  display: block;
+  white-space: nowrap;
+  min-width: 0;
+  overflow: hidden;
+  text-indent: 8px;
+  color: #eceef2;
+  font-weight: 500;
+  font-size: 13px;
+}
+.preview-start .studio-drop:active .studio-drop-action {
+  box-shadow: var(--studio-recess);
+  transform: scale(0.96);
+}
+.preview-stage .preview-start .workflow-actions {
+  display: flex;
+  flex-wrap: nowrap;
+  justify-content: center;
+  align-items: center;
+  gap: clamp(6px, 2cqw, 14px);
+}
+.preview-stage .preview-start .workflow-actions button.panel-secondary {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 38%;
+  padding: 8px clamp(10px, 3.1cqw, 22px);
+  border: 1px solid #ffffff0b;
+  border-radius: 32px;
+  background: #ffffff08;
+  box-shadow: inset 0 1px 0 #ffffff05;
+  font-size: 12.5px;
+  font-weight: 480;
+  color: #d5d9df;
+  gap: 7px;
+  text-wrap: balance;
+  line-height: 1.3;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.preview-stage .preview-start .workflow-actions button svg {
+  flex: none;
+  color: #bec5ce;
+}
+.preview-stage .preview-start .workflow-actions .panel-secondary:is(:hover, :focus-visible) {
+  color: white;
+  background: #fff1;
+}
+.preview-stage .preview-start .workflow-actions button:hover svg {
+  color: var(--editor-accent);
+}
+@container empty (min-width: 500px) and (min-height: 276px) {
+  .preview-start
+    .studio-drop:is(:hover, :focus-visible):not(.is-receiving)
+    .studio-drop-action
+    span {
+    grid-template-columns: 1fr;
+    opacity: 1;
+  }
+  .preview-start .studio-drop .studio-drop-copy {
+    max-width: calc(100% - 134px);
+  }
+}
+@container empty (max-width: 499px) or (max-height: 275px) {
+  .preview-canvas.is-empty .preview-start {
+    width: 92cqw;
+    height: 90cqh;
+    gap: 10px;
+  }
+  .preview-stage .preview-start button.studio-drop {
+    padding: 5cqh 5cqw;
+    border-radius: 20px;
+  }
+  .preview-start .studio-drop-copy strong,
+  .preview-start .studio-drop-copy .studio-drop-release {
+    font-size: clamp(16px, 4.3cqw, 20px);
+  }
+  .preview-start .studio-drop .studio-drop-copy {
+    max-width: calc(100% - 60px);
+  }
+  .preview-start .studio-drop .studio-drop-action {
+    height: 36px;
+    padding: 0 8px;
+    top: 4cqh;
+  }
+  .preview-stage .preview-start .workflow-actions button.panel-secondary {
+    min-height: 32px;
+    gap: 5px;
+    padding: 7px 10px;
+    font-size: 12px;
+  }
+  .preview-stage .preview-start .workflow-actions button svg {
+    width: 16px;
+    height: 16px;
+  }
+}
+@container empty (max-height: 360px) and (min-width: 500px) {
+  .preview-start .studio-drop-copy strong {
+    font-size: min(3.75cqw, 6.15cqh);
+  }
+  .preview-start .studio-drop-hint {
+    line-height: 1.25;
+  }
+}
+@container empty (max-height: 190px) or ((max-height: 265px) and (max-width: 345px)) {
+  .preview-start .studio-drop .studio-drop-hint {
+    display: none;
+  }
+  .preview-stage .preview-start .workflow-actions button.panel-secondary {
+    font-size: 11px;
+    padding-block: 5px;
+    min-height: 28px;
+  }
+  .studio-drop .ripple-field {
+    height: 35%;
+  }
+}
+@container empty (max-height: 135px) {
+  .preview-stage .preview-start button.studio-drop {
+    display: grid;
+    align-items: start;
+    padding-block: 9px;
+    border-radius: 15px;
+  }
+  .studio-drop .ripple-field,
+  .preview-start .studio-drop .studio-drop-action {
+    display: none;
+  }
+  .preview-start .studio-drop .studio-drop-copy {
+    max-width: 100%;
+  }
+  .preview-start .studio-drop-copy strong {
+    font-size: 14px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .preview-start .studio-drop .studio-drop-copy span,
+  .preview-start .studio-drop .studio-drop-action,
+  .preview-start .studio-drop .studio-drop-action span {
+    transition: none;
+  }
+}

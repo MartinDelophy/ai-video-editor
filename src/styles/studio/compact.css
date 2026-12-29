@@ -1,0 +1,369 @@
+@media (min-width: 761px) and (max-width: 1279px) {
+  .app-shell {
+    --studio-header-height: 56px;
+    --timeline-panel-height: clamp(156px, 32dvh, 340px);
+    grid-template-rows: var(--studio-header-height) minmax(0, 1fr) var(--timeline-panel-height);
+    --studio-gutter: 8px;
+    --studio-radius: 16px;
+  }
+  .app-shell:not(.mobile-panel-tools, .mobile-panel-inspector) .editor-grid {
+    padding-right: 0;
+  }
+  .app-shell .tool-rail .rail-tool {
+    border-radius: 11px;
+  }
+  .app-shell :is(.media-panel, .voice-panel) {
+    padding: 64px 14px 14px;
+  }
+  .app-shell .mobile-sheet-nav {
+    top: calc(var(--studio-header-height) + 1px);
+    right: calc(var(--studio-gutter) + 1px);
+    width: calc(var(--compact-drawer-width) - 2px);
+  }
+  .app-shell .topbar .export-button {
+    padding-inline: 16px;
+  }
+}
+@media (max-width: 760px) {
+  :root {
+    --studio-gutter: 6px;
+    --studio-radius: 16px;
+    --editor-inset: 14px;
+  }
+  .app-shell {
+    grid-template-rows: auto minmax(0, 51dvh) minmax(0, 1fr) auto;
+    padding-bottom: max(3px, env(safe-area-inset-bottom));
+  }
+  .app-shell .topbar {
+    padding-inline: 11px;
+    gap: 8px;
+  }
+  .topbar .project-title-row {
+    gap: 4px;
+  }
+  .topbar .project-file-button {
+    font-size: 13px;
+    color: var(--editor-title);
+  }
+  .topbar .export-button {
+    height: 36px;
+    min-height: 36px;
+    padding-inline: 15px;
+  }
+  .app-shell :is(.preview-stage:not(.is-focus-preview), .timeline, .tool-rail) {
+    min-height: 0;
+    border: 1px solid var(--studio-panel-edge);
+    border-radius: var(--studio-radius);
+    background: var(--studio-panel);
+    box-shadow: var(--studio-bevel);
+  }
+  .app-shell .preview-stage:not(.is-focus-preview) {
+    margin: 0 6px;
+    grid-template-rows: minmax(0, 1fr) 63px;
+  }
+  .app-shell .preview-stage:not(.is-focus-preview) .preview-canvas.is-empty {
+    min-height: 0;
+    padding: 0;
+  }
+  .app-shell .preview-stage .transport {
+    padding: 2px 7px 3px;
+  }
+  .app-shell .preview-stage .transport-row {
+    gap: 2px;
+  }
+  .app-shell .preview-stage .transport-row > span {
+    font-size: clamp(10px, 2.8vw, 12px);
+    letter-spacing: -0.075em;
+  }
+  .app-shell .preview-stage .playback-controls {
+    gap: 1px;
+  }
+  .app-shell .preview-stage .transport-row .icon-button {
+    width: 34px;
+    height: 36px;
+  }
+  .app-shell .preview-stage .playback-controls .icon-button.is-active {
+    width: 34px;
+    height: 34px;
+  }
+  .preview-stage .preview-start .workflow-actions button.panel-secondary {
+    flex: 1 1 0;
+    flex-direction: row;
+    min-height: 41px;
+    padding: 8px 4px;
+    gap: 5px;
+    font-size: 11.5px;
+    border-radius: 16px;
+  }
+  .app-shell .tool-rail-shell {
+    min-height: 61px;
+    padding: 0 6px;
+  }
+  .app-shell .tool-rail-shell .tool-rail {
+    padding: 5px;
+    gap: 4px;
+  }
+  .app-shell .tool-rail .rail-tool {
+    min-height: 49px;
+    border-radius: 11px;
+  }
+  .app-shell .timeline {
+    margin: 6px;
+  }
+  .app-shell .timeline-tools {
+    background: #25272b;
+  }
+  .app-shell .timeline-mobile-clip-actions,
+  .app-shell .timeline-mobile-clip-actions .is-back {
+    background: #222428;
+    border-color: var(--editor-line);
+    color: var(--editor-text);
+  }
+  .app-shell :is(.media-panel, .voice-panel) {
+    color: var(--editor-title);
+    border-color: #ffffff21;
+    border-radius: 22px 22px 14px 14px;
+    background: var(--studio-panel);
+    box-shadow:
+      0 -18px 44px #0005,
+      inset 0 1px 0 #ffffff12;
+  }
+  .app-shell .media-panel .drop-zone {
+    min-height: 72px;
+  }
+  .app-shell .media-panel .asset-list > .empty-state {
+    padding-block: 8px;
+  }
+  .app-shell .media-panel .asset-list > .empty-state svg {
+    width: 22px;
+    height: 22px;
+  }
+  .app-shell .timeline .timeline-segment-tools .timeline-play-button {
+    min-width: 34px;
+    padding-inline: 8px;
+  }
+}
+@media (max-width: 370px) {
+  .app-shell .preview-stage .transport-row > span {
+    font-size: 10px;
+  }
+  .app-shell .preview-stage .transport-row .icon-button {
+    width: 28px;
+  }
+  .app-shell .preview-stage .playback-controls .icon-button.is-active {
+    height: 30px;
+    width: 30px;
+  }
+  .app-shell .preview-stage .transport {
+    padding-inline: 4px;
+  }
+  .app-shell .preview-start .workflow-actions button.panel-secondary {
+    flex-direction: column;
+    gap: 4px;
+    line-height: 1.2;
+    font-size: 11px;
+    padding: 5px;
+    border-radius: 12px;
+  }
+}
+@media (min-width: 761px) and (max-height: 540px) {
+  .app-shell {
+    --studio-gutter: 6px;
+    --studio-radius: 13px;
+    --timeline-panel-height: clamp(105px, 35dvh, 182px);
+    --studio-header-height: 44px;
+    grid-template-rows: var(--studio-header-height) minmax(0, 1fr) var(--timeline-panel-height);
+  }
+  .app-shell .topbar {
+    padding-block: 0;
+    min-height: 0;
+  }
+  .app-shell .autosave {
+    display: none;
+  }
+  .app-shell .timeline {
+    grid-template-rows: 38px minmax(0, 1fr);
+  }
+  .app-shell .preview-stage:not(.is-focus-preview) {
+    grid-template-rows: minmax(0, 1fr) 51px;
+  }
+  .app-shell .preview-stage .transport {
+    padding-block: 0;
+  }
+  .app-shell .preview-stage .transport-row {
+    margin: 0;
+    min-height: 31px;
+  }
+  .app-shell .preview-stage .playback-controls .icon-button {
+    width: 31px;
+    height: 31px;
+  }
+  .app-shell .preview-stage .fit-button {
+    height: 28px;
+  }
+  .app-shell .tool-rail-shell {
+    --rail-nav-height: 26px;
+  }
+  .app-shell .preview-canvas.is-empty .preview-start {
+    width: min(94cqw, 720px);
+    height: 92cqh;
+    grid-template-rows: minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr) minmax(112px, 27%);
+  }
+  .app-shell .preview-start .workflow-actions {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 5px;
+  }
+  .app-shell .preview-start .workflow-actions button.panel-secondary {
+    max-width: 100%;
+    flex: 1;
+    min-height: 22px;
+    padding-block: 2px;
+    font-size: 11px;
+  }
+  .app-shell .preview-start button.studio-drop {
+    padding: 12px 16px;
+  }
+  .app-shell .studio-drop-copy strong {
+    font-size: 17px;
+  }
+}
+@media (max-width: 760px) and (max-height: 560px) {
+  .app-shell .preview-stage .playback-controls .icon-button.is-active {
+    width: 30px;
+    height: 30px;
+  }
+  .app-shell {
+    grid-template-rows: 42px minmax(0, 44dvh) minmax(0, 1fr) 54px;
+  }
+  .app-shell .topbar {
+    min-height: 0;
+    padding-block: 0;
+  }
+  .app-shell .tool-rail-shell {
+    min-height: 0;
+  }
+  .app-shell .tool-rail-shell .tool-rail {
+    padding-block: 3px;
+  }
+  .app-shell .tool-rail .rail-tool {
+    min-height: 44px;
+    padding-block: 2px;
+  }
+  .app-shell .preview-stage:not(.is-focus-preview) {
+    grid-template-rows: minmax(0, 1fr) 47px;
+  }
+  .app-shell .preview-stage .transport {
+    padding-block: 0;
+  }
+  .app-shell .preview-stage .transport .scrubber {
+    height: 15px;
+  }
+  .app-shell .preview-stage .transport-row {
+    margin: 0;
+    min-height: 30px;
+  }
+  .app-shell .preview-stage .transport-row .icon-button {
+    height: 30px;
+    width: 30px;
+  }
+  .app-shell .timeline {
+    margin-block: 3px;
+    grid-template-rows: 36px minmax(0, 1fr);
+  }
+  .app-shell .preview-canvas.is-empty .preview-start {
+    grid-template-columns: minmax(0, 1fr) minmax(100px, 29%);
+    grid-template-rows: minmax(0, 1fr);
+    max-height: 100%;
+  }
+  .app-shell .preview-start .workflow-actions {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 4px;
+  }
+  .app-shell .preview-start .workflow-actions button.panel-secondary {
+    max-width: 100%;
+    flex: 1;
+    min-height: 20px;
+    padding-block: 0;
+    font-size: 10px;
+  }
+  .app-shell .preview-start button.studio-drop {
+    padding: 7px 13px;
+  }
+}
+@media (orientation: landscape) and (max-height: 480px) and (min-width: 520px) {
+  .app-shell .studio-drop .ripple-field {
+    display: block;
+    height: 38%;
+  }
+  .app-shell .studio-drop .studio-drop-copy {
+    align-self: start;
+  }
+  .app-shell .preview-stage .transport-row {
+    gap: 4px;
+  }
+}
+
+@media (max-width: 1279px) {
+  .app-shell .mobile-sheet-nav {
+    border-radius: var(--studio-radius) var(--studio-radius) 0 0;
+    background: #25272b;
+    border-color: var(--editor-line);
+    gap: 8px;
+    box-shadow: inset 0 1px 0 #ffffff0c;
+  }
+  .mobile-sheet-nav > strong {
+    color: var(--editor-title);
+    font-weight: 540;
+  }
+  .mobile-sheet-nav .mobile-sheet-tabs {
+    min-height: 38px;
+    padding: 3px;
+    gap: 3px;
+  }
+  .mobile-sheet-nav .mobile-sheet-tabs button {
+    min-height: 32px;
+    font-size: 12px;
+    padding: 4px 10px;
+    flex-basis: auto;
+    overflow-wrap: anywhere;
+  }
+  .mobile-sheet-nav .mobile-sheet-close {
+    background: #ffffff08;
+    border-radius: 50%;
+  }
+  .mobile-sheet-nav .mobile-sheet-nav-actions {
+    gap: 10px;
+    min-width: 0;
+  }
+}
+@media (max-width: 760px) {
+  .app-shell .mobile-sheet-nav {
+    border-radius: 21px 21px 0 0;
+  }
+}
+/* In landscape the inspector needs the full height beside the timeline.
+   Keep its scroll area usable even when the preview is only two rows tall. */
+@media (min-width: 761px) and (max-width: 1279px) and (max-height: 600px) {
+  .app-shell :is(.media-panel, .voice-panel) {
+    position: fixed;
+    inset: var(--studio-header-height) var(--studio-gutter) var(--studio-gutter) auto;
+    width: var(--compact-drawer-width);
+    height: auto;
+    padding: 56px 12px 10px;
+  }
+  .app-shell .mobile-sheet-nav {
+    height: 46px;
+    padding-inline: 13px 7px;
+  }
+  .app-shell:is(.mobile-panel-tools, .mobile-panel-inspector) .timeline {
+    margin-right: calc(var(--compact-drawer-width) + 2 * var(--studio-gutter));
+  }
+  .app-shell:is(.mobile-panel-tools, .mobile-panel-inspector) .timeline-tools {
+    overflow-x: auto;
+    scrollbar-width: none;
+    gap: 10px;
+  }
+}

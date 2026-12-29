@@ -1,3 +1,4 @@
+import { EditorRange } from "./EditorRange.jsx";
 import { RelightingPanel } from "./RelightingPanel.jsx";
 import { Aperture, CheckCircle, CircleNotch, Eye, EyeSlash, X } from "@phosphor-icons/react";
 
@@ -7,7 +8,7 @@ function DepthRange({ label, value, min, max, step, display, low, high, onChange
   return (
     <label className="cinematic-depth-range">
       <span><strong>{label}</strong><output>{display(value)}</output></span>
-      <input type="range" min={min} max={max} step={step} value={value} onChange={(event) => onChange(Number(event.target.value))} />
+      <EditorRange min={min} max={max} step={step} value={value} onChange={(event) => onChange(Number(event.target.value))} />
       <small><span>{low}</span><span>{high}</span></small>
     </label>
   );

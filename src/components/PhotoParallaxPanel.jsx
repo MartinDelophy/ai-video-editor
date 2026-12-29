@@ -1,3 +1,4 @@
+import { EditorRange } from "./EditorRange.jsx";
 import { CheckCircle, CircleNotch, Eye, EyeSlash, Stack, X } from "@phosphor-icons/react";
 
 import { normalizePhotoParallax } from "../lib/photoParallax.js";
@@ -6,7 +7,7 @@ function ParallaxRange({ label, value, min, max, step, display, low, high, onCha
   return (
     <label className="cinematic-depth-range">
       <span><strong>{label}</strong><output>{display(value)}</output></span>
-      <input type="range" min={min} max={max} step={step} value={value} onChange={(event) => onChange(Number(event.target.value))} />
+      <EditorRange min={min} max={max} step={step} value={value} onChange={(event) => onChange(Number(event.target.value))} />
       <small><span>{low}</span><span>{high}</span></small>
     </label>
   );

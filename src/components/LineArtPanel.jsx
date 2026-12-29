@@ -1,3 +1,4 @@
+import { EditorRange } from "./EditorRange.jsx";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { CircleNotch, PencilLine, X } from "@phosphor-icons/react";
 import {
@@ -157,8 +158,7 @@ export function LineArtPanel({ t, segment, localTime = 0, onAssetReady }) {
                 <strong>{t("lineArtDetail")}</strong>
                 <output>{options.detail}%</output>
               </span>
-              <input
-                type="range"
+              <EditorRange
                 min="0"
                 max="100"
                 step="1"
@@ -171,8 +171,7 @@ export function LineArtPanel({ t, segment, localTime = 0, onAssetReady }) {
                 <strong>{t("lineArtThickness")}</strong>
                 <output>{options.thickness.toFixed(1)}×</output>
               </span>
-              <input
-                type="range"
+              <EditorRange
                 min="0.5"
                 max="3"
                 step="0.1"

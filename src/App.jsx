@@ -16,7 +16,7 @@ import { getMediaFileKind } from "./lib/mediaCompatibility.js";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { X } from "@phosphor-icons/react";
 
-import { LanguageIntro } from "./components/panels.jsx";
+import { LanguageIntro } from "./components/LanguageIntro.jsx";
 import { PreviewStage } from "./components/PreviewStage.jsx";
 import { VoicePanel } from "./components/VoicePanel.jsx";
 import { Timeline } from "./components/Timeline.jsx";
@@ -1383,6 +1383,10 @@ export function App({ hostSession = null }) {
     if (mode === "avatar") openAvatarPanel();
     if (isCompactViewport) changeMobilePanel("inspector");
   };
+  const changeCanvasRatio = (nextRatioId) => {
+    setRatioId(nextRatioId);
+    setFitModeFromUser("contain");
+  };
   const workflow = {
     captions: () => openInspector("caption"),
     pauses: () => openInspector("smart", "remove-pauses"),
@@ -2090,10 +2094,7 @@ export function App({ hostSession = null }) {
         ratioId={ratioId}
         showRatioMenu={showRatioMenu}
         setShowRatioMenu={setShowRatioMenu}
-        setRatioId={(nextRatioId) => {
-          setRatioId(nextRatioId);
-          setFitModeFromUser("contain");
-        }}
+        setRatioId={changeCanvasRatio}
         notify={notify}
         isPlaying={isPlaying}
         handlePlayToggle={handlePlayToggle}
@@ -2333,10 +2334,7 @@ export function App({ hostSession = null }) {
           selectedFilter={activePreviewFilter}
           fitMode={previewVisualSegment?.fitMode || fitMode}
           ratioId={ratioId}
-          setRatioId={(nextRatioId) => {
-            setRatioId(nextRatioId);
-            setFitModeFromUser("contain");
-          }}
+          setRatioId={changeCanvasRatio}
           visualObjectFit={previewVisualObjectFit}
           visualObjectPosition={previewVisualObjectPosition}
           backgroundRemoved={
@@ -2413,6 +2411,8 @@ export function App({ hostSession = null }) {
         <TimelineEffectInspector onAlignmentStart={() => { if (isPlaying) { pauseTimelineMedia(); setIsPlaying(false); } }} visualSegments={visualSegments} currentTime={currentTime} onSeek={(time) => { pauseTimelineMedia(); setIsPlaying(false); seekTo(time, { immediate: true }); }} hasVisual={visualSegments.length>0} faceAttachments={faceAttachments} clips={effectClips} setClips={setEffectClips} selectedId={selectedTrack === "effects" ? selectedEffectClipId : ""} language={activeLanguage} t={t} locked={trackLocks.effects} onClose={() => setSelectedEffectClipId("")} />
         ) : <VoicePanel
           workflow={workflow}
+          ratioId={ratioId}
+          onCanvasRatioChange={changeCanvasRatio}
           captionHighlightDisabled={trackLocks.caption}
           t={t}
           activeTool={inspectorTool}
@@ -2871,7 +2871,7 @@ export function App({ hostSession = null }) {
         />
       ) : null}
       {shouldShowLanguageIntro ? (
-        <LanguageIntro t={t} closing={introClosing} onChoose={chooseInterfaceLanguage} />
+        <LanguageIntro closing={introClosing} onChoose={chooseInterfaceLanguage} />
       ) : null}
       {toast ? <div className="toast">{toast}</div> : null}
     </main>

@@ -8,6 +8,7 @@ import { hostText } from "./i18nHost.js";
 import "./styles.css";
 import "./styles/creatorWorkflow.css";
 import "./styles/audioPreview.css";
+import "./styles/studio.css";
 
 registerModelCacheServiceWorker();
 

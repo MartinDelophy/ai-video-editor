@@ -1,3 +1,4 @@
+import { EditorRange } from "./EditorRange.jsx";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { CaretLeft, CaretRight, Check, Pause, Play, Scan, Sparkle, X } from "@phosphor-icons/react";
@@ -196,7 +197,7 @@ export function DetailRestorationDialog({ restoration, segment, t, onApplied }) 
             <section className="detail-enhancement-controls">
               {["depth", "edges"].map((key) => <label key={key}>
                 <span>{t(key === "depth" ? "detailDepth" : "detailEdges")}<output>{restoration.settings[key]}%</output></span>
-                <input type="range" min="0" max="100" step="1" value={restoration.settings[key]} disabled={restoration.job.running} onChange={(event) => restoration.setSettings((current) => ({ ...current, [key]: Number(event.target.value) }))} />
+                <EditorRange min="0" max="100" step="1" value={restoration.settings[key]} disabled={restoration.job.running} onChange={(event) => restoration.setSettings((current) => ({ ...current, [key]: Number(event.target.value) }))} />
               </label>)}
               <button type="button" className="panel-secondary" disabled={restoration.job.running} onClick={() => restoration.setSettings({ depth: 0, edges: 0 })}>{t("detailReset")}</button>
               <p aria-live="polite">{t(restoration.settingsDirty ? "detailSettingsChanged" : "detailRegenerateHint")}</p>

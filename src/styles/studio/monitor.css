@@ -1,0 +1,198 @@
+.app-shell .preview-stage:not(.is-focus-preview) {
+  background: linear-gradient(138deg, #24262a, #1d1f22 42%, #1c1d20);
+}
+/* A loaded frame has a measured pixel width. Let the grid shrink first
+   so ResizeObserver sees the actual space when a drawer opens. */
+.preview-stage .preview-canvas {
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+}
+.preview-stage .preview-canvas:not(.is-empty) {
+  border-radius: calc(var(--studio-radius) - 4px);
+  background: #101113;
+  box-shadow: inset 0 2px 9px #0003;
+}
+.preview-stage .preview-frame {
+  box-shadow:
+    0 1px 4px #0003,
+    0 7px 20px #0002;
+}
+.preview-stage .transport {
+  min-width: 0;
+  padding: 4px 13px 6px;
+  container: transport / inline-size;
+}
+.transport input.scrubber[type="range"] {
+  appearance: none;
+  display: block;
+  margin: 0;
+  height: 19px;
+  width: 100%;
+  border: 0;
+  border-radius: 100px;
+  color: #e6e9ee;
+  background: linear-gradient(
+      to right,
+      var(--editor-accent) 0 var(--played),
+      #45484e var(--played) 100%
+    )
+    center / 100% 3px no-repeat;
+  box-shadow: none;
+  touch-action: pan-y;
+}
+.transport .scrubber::-webkit-slider-thumb {
+  appearance: none;
+  height: 11px;
+  width: 11px;
+  border: none;
+  border-radius: 50%;
+  background: #f4f5f7;
+  box-shadow:
+    0 1px 4px #000a,
+    0 0 0 1px #0002;
+  transition: transform 0.16s var(--studio-ease);
+}
+.transport .scrubber::-moz-range-thumb {
+  height: 11px;
+  width: 11px;
+  border: none;
+  border-radius: 50%;
+  background: #f4f5f7;
+  box-shadow:
+    0 1px 4px #000a,
+    0 0 0 1px #0002;
+}
+.transport .scrubber:enabled:is(:hover, :active)::-webkit-slider-thumb {
+  transform: scale(1.2);
+}
+.transport .scrubber:disabled {
+  opacity: 0.65;
+}
+.transport .scrubber:disabled::-webkit-slider-thumb {
+  background: #747981;
+  box-shadow: none;
+}
+.transport .transport-row {
+  margin-top: 2px;
+  gap: 8px;
+}
+.transport .transport-row > span {
+  white-space: nowrap;
+  color: #edeff2;
+  font-family: inherit;
+  font-variant-numeric: tabular-nums;
+  font-weight: 500;
+  font-size: 12.5px;
+  letter-spacing: -0.025em;
+}
+.transport .transport-row em {
+  color: var(--editor-muted);
+}
+.transport .transport-row :is(.fit-button, .mobile-ratio-select) {
+  color: var(--editor-text);
+  border: 1px solid var(--editor-line);
+  border-radius: 30px;
+  background: #ffffff06;
+  font-size: 12px;
+  font-weight: 500;
+}
+.transport .transport-row .fit-button span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.transport .transport-row .fit-button:enabled:hover {
+  background: #ffffff10;
+}
+.transport .transport-row .icon-button {
+  border-radius: 50%;
+}
+.transport .playback-controls {
+  gap: 6px;
+}
+.transport .playback-controls .icon-button.is-active {
+  color: #1e2023;
+  width: 36px;
+  height: 36px;
+  background: var(--editor-primary);
+  box-shadow:
+    0 2px 5px #0003,
+    0 1px 2px #0004;
+}
+.transport .playback-controls .icon-button.is-active svg {
+  width: 17px;
+  height: 17px;
+  color: inherit;
+}
+.transport .playback-controls .icon-button.is-active:hover:enabled {
+  color: #171819;
+  background: #fff;
+}
+.transport .playback-controls .icon-button:disabled {
+  color: #797e86;
+  opacity: 1;
+}
+.transport .playback-controls .icon-button.is-active:disabled {
+  color: #999da5;
+  background: #ffffff0c;
+  box-shadow: none;
+}
+@container transport (min-width: 490px) {
+  .transport .transport-row {
+    position: relative;
+    min-height: 37px;
+  }
+  .transport .transport-row > span {
+    flex: 0 0 auto;
+    margin-right: auto;
+  }
+  .transport .transport-row .playback-controls {
+    position: absolute;
+    left: 50%;
+    transform: translateX(-50%);
+    gap: 10px;
+  }
+  .transport .transport-row .fit-button {
+    max-width: calc(50% - 125px);
+  }
+}
+@container transport (max-width: 489px) {
+  .transport .transport-row .fit-button {
+    max-width: 96px;
+    padding-inline: 8px;
+  }
+}
+@container transport (max-width: 402px) {
+  .transport .transport-row .fit-button {
+    width: 34px;
+    height: 34px;
+    min-width: 34px;
+    padding: 0;
+  }
+  .transport .transport-row .fit-button span {
+    display: none;
+  }
+  .transport .transport-row {
+    gap: 4px;
+  }
+  .transport .transport-row .playback-controls {
+    gap: 2px;
+  }
+  .transport .transport-row > span {
+    min-width: 100px;
+    font-size: 11px;
+  }
+}
+.preview-stage.is-focus-preview {
+  background: #161719;
+}
+.preview-stage .focus-preview-header {
+  color: var(--editor-title);
+  border-color: var(--editor-line);
+}
+.focus-preview-header .focus-preview-close {
+  background: var(--studio-float);
+  border: 0;
+  color: var(--editor-text);
+  border-radius: 50%;
+  box-shadow: var(--studio-raised);
+}

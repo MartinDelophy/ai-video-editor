@@ -1,0 +1,229 @@
+/* Keep the ruler and media in their existing coordinate system. No
+   transforms on the scrollports or the editable clips. */
+.app-shell .timeline {
+  --timeline-clip-selection-filter: none;
+  --playhead-color: #edf1f6;
+  background: #191a1e;
+}
+@media (min-width: 761px) {
+  .app-shell .timeline {
+    grid-template-rows: 47px minmax(0, 1fr);
+  }
+}
+.app-shell .timeline-tools {
+  border-radius: var(--studio-radius) var(--studio-radius) 0 0;
+  border-color: #fff1;
+  background: linear-gradient(170deg, #292b2f, #212327 74%);
+  box-shadow: inset 0 1px 0 #ffffff0b;
+}
+.timeline
+  .timeline-tools
+  :is(
+    .icon-button,
+    .timeline-selection-trigger,
+    .timeline-marker-trigger,
+    .timeline-marker-expand
+  ) {
+  color: #bec2ca;
+  box-shadow: none;
+}
+.timeline .timeline-tools :is(.icon-button, .timeline-selection-trigger) {
+  border-radius: 9px;
+}
+.timeline .timeline-tools :is(.timeline-marker-trigger, .timeline-marker-expand) {
+  background: #ffffff06;
+  border-color: #ffffff14;
+}
+.timeline
+  .timeline-tools
+  :is(
+    .icon-button,
+    .timeline-selection-trigger,
+    .timeline-marker-trigger,
+    .timeline-marker-expand
+  ):is(:enabled:hover, :focus-visible) {
+  color: #fff;
+  background: #ffffff10;
+}
+.timeline
+  .timeline-tools
+  :is(.is-active, [aria-pressed="true"], [aria-expanded="true"]):not(:disabled) {
+  color: var(--editor-accent);
+  background: var(--editor-active);
+}
+.timeline .timeline-segment-tools > button,
+.timeline .zoom-readout {
+  color: #d7dae1;
+  border: 1px solid #ffffff0d;
+  border-radius: 9px;
+  background: #ffffff07;
+  font-size: 12px;
+  font-weight: 510;
+}
+.timeline .timeline-segment-tools > button:hover:enabled {
+  color: #fff;
+  background: #ffffff12;
+}
+.timeline .timeline-segment-tools .timeline-play-button {
+  color: var(--editor-title);
+  background: var(--studio-float);
+  box-shadow: var(--studio-raised);
+  border: 0;
+  padding-inline: 12px;
+  border-radius: 18px;
+  margin-right: 3px;
+}
+.timeline .timeline-segment-tools .timeline-play-button kbd {
+  background: #0002;
+  color: #ced3d8;
+  box-shadow: inset 0 1px 1px #0002;
+  font-family: inherit;
+  font-size: 10px;
+  letter-spacing: 0.02em;
+  font-weight: 450;
+  padding: 3px 7px;
+  border-radius: 10px;
+  line-height: 1.35;
+}
+.timeline .timeline-segment-tools .timeline-play-button:hover:enabled {
+  background: linear-gradient(145deg, #40444b, #323438);
+}
+.timeline .timeline-segment-tools .timeline-play-button:disabled {
+  background: #ffffff08;
+  color: #878b92;
+  opacity: 0.75;
+  box-shadow: none;
+}
+.timeline .zoom-readout {
+  color: #b9bec6;
+  font-variant-numeric: tabular-nums;
+}
+.timeline .timeline-board {
+  border-radius: 0 0 var(--studio-radius) var(--studio-radius);
+  max-height: none;
+  background: #17181b;
+}
+.timeline
+  :is(.track-labels-ruler-spacer, .timeline-ruler-viewport, .timeline-ruler-canvas, .ruler) {
+  background: #1d1f22;
+  border-color: #ffffff0a;
+}
+.timeline .ruler-tick {
+  color: #a9aeb7;
+  font-family: inherit;
+  font-size: 10.5px;
+  font-weight: 480;
+  line-height: 24px;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.03em;
+}
+.timeline .ruler-tick.is-major {
+  padding-left: 10px;
+}
+.timeline .ruler-tick::before {
+  background: #565b61;
+}
+.timeline .ruler-tick.is-major::before {
+  background: #979ca3;
+}
+.timeline .track-labels {
+  background: #1e2023;
+  border-color: #ffffff0c;
+}
+.timeline .track-labels div {
+  border-color: #ffffff0c;
+  color: #c0c4cc;
+}
+.timeline .track-labels div.is-selected {
+  background: #ffffff09;
+  color: #f1f3f7;
+}
+.timeline .track-labels .track-name-button {
+  font-weight: 520;
+}
+.timeline .track-labels svg {
+  color: #9ea3ac;
+}
+.timeline .track-labels button:hover svg {
+  color: #fff;
+}
+.timeline .track-labels .is-selected svg {
+  color: #c7cdd3;
+}
+.timeline
+  :is(
+    .image-track,
+    .caption-track,
+    .sticker-track,
+    .visual-overlay-track,
+    .audio-track,
+    .timeline-effect-track
+  ) {
+  border-color: #ffffff0b;
+}
+.timeline
+  .track-scroll
+  :is(
+    .image-track,
+    .caption-track,
+    .sticker-track,
+    .visual-overlay-track,
+    .audio-track,
+    .timeline-effect-track
+  ).is-selected:not(.is-track-disabled) {
+  background: #ffffff04;
+}
+.timeline .playhead,
+.timeline .playhead-ruler {
+  background: var(--playhead-color);
+  box-shadow: 0 0 0 1px #0002;
+}
+.timeline .playhead-ruler::after {
+  width: 14px;
+  height: 15px;
+  clip-path: polygon(0% 0%, 100% 0%, 100% 55%, 50% 100%, 0% 55%);
+  border-radius: 4px 4px 0 0;
+  background: var(--playhead-color);
+}
+.timeline[data-empty-timeline] {
+  --playhead-color: #a2a7af;
+}
+.timeline[data-empty-timeline] .track-scroll .playhead {
+  opacity: 0.55;
+}
+.timeline .image-track .image-clip.is-video:not(.is-preparing),
+.timeline .visual-overlay-track .visual-overlay-clip.is-video {
+  background-color: #294449;
+  border-radius: 7px;
+  border-color: #80a4a855;
+  box-shadow: inset 0 0 0 1px #ffffff05;
+}
+.timeline .video-clip-audio:not(.is-selected) {
+  background: #223a3f;
+  border-top-color: #8ba9ab55;
+}
+.timeline :is(.image-clip, .visual-overlay-clip).is-video > .video-clip-name {
+  color: #e5f3f3;
+}
+.timeline .image-clip-duration {
+  border-radius: 4px;
+  font-variant-numeric: tabular-nums;
+}
+.app-shell
+  .timeline
+  :where(:not(.is-track-locked):not(.is-track-disabled))
+  > [data-timeline-segment-track]:is(.is-selected-segment, .is-selected),
+.app-shell .timeline [data-timeline-segment-track][data-range-selected="true"] {
+  border-color: #a6e2dc;
+  outline: 1px solid #b8e8e2;
+  outline-offset: -2px;
+  box-shadow:
+    0 0 0 1px #0004,
+    0 3px 6px #0003;
+}
+.app-shell .timeline .mobile-empty-visual-entry {
+  border: 1px dashed var(--editor-active-line);
+  background: #9be0d709;
+  border-radius: 10px;
+  color: var(--editor-accent);
+}

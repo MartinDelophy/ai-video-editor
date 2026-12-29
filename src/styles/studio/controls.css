@@ -1,0 +1,380 @@
+/* One set of states shared by caption, effects, library, audio and export. */
+:root
+  :is(
+    .tabs,
+    .audio-context-tabs,
+    .library-type-tabs-shell,
+    .visual-context-tabs-shell,
+    .sticker-category-row,
+    .segmented,
+    .visual-animation-sections,
+    .optical-flow-segmented,
+    .mobile-sheet-tabs
+  ) {
+  border-color: #00000020;
+  border-radius: 13px;
+  background: #121315a6;
+  box-shadow: var(--studio-recess);
+  backdrop-filter: none;
+}
+:root
+  :is(
+    .tabs,
+    .audio-context-tabs,
+    .library-type-tabs,
+    .visual-context-tabs,
+    .sticker-category-row,
+    .segmented,
+    .visual-animation-sections,
+    .optical-flow-segmented,
+    .mobile-sheet-tabs
+  )
+  button {
+  color: #aaafb7;
+  border-radius: 9px;
+  font-weight: 500;
+  border-color: transparent;
+  transition:
+    color 0.15s,
+    background-color 0.18s,
+    box-shadow 0.21s,
+    transform 0.15s;
+}
+:root
+  :is(
+    .tabs,
+    .audio-context-tabs,
+    .library-type-tabs,
+    .visual-context-tabs,
+    .sticker-category-row,
+    .segmented,
+    .visual-animation-sections,
+    .optical-flow-segmented,
+    .mobile-sheet-tabs
+  )
+  button.is-active {
+  color: #f0f3f7;
+  background: var(--studio-float);
+  border-color: transparent;
+  box-shadow: var(--studio-raised);
+  text-shadow: none;
+}
+:root
+  :is(
+    .tabs,
+    .audio-context-tabs,
+    .library-type-tabs,
+    .visual-context-tabs,
+    .sticker-category-row,
+    .segmented,
+    .visual-animation-sections,
+    .optical-flow-segmented,
+    .mobile-sheet-tabs
+  )
+  button:enabled:not(.is-active):is(:hover, :focus-visible) {
+  color: white;
+  background: #ffffff0a;
+  border-color: transparent;
+  box-shadow: none;
+}
+:root :is(.visual-context-tabs-shell, .library-type-tabs-shell) {
+  --tab-edge: #18191b;
+}
+:root :is(.visual-context-tabs-shell, .library-type-tabs-shell)::before {
+  background: linear-gradient(to right, var(--tab-edge), transparent);
+}
+:root :is(.visual-context-tabs-shell, .library-type-tabs-shell)::after {
+  background: linear-gradient(to left, var(--tab-edge), transparent);
+}
+
+:root
+  :is(
+    .voice-panel,
+    .media-panel,
+    .popover,
+    dialog,
+    .timeline,
+    .topbar,
+    .transport,
+    .mobile-sheet,
+    .preview-start
+  )
+  :is(button, input, textarea, a, select, [role="button"]):focus-visible {
+  outline: 2px solid #b2e7df;
+  outline-offset: 2px;
+}
+:root
+  :is(
+    .tabs,
+    .segmented,
+    .tool-rail,
+    .plugin-search,
+    .library-type-tabs,
+    .visual-context-tabs,
+    .timeline-tools
+  )
+  :is(button, input):focus-visible {
+  outline-offset: -2px;
+}
+:root
+  :is(
+    .panel-title-row h1,
+    .smart-hub-grid strong,
+    .tool-panel h2,
+    .plugin-catalog-heading strong,
+    .export-settings-heading strong,
+    .voice-header strong,
+    .visual-editor-heading strong
+  ) {
+  color: var(--editor-title);
+  font-weight: 590;
+  letter-spacing: -0.012em;
+}
+:root .panel-title-row .status-pill:not(.is-unavailable):not(.is-inactive) {
+  border: 1px solid #b4e9e411;
+  background: #9fe9dd0f;
+  border-radius: 30px;
+  padding: 5px 9px;
+  color: var(--editor-accent);
+  font-size: 11px;
+  line-height: 1.3;
+  font-weight: 480;
+}
+:root :is(.voice-panel, .media-panel, .popover, dialog, .mobile-sheet) :is(input, progress) {
+  accent-color: var(--editor-accent);
+}
+:root
+  :is(.media-panel, .voice-panel, .popover, dialog, .mobile-sheet)
+  :is(
+    select,
+    textarea,
+    input[type="text"],
+    input[type="url"],
+    input[type="password"],
+    input[type="search"],
+    input[type="number"]
+  ) {
+  color: var(--editor-title);
+  caret-color: var(--editor-accent);
+  border-color: #ffffff10;
+  box-shadow: var(--studio-recess);
+  background-color: var(--editor-field);
+  border-radius: var(--editor-control-radius);
+  transition:
+    background-color 0.16s,
+    border-color 0.16s,
+    box-shadow 0.16s;
+}
+:root
+  :is(.media-panel, .voice-panel, .popover, dialog, .mobile-sheet)
+  :is(input, textarea)::placeholder {
+  color: #8b9099;
+}
+:root
+  :is(.media-panel, .voice-panel, .popover, dialog, .mobile-sheet)
+  :is(
+    select,
+    textarea,
+    input[type="text"],
+    input[type="url"],
+    input[type="password"],
+    input[type="number"]
+  ):focus {
+  border-color: var(--editor-active-line);
+  box-shadow: 0 0 0 3px var(--editor-active);
+  outline: none;
+}
+/* Keep the draggable area tall even though the rail is a hairline. */
+:root input.studio-range[type="range"] {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  height: 18px;
+  margin: 0;
+  padding: 0;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  accent-color: var(--editor-accent);
+}
+:root input.studio-range:disabled {
+  cursor: not-allowed;
+  opacity: 0.52;
+}
+:root input.studio-range:focus-visible {
+  outline: 2px solid var(--editor-accent);
+  outline-offset: 1px;
+  border-radius: 8px;
+}
+@media (pointer: coarse) {
+  :root input.studio-range[type="range"] {
+    height: 28px;
+  }
+}
+@media (forced-colors: none) {
+  :root input.studio-range[type="range"] {
+    appearance: none;
+    --range-rail: #4b4e54;
+    --range-knob: linear-gradient(#fff, #d5d9df);
+    --range-shadow: 0 1px 2px #0006, 0 0 0 1px #0002;
+  }
+  :root input.studio-range:enabled:is(:hover, :focus-visible, :active) {
+    --range-knob: linear-gradient(#defff9, var(--editor-accent));
+    --range-shadow: 0 1px 3px #0005, 0 0 0 4px rgba(var(--studio-accent-rgb), 0.12);
+  }
+  .studio-range::-webkit-slider-runnable-track {
+    height: 3px;
+    border-radius: 3px;
+    background: linear-gradient(
+      to right,
+      var(--editor-accent) 0 var(--range-fill),
+      var(--range-rail) var(--range-fill) 100%
+    );
+  }
+  .studio-range::-webkit-slider-thumb {
+    appearance: none;
+    width: 13px;
+    height: 13px;
+    margin-top: -5px;
+    border: 0;
+    border-radius: 50%;
+    background: var(--range-knob);
+    box-shadow: var(--range-shadow);
+  }
+  .studio-range::-moz-range-track {
+    height: 3px;
+    border-radius: 3px;
+    background: var(--range-rail);
+  }
+  .studio-range::-moz-range-progress {
+    height: 3px;
+    border-radius: 3px;
+    background: var(--editor-accent);
+  }
+  .studio-range::-moz-range-thumb {
+    width: 13px;
+    height: 13px;
+    border: 0;
+    border-radius: 50%;
+    background: var(--range-knob);
+    box-shadow: var(--range-shadow);
+  }
+}
+:root :is(.voice-panel, .media-panel, .popover, dialog) input[type="checkbox"] {
+  cursor: pointer;
+}
+:root :is(.voice-panel, .media-panel, .popover, dialog) input[type="checkbox"]:disabled {
+  cursor: not-allowed;
+}
+:root
+  :is(.voice-panel, .media-panel, .popover, dialog, .tool-panel)
+  :is(
+    .panel-primary,
+    .panel-secondary,
+    .plugin-button,
+    .generate-button,
+    .export-confirm-button,
+    .panel-danger
+  ) {
+  border-radius: 12px;
+  line-height: 1.45;
+  font-weight: 555;
+  letter-spacing: -0.006em;
+  transition:
+    color 0.16s,
+    background-color 0.16s,
+    box-shadow 0.18s,
+    transform 0.18s var(--studio-ease);
+}
+:root
+  :is(.media-panel, .voice-panel, .popover, dialog, .tool-panel)
+  :is(
+    .panel-primary,
+    .plugin-button.primary,
+    .generate-button,
+    .auto-edit-apply,
+    .export-confirm-button
+  ):enabled {
+  color: #16181c;
+  background: var(--editor-primary);
+  border: 1px solid transparent;
+  box-shadow:
+    inset 0 1px 0 white,
+    0 1px 2px #0004,
+    0 4px 8px #0002;
+  font-weight: 620;
+}
+:root
+  :is(.media-panel, .voice-panel, .popover, dialog, .tool-panel)
+  :is(.panel-secondary, .plugin-button.secondary, .secondary-download) {
+  background: #ffffff08;
+  color: var(--editor-text);
+  border: 1px solid var(--editor-line);
+  box-shadow: inset 0 1px 0 #ffffff04;
+}
+:root
+  :is(.media-panel, .voice-panel, .popover, dialog, .tool-panel)
+  :is(.panel-secondary, .plugin-button.secondary, .secondary-download):enabled:hover {
+  color: white;
+  border-color: #ffffff1f;
+  background-color: #ffffff10;
+}
+:root
+  :is(.media-panel, .voice-panel, .popover, dialog)
+  :is(.panel-primary, .plugin-button.primary, .generate-button, .export-confirm-button):disabled {
+  opacity: 1;
+  color: #898e95;
+  border-color: #ffffff05;
+  background: #ffffff08;
+  box-shadow: none;
+}
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  :root
+    :is(
+      .panel-primary,
+      .export-confirm-button,
+      .generate-button,
+      .panel-secondary,
+      .plugin-button,
+      .preview-button,
+      .export-button
+    ):enabled:hover {
+    transform: translateY(-1px);
+  }
+  :root
+    :is(
+      .panel-primary,
+      .export-confirm-button,
+      .generate-button,
+      .panel-secondary,
+      .plugin-button,
+      .preview-button,
+      .export-button
+    ):enabled:active {
+    transform: translateY(0) scale(0.992);
+  }
+  .app-shell .tool-rail .rail-tool svg {
+    transition:
+      transform 0.2s var(--studio-ease),
+      color 0.2s;
+  }
+  .app-shell .tool-rail .rail-tool:hover svg {
+    transform: translateY(-1px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  :root
+    :is(
+      .media-panel,
+      .voice-panel,
+      .popover,
+      .topbar,
+      .preview-start,
+      .tool-rail,
+      .timeline-tools,
+      dialog
+    )
+    :is(button, a, select, button > svg) {
+    transition: none;
+  }
+}

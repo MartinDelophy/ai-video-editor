@@ -1,3 +1,4 @@
+import { EditorRange } from "./EditorRange.jsx";
 import { TimelineAudioFades } from "./TimelineAudioFades.jsx";
 import { referenceEffectsCopy } from "../i18nReferenceTemplates.js";
 import { isMaskTransition } from "../lib/maskTransitions.js";
@@ -4060,7 +4061,7 @@ export function Timeline({
             </div>
             <label className="transition-duration-control">
               <span><b>{t("duration")}</b><em>{Math.min(maxDuration, transition.duration || 0.5).toFixed(1)}{t("secondsShort")}</em></span>
-              <input type="range" min="0.1" max={maxDuration} step="0.1" value={Math.min(maxDuration, transition.duration || 0.5)} disabled={transition.id === "none"} onChange={(event) => updateJunctionTransition(transitionEditor.index, { duration: Number(event.target.value) })} />
+              <EditorRange min="0.1" max={maxDuration} step="0.1" value={Math.min(maxDuration, transition.duration || 0.5)} disabled={transition.id === "none"} onChange={(event) => updateJunctionTransition(transitionEditor.index, { duration: Number(event.target.value) })} />
             </label>
           </div>
         );

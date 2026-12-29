@@ -1,3 +1,4 @@
+import { StudioStart } from "./StudioStart.jsx";
 import { hasRedactions } from "../lib/trackedRedaction.js";
 import { isMaskTransition, maskTransitionAppearance } from "../lib/maskTransitions.js";
 import { TimelineEffectPreview } from "./TimelineEffectPreview.jsx";
@@ -10,12 +11,9 @@ import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, use
 import { createPortal } from "react-dom";
 import {
   CaretDown,
+  Crop,
   ArrowDown,
   ArrowUp,
-  CloudArrowUp,
-  ClosedCaptioning,
-  SquaresFour,
-  UserFocus,
   FrameCorners,
   Pause,
   Play,
@@ -877,18 +875,7 @@ export function PreviewStage({
         }}
       >
         {!hasPreviewContent ? (
-          <div className="preview-start">
-            <button className="preview-empty" type="button" onClick={() => fileInputRef.current?.click()}>
-              <CloudArrowUp size={38} />
-              <strong>{t("previewEmptyTitle")}</strong>
-              <span>{t("startHint")}</span>
-            </button>
-            <div className="workflow-actions">
-              <button type="button" className="panel-secondary" onClick={workflow.uploadVideo}><ClosedCaptioning size={16} />{t("spokenEdit")}</button>
-              <button type="button" className="panel-secondary" onClick={workflow.avatar}><UserFocus size={16} />{t("smartAvatar")}</button>
-              <button type="button" className="panel-secondary" onClick={workflow.templates}><SquaresFour size={16} />{workflow.templateLabel}</button>
-            </div>
-          </div>
+          <StudioStart t={t} fileInputRef={fileInputRef} workflow={workflow} />
         ) : (
           <div
             ref={previewCanvasRef}
@@ -1308,6 +1295,7 @@ export function PreviewStage({
       <div className="transport">
         <input
           className="scrubber"
+          style={{ "--played": Math.min(100, Math.max(0, currentTime / (estimatedDuration || 1) * 100)) + "%" }}
           type="range"
           disabled={!estimatedDuration}
           aria-label={t("dragPlayhead")}
@@ -1335,12 +1323,15 @@ export function PreviewStage({
           <button
             className="fit-button desktop-fit-button"
             type="button"
+            aria-label={fitMode === "contain" ? t("fit") : t("cover")}
+            title={fitMode === "contain" ? t("cover") : t("fit")}
             onClick={() => {
               setFitMode((mode) => (mode === "contain" ? "cover" : "contain"));
               notify(fitMode === "contain" ? "预览已切换为填充裁切" : "预览已切换为完整适配");
             }}
           >
-            {fitMode === "contain" ? t("fit") : t("cover")} <CaretDown size={14} />
+            {fitMode === "contain" ? <Resize size={15} /> : <Crop size={15} />}
+            <span>{fitMode === "contain" ? t("fit") : t("cover")}</span>
           </button>
           <label className="mobile-ratio-select" aria-label={t("canvasRatio", "画布比例")}>
             <select value={ratioId} onChange={(event) => setRatioId?.(event.target.value)}>

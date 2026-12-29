@@ -1,3 +1,4 @@
+import { EditorRange } from "./EditorRange.jsx";
 import {
   ArrowClockwise,
   CaretLeft,
@@ -14,7 +15,7 @@ import {
   WarningCircle,
   X,
 } from "@phosphor-icons/react";
-import { RATIO_OPTIONS } from "../config/editor.js";
+import { AspectOptions } from "./CanvasInspector.jsx";
 import "./SmartFramePanel.css";
 
 const modes = [
@@ -43,15 +44,13 @@ function Slider({ title, value, min, max, onChange }) {
     <label className="sf-slider">
       <span>{title}</span>
       <output>{Math.round(value)}%</output>
-      <input
-        type="range"
+      <EditorRange
         min={min}
         max={max}
         step="0.1"
         disabled={disabled}
         aria-label={title}
         value={value}
-        style={{ "--fill": (disabled ? 0 : ((value - min) / (max - min)) * 100) + "%" }}
         onChange={(event) => onChange(Number(event.target.value))}
       />
     </label>
@@ -305,26 +304,11 @@ export function SmartFramePanel({ t, smartFrame: editor }) {
             {segment.name}
           </span>
         </div>
-        <div className="smart-frame-ratios" role="group" aria-label={t("sfRatio")}>
-          {RATIO_OPTIONS.map((option) => (
-            <button
-              type="button"
-              key={option.id}
-              className={editor.targetRatioId === option.id ? "is-active" : ""}
-              aria-pressed={editor.targetRatioId === option.id}
-              onClick={() => editor.setTargetRatioId(option.id)}
-            >
-              <i
-                aria-hidden="true"
-                style={{
-                  width: (26 * option.width) / Math.max(option.width, option.height),
-                  height: (26 * option.height) / Math.max(option.width, option.height),
-                }}
-              />
-              <strong>{option.label}</strong>
-            </button>
-          ))}
-        </div>
+        <AspectOptions
+          label={t("sfRatio")}
+          value={editor.targetRatioId}
+          onChange={editor.setTargetRatioId}
+        />
         {!fullFrame && (
           <>
             <label className="sf-choice">

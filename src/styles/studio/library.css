@@ -1,0 +1,276 @@
+.app-shell .media-panel > .tabs,
+.app-shell .voice-panel > .tabs.compact,
+.app-shell .voice-panel .visual-effect-tabs {
+  padding: 4px;
+  background: #121315a6;
+  border: 1px solid #0002;
+  box-shadow: var(--studio-recess);
+  border-radius: 13px;
+  gap: 2px;
+  min-height: 41px;
+  align-items: stretch;
+}
+.app-shell :is(.media-panel, .voice-panel) .tabs button {
+  margin: 0;
+  padding: 6px;
+  min-width: 0;
+  height: auto;
+  font-size: 12px;
+  line-height: 1.38;
+  font-weight: 520;
+  letter-spacing: -0.01em;
+  border-radius: 9px;
+  border: 0;
+  background: none;
+  color: var(--editor-muted);
+  text-wrap: balance;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  box-shadow: none;
+}
+.app-shell :is(.media-panel, .voice-panel) .tabs button:hover {
+  color: #fff;
+  background: #ffffff07;
+}
+.app-shell :is(.media-panel, .voice-panel) .tabs button.is-active {
+  background: var(--studio-float);
+  box-shadow: var(--studio-raised);
+  color: var(--editor-title);
+}
+.app-shell .tabs button.is-active::after {
+  display: none;
+}
+.media-panel .drop-zone {
+  flex: 0 0 auto;
+  margin-top: 12px;
+  min-height: 76px;
+  padding: 13px 12px;
+  gap: 5px 12px;
+  grid-template-columns: 37px minmax(0, 1fr);
+  border: 1px solid var(--editor-line);
+  border-radius: var(--editor-card-radius);
+  background: linear-gradient(150deg, #ffffff08, #ffffff03);
+  box-shadow: inset 0 1px 0 #ffffff06;
+}
+.media-panel .drop-zone strong {
+  font-weight: 540;
+  color: var(--editor-title);
+  font-size: 12.5px;
+  line-height: 1.45;
+}
+.media-panel .drop-zone span {
+  text-wrap: pretty;
+  white-space: normal;
+  font-size: 10.5px;
+  line-height: 1.5;
+  color: var(--editor-muted);
+}
+.media-panel .drop-zone svg {
+  width: 37px;
+  height: 37px;
+  padding: 8px;
+  border-radius: 50%;
+  box-shadow: var(--studio-raised);
+  color: #e1e5ea;
+  background: var(--studio-float);
+}
+.app-shell .media-panel .drop-zone:is(:hover, .is-dragging, :focus-visible) {
+  border-color: var(--editor-active-line);
+  background: var(--editor-active);
+}
+.app-shell .media-panel .drop-zone:hover svg {
+  color: var(--editor-accent);
+  filter: none;
+  transform: none;
+}
+.app-shell .media-panel .asset-list:has(> .empty-state:only-child) {
+  padding: 0;
+  margin: 0;
+  align-content: center;
+}
+.media-panel .asset-list > .empty-state {
+  display: flex;
+  grid-column: 1 / -1;
+  flex-direction: column;
+  gap: 14px;
+  align-items: center;
+  justify-content: center;
+  min-height: 0;
+  padding: 20px 10px;
+  border: none;
+  border-radius: 0;
+  background: transparent;
+  color: var(--editor-muted);
+  font-size: 12px;
+  text-wrap: balance;
+  line-height: 1.7;
+  text-align: center;
+}
+.media-panel .asset-list > .empty-state svg {
+  color: #878d98;
+}
+.media-panel .asset-list > .empty-state span {
+  max-width: 22ch;
+}
+.media-panel :is(.asset-list .asset-card, .asset-row-button, .asset-row-wrap) {
+  border-radius: 12px;
+}
+.media-panel .asset-list :is(.asset-card, .asset-row-button) {
+  border-color: #ffffff10;
+  background-color: #17191c;
+}
+.media-panel .asset-list :is(.asset-card, .asset-row-button):is(:hover, :focus-visible) {
+  border-color: #ffffff3b;
+}
+.media-panel .asset-list :is(.asset-card, .asset-row-wrap, .asset-row-button).is-selected {
+  border-color: var(--editor-active-line);
+  background-color: var(--editor-active);
+}
+.media-panel .asset-list .asset-preview-hover {
+  color: white;
+  background: #15171ad9;
+  box-shadow: var(--studio-raised);
+  backdrop-filter: blur(12px);
+}
+.media-panel .library-provider {
+  color: var(--editor-muted);
+}
+.app-shell .voice-tab-body.is-empty-visual-context {
+  padding: 0;
+  scrollbar-gutter: auto;
+}
+.canvas-inspector {
+  display: grid;
+  gap: 18px;
+  padding: 2px 0 12px;
+}
+.canvas-inspector h2 {
+  margin: 0 0 12px;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  color: var(--editor-text);
+  font-size: 12.5px;
+  font-weight: 530;
+}
+.canvas-inspector p {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  margin: 0;
+  color: #b0b5bd;
+  line-height: 1.65;
+  font-size: 12px;
+  font-weight: 430;
+}
+.canvas-inspector svg {
+  flex: none;
+  color: #9aa2ac;
+}
+.voice-panel .studio-ratios {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 7px;
+}
+.voice-panel .studio-ratios button {
+  height: 70px;
+  min-width: 0;
+  padding: 8px 2px;
+  display: grid;
+  place-items: center;
+  align-content: center;
+  grid-template-rows: 29px 16px;
+  gap: 7px;
+  border: 1px solid var(--editor-line);
+  border-radius: 12px;
+  background: #0c0e111f;
+  color: var(--editor-muted);
+  cursor: pointer;
+  font-size: 12px;
+}
+.voice-panel .studio-ratios button i {
+  display: block;
+  border: 1.5px solid currentColor;
+  background: #ffffff03;
+  border-radius: 4px;
+}
+.voice-panel .studio-ratios strong {
+  font-weight: 530;
+  font-variant-numeric: tabular-nums;
+}
+.voice-panel .studio-ratios button:hover {
+  color: white;
+  background: #ffffff06;
+}
+.voice-panel .studio-ratios button.is-active {
+  color: #e5fffa;
+  background: linear-gradient(145deg, #39474a, #2c383b);
+  border-color: #b8ebdf3b;
+  box-shadow:
+    inset 0 1px 0 #dcffff10,
+    0 2px 5px #0002;
+}
+.voice-panel .studio-ratios button.is-active i {
+  color: var(--editor-accent);
+  background: #a5ebe50b;
+}
+.studio-shortcuts {
+  border-top: 1px solid var(--editor-line);
+  padding-top: 17px;
+}
+.studio-shortcuts dl {
+  margin: 0;
+  display: grid;
+  gap: 10px;
+}
+.studio-shortcuts dl div,
+.studio-shortcuts dd {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+}
+.studio-shortcuts dl div {
+  justify-content: space-between;
+  gap: 12px;
+}
+.studio-shortcuts dt {
+  color: var(--editor-muted);
+  font-size: 12px;
+  line-height: 1.45;
+}
+.studio-shortcuts dd {
+  margin: 0;
+}
+.studio-shortcuts kbd {
+  min-width: 23px;
+  padding: 3px 6px;
+  font-weight: 500;
+  line-height: 1.4;
+  font-family: inherit;
+  font-size: 11px;
+  text-align: center;
+  color: #cdd0d5;
+  background: #ffffff0b;
+  border: 1px solid #ffffff0b;
+  border-radius: 6px;
+  box-shadow:
+    inset 0 1px 0 #fff1,
+    0 1px 1px #0005;
+}
+@media (max-width: 1279px) {
+  .studio-shortcuts {
+    display: none;
+  }
+}
+
+/* Short and long labels share a row without splitting a single word mid-line. */
+.app-shell .media-panel > .tabs button {
+  flex: 1 1 auto;
+  padding-inline: 5px;
+}
+.app-shell .media-panel > .tabs {
+  display: flex;
+}
+.app-shell .media-panel > .tabs button:lang(ru) {
+  font-size: 11.5px;
+}

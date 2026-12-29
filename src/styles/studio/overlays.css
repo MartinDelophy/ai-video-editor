@@ -1,0 +1,328 @@
+/* Shared edge, ink and elevation for popovers, native dialogs and portals.
+   Positioning, scroll containment and video sizes remain component-owned. */
+:root {
+  --studio-window: linear-gradient(145deg, #2c2e33, #222428 45%, #1e2024);
+  --studio-lift: inset 0 1px 0 #ffffff0f, 0 2px 6px #0004, 0 18px 50px -7px #0009;
+}
+:root :is(.popover, .timeline-context-menu, .desktop-editor-popover, .proxy-cache-popover) {
+  border: 1px solid #ffffff16;
+  border-radius: 17px;
+  color: var(--editor-text);
+  background: var(--studio-window);
+  box-shadow: var(--studio-lift);
+}
+:root .popover-close,
+.compact-menu-heading button {
+  border-radius: 50%;
+  background: #ffffff0a;
+  color: var(--editor-text);
+}
+:root .popover-close:hover {
+  color: white;
+  background: #ffffff17;
+}
+.popover .menu-list {
+  gap: 3px;
+}
+.popover .menu-list button,
+.popover .settings-panel button,
+.popover .file-menu-action,
+.desktop-menu-items > :is(a, button),
+.timeline-context-menu button {
+  color: var(--editor-text);
+  border-radius: 10px;
+  font-weight: 470;
+}
+.popover .menu-list button {
+  background: transparent;
+}
+.popover .menu-list button.is-selected,
+.popover .file-menu-action.is-primary,
+.popover .desktop-menu-items [aria-checked="true"] {
+  color: #e6fff8;
+  background: var(--editor-active);
+}
+:root
+  .popover
+  :is(
+    .menu-list button,
+    .file-menu-action,
+    .settings-panel button,
+    .desktop-menu-items > button,
+    .desktop-menu-items > a
+  ):not(:disabled):hover,
+:root .timeline-context-menu button:not(:disabled):hover {
+  background: #ffffff0d;
+  color: white;
+  border-color: #ffffff0c;
+  outline: none;
+}
+.popover .file-menu-action .file-menu-icon,
+.popover .desktop-menu-icon {
+  background: #ffffff09;
+  color: #cdd1d9;
+  border-radius: 9px;
+}
+.popover .file-menu-action.is-primary .file-menu-icon {
+  background: var(--studio-float);
+  box-shadow: var(--studio-raised);
+  color: var(--editor-accent);
+}
+.popover .file-menu-copy strong,
+.popover .file-menu-heading,
+.popover .settings-panel > strong {
+  color: var(--editor-title);
+  font-weight: 580;
+}
+.popover
+  :is(
+    .file-menu-copy small,
+    .file-menu-heading small,
+    .file-menu-format,
+    .file-menu-resources a,
+    .menu-list span,
+    .desktop-menu-heading,
+    .desktop-menu-note,
+    .desktop-menu-status,
+    .desktop-menu-items kbd
+  ) {
+  color: var(--editor-muted);
+}
+.popover .file-menu-resources a:hover,
+.popover .desktop-menu-check {
+  color: var(--editor-accent);
+}
+:root .popover.export-settings-popover {
+  border-radius: 20px;
+}
+.export-settings-card .export-settings-heading strong {
+  font-size: 17px;
+}
+.export-settings-card .export-settings-heading small {
+  font-size: 12px;
+  color: var(--editor-muted);
+}
+.export-settings-card .export-settings-heading > span {
+  color: var(--editor-accent);
+  background: var(--editor-active);
+  border: 1px solid #bdfaf119;
+  border-radius: 18px;
+  padding: 4px 10px;
+  font-weight: 550;
+}
+.export-settings-card .export-setting-field {
+  color: #c6cad1;
+}
+.export-settings-card .export-setting-field input {
+  border-color: #ffffff12;
+  border-radius: 10px;
+  background: var(--editor-field);
+}
+.export-settings-card .export-technical-summary span {
+  color: #c6cbd1;
+  background: #ffffff07;
+  border: 1px solid #ffffff0b;
+  border-radius: 7px;
+  font-size: 11px;
+  padding: 5px 8px;
+}
+.export-settings-card .export-settings-note {
+  color: var(--editor-muted);
+  padding: 0;
+  background: transparent;
+  line-height: 1.6;
+}
+.export-settings-popover .export-settings-footer {
+  background: transparent;
+  border-top: 1px solid var(--editor-line);
+  padding-top: 14px;
+}
+.popover .settings-panel .shortcut-guide {
+  background: #0001;
+  border-color: var(--editor-line);
+  border-radius: 12px;
+}
+.popover .settings-panel .shortcut-guide kbd {
+  color: var(--editor-text);
+  background: #ffffff09;
+  border: 1px solid #ffffff10;
+  border-radius: 6px;
+}
+@media (min-width: 761px) {
+  .export-settings-popover .export-settings-card {
+    padding: 22px 20px 16px;
+    gap: 15px;
+  }
+  .export-settings-popover .export-settings-footer {
+    padding: 16px 20px 20px;
+  }
+  .popover .export-setting-field :is(input, select) {
+    height: 39px;
+    font-size: 13px;
+  }
+  :root .popover .export-confirm-button {
+    height: 42px;
+  }
+}
+
+:root
+  :is(
+    .local-project-name-dialog,
+    .project-import-dialog,
+    .asset-preview-dialog,
+    .repair-dialog,
+    .auto-edit-review-dialog,
+    .tracking-dialog,
+    .plugin-auth-dialog,
+    .ai-vector-dialog,
+    .subject-material-dialog,
+    .vector-design-dialog,
+    .srt-import-dialog,
+    .export-progress-card,
+    .remaster-progress-card,
+    .first-visual-guide-card,
+    .first-visual-guide-heading
+  ) {
+  border-color: #ffffff18;
+  color: var(--editor-title);
+  background: var(--studio-window);
+  box-shadow: var(--studio-lift);
+}
+@media (min-width: 761px) {
+  :root
+    :is(
+      .local-project-name-dialog,
+      .project-import-dialog,
+      .repair-dialog,
+      .asset-preview-dialog,
+      .auto-edit-review-dialog,
+      .tracking-dialog,
+      .plugin-auth-dialog,
+      .ai-vector-dialog,
+      .subject-material-dialog,
+      .vector-design-dialog,
+      .srt-import-dialog,
+      .export-progress-card,
+      .remaster-progress-card
+    ) {
+    border-radius: 22px;
+  }
+}
+:root
+  :is(
+    .repair-dialog-header,
+    .repair-dialog-footer,
+    .repair-dialog-inspector,
+    .repair-dialog-toolbar,
+    .auto-edit-review-dialog header,
+    .auto-edit-review-dialog footer
+  ) {
+  color: var(--editor-text);
+  background: #212327;
+  border-color: var(--editor-line);
+}
+:root :is(.export-progress-bar, .remaster-progress-bar) {
+  background: #ffffff13;
+}
+:root .export-progress-overlay:not(.is-failed) .export-progress-bar > span {
+  background: var(--editor-accent);
+}
+:root .export-progress-overlay:not(.is-failed) .export-progress-header strong {
+  color: var(--editor-accent);
+  font-variant-numeric: tabular-nums;
+}
+:root .export-progress-meta {
+  color: var(--editor-muted);
+}
+
+:root :is(.tracking-panel, .tracking-dialog) {
+  --tracking-aqua: var(--editor-accent);
+  --tracking-muted: var(--editor-muted);
+  --tracking-line: var(--editor-line);
+}
+.tracking-dialog::backdrop,
+.local-project-name-dialog::backdrop,
+:root .repair-dialog-backdrop {
+  background: #07080ac4;
+  backdrop-filter: blur(7px);
+}
+.tracking-dialog .tracking-viewer {
+  background: #181a1d;
+}
+.tracking-dialog .tracking-stage {
+  background: #0e0f11;
+}
+.tracking-dialog .tracking-tools {
+  background-color: #1f2125;
+}
+.tracking-dialog .tracking-symbol,
+.tracking-dialog .tracking-transport .tracking-icon {
+  color: var(--editor-accent);
+  background: var(--studio-float);
+  box-shadow: var(--studio-raised);
+}
+.tracking-dialog .tracking-transport .tracking-icon {
+  border-radius: 50%;
+  border: none;
+}
+.tracking-dialog .tracking-transport .tracking-icon:hover:enabled {
+  color: white;
+}
+.tracking-dialog .tracking-transport {
+  font-size: 12px;
+}
+.tracking-dialog .tracking-modes button,
+.tracking-panel .tracking-item {
+  background: #ffffff06;
+  border-radius: 12px;
+}
+.tracking-dialog .tracking-modes button[aria-pressed="true"] {
+  border-color: var(--editor-active-line);
+  background: var(--editor-active);
+}
+.tracking-panel .tracking-item:hover {
+  border-color: #ffffff24;
+}
+
+:root .toast {
+  color: var(--editor-title);
+  background: var(--studio-window);
+  border: 1px solid #ffffff1c;
+  border-radius: 12px;
+  box-shadow: var(--studio-lift);
+}
+.first-visual-guide :is(.first-visual-guide-card, .first-visual-guide-heading) {
+  border-radius: 15px;
+}
+.first-visual-guide :is(.first-visual-guide-card, .first-visual-guide-heading) svg {
+  color: var(--editor-accent);
+}
+.first-visual-guide .first-visual-guide-heading button {
+  color: #1c1e20;
+  font-weight: 580;
+  border-radius: 22px;
+  background: var(--editor-primary);
+}
+.first-visual-guide .first-visual-guide-dismiss {
+  background: var(--studio-float);
+  border: 0;
+  border-radius: 50%;
+  box-shadow: var(--studio-raised);
+}
+.first-visual-guide .first-visual-guide-highlight {
+  border-color: var(--editor-accent);
+  border-radius: 10px;
+  box-shadow:
+    0 0 0 3px var(--editor-active),
+    0 0 20px #9be0d712;
+}
+.first-visual-guide .first-visual-guide-demo-box i {
+  background: var(--editor-accent);
+}
+.first-visual-guide .first-visual-guide-click-ring {
+  border-color: var(--editor-accent);
+}
+.first-visual-guide .first-visual-guide-mini-menu {
+  border-radius: 10px;
+  background: var(--studio-window);
+}

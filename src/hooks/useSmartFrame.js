@@ -64,6 +64,10 @@ export function useSmartFrame({
   // Follow the project only until a framing target is chosen. A global
   // aspect change must not discard a running analysis or manual keyframes.
   const targetRatioId = editor.targetRatioId ?? ratioId;
+  const latestTarget = useRef(targetRatioId);
+  useLayoutEffect(() => {
+    latestTarget.current = targetRatioId;
+  }, [targetRatioId]);
   const dirty = useMemo(
     () =>
       Boolean(
@@ -212,8 +216,15 @@ export function useSmartFrame({
       });
       signal.throwIfAborted();
       result.analysisMs = performance.now() - started;
-      const next = build(result, targetRatioId, settings);
-      setEditor({ ...editor, targetRatioId, draft: next, track: result, compareMode: "after" });
+      const ratio = latestTarget.current;
+      const next = build(result, ratio, settings);
+      setEditor({
+        ...editor,
+        targetRatioId: ratio,
+        draft: next,
+        track: result,
+        compareMode: "after",
+      });
       setJob(idle);
     } catch (error) {
       if (signal.aborted) return;

@@ -107,6 +107,9 @@ self.addEventListener("message", (event) => {
     }
     if (message.type === "step") {
       if (!previousGray || !trackedPoints) throw new Error("FACE_FLOW_NOT_INITIALIZED");
+      // Generic regions may refresh features on the previous frame to avoid
+      // accumulating drift. Landmark callers keep their existing point IDs.
+      if (message.points) trackedPoints = new Float32Array(message.points);
       const currentGray = rgbaToGray(message.rgba);
       const forward = runPyrLk(previousGray, currentGray, trackedPoints);
       const backward = runPyrLk(currentGray, previousGray, forward.points);

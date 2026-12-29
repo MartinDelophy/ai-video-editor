@@ -82,7 +82,7 @@ export function Topbar({
   notify,
   isPlaying,
   handlePlayToggle,
-  imageSrc,
+  hasVisuals,
   exporting,
   handleExportVideo,
   showExportMenu,
@@ -232,7 +232,7 @@ export function Topbar({
         detail: proxyPending ? `${t("proxyPreparing")} ${Math.round((proxyRecord.progress || 0) * 100)}%` : proxySource && proxyRecord?.state === "ready" ? t("proxyReady") : "" },
       ...(proxyPending ? [item("proxyCancel", () => cancelVideoProxy(proxySource))] : []), null,
       item("proxyCacheManage", () => setShowProxyCache(true)),
-      item("desktopFullscreen", () => window.dispatchEvent(new CustomEvent("editor-preview-command", { detail: "fullscreen" })), !imageSrc),
+      item("desktopFullscreen", () => window.dispatchEvent(new CustomEvent("editor-preview-command", { detail: "fullscreen" })), !hasVisuals),
       { key: "proxyExportHint", kind: "note" },
     ] },
     { id: "help", label: t("desktopHelp"), items: [
@@ -334,7 +334,7 @@ export function Topbar({
                     <div className="desktop-file-actions">
                       <div className="file-menu-divider" />
                       <button role="menuitem" className="file-menu-action" type="button" onClick={() => { setShowFileMenu(false); desktopActions.importMedia?.(); }}><span className="file-menu-icon"><Images size={17} /></span><span className="file-menu-copy"><strong>{t("desktopImportMedia")}</strong></span></button>
-                      <button role="menuitem" className="file-menu-action" type="button" disabled={!imageSrc || exporting} onClick={() => { setShowFileMenu(false); setShowExportMenu(true); }}><span className="file-menu-icon"><FilmSlate size={17} /></span><span className="file-menu-copy"><strong>{t("exportVideo")}</strong></span></button>
+                      <button role="menuitem" className="file-menu-action" type="button" disabled={!hasVisuals || exporting} onClick={() => { setShowFileMenu(false); setShowExportMenu(true); }}><span className="file-menu-icon"><FilmSlate size={17} /></span><span className="file-menu-copy"><strong>{t("exportVideo")}</strong></span></button>
                     </div>
                     <div className="file-menu-divider" />
                     <nav className="file-menu-resources" aria-label={t("resourceLinks")}>
@@ -469,7 +469,7 @@ export function Topbar({
               <ExportSettingsPanel
                 t={t}
                 ratio={ratio}
-                imageSrc={imageSrc}
+                hasVisuals={hasVisuals}
                 timelineDuration={timelineDuration}
                 captionOverrun={captionOverrun}
                 onReviewCaption={onReviewCaption}

@@ -32,6 +32,7 @@ function atempoChain(rate) {
 
 function assertSupportedProject(project) {
   const unsupported = [];
+  if (project.visualSegments?.some(clip => clip.redactions?.length)) unsupported.push("tracked redaction (use browser export)");
   if ((project.effectClips || []).length) unsupported.push("timeline effects (use browser export)");
   if ((project.captionSegments || []).some((item) => !item.hidden)) unsupported.push("captions");
   if ((project.stickerSegments || []).length) unsupported.push("stickers");

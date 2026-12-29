@@ -64,6 +64,16 @@ self.onmessage = ({ data }) => {
       try {
         const model = await detector();
         const result = model.detect(data.image);
+        if (data.boxesOnly) {
+          const faces = result.faceLandmarks.map((points) => {
+            const xs = points.map((point) => point.x);
+            const ys = points.map((point) => point.y);
+            const x = Math.min(...xs), y = Math.min(...ys);
+            return { x, y, width: Math.max(...xs) - x, height: Math.max(...ys) - y };
+          });
+          self.postMessage({ id: data.id, faces });
+          return;
+        }
         const distance = (a, b) => Math.hypot(
           (a.x - b.x) * data.image.width, (a.y - b.y) * data.image.height,
         );

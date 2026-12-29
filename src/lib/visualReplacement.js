@@ -86,6 +86,8 @@ export function replaceVisualClipMedia(clip, asset, timing, { frame, overlay = f
     sourceAudioTiming,
     speedCurve: undefined,
     smartFrame: undefined,
+    motionTracks: undefined,
+    redactions: undefined,
     cinematicDepth: undefined,
     photoParallax: undefined,
     repair: undefined,

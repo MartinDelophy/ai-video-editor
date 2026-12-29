@@ -38,7 +38,7 @@ const withSimpleExportDefaults = (settings) => ({
 export function ExportSettingsPanel({
   t,
   ratio,
-  imageSrc,
+  hasVisuals,
   timelineDuration,
   captionOverrun,
   onReviewCaption,
@@ -192,7 +192,7 @@ export function ExportSettingsPanel({
         <button
           className="export-confirm-button"
           type="button"
-          disabled={(!isAudio && (!imageSrc || checking)) || !runtimeAvailable || estimate.duration <= 0}
+          disabled={(!isAudio && (!hasVisuals || checking)) || !runtimeAvailable || estimate.duration <= 0}
           onClick={() => {
             onClose();
             handleExportVideo({
@@ -203,7 +203,7 @@ export function ExportSettingsPanel({
           <FileArrowDown size={17} weight="bold" />
           {isAudio
             ? t(estimate.duration > 0 ? "audioExportStart" : "audioExportNoContent")
-            : imageSrc ? t("startExport") : t("addVisualBeforeExport")}
+            : hasVisuals ? t("startExport") : t("addVisualBeforeExport")}
         </button>
       </div>
     </>

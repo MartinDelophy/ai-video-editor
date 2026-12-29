@@ -33,6 +33,7 @@ Người dùng tự chịu mọi trách nhiệm pháp lý phát sinh từ việc
 ## Cập nhật dự án
 
 - **2026-12-29** — Kết nối HaryAI bằng khóa API của bạn để tạo video từ văn bản hoặc hình ảnh. Studio Router hỗ trợ tạo cả hình ảnh và video. Tám plugin đám mây hỗ trợ [video tham chiếu](docs/video-reference.md) để mô phỏng chuyển động của máy quay hoặc nhân vật. Puter cho phép chỉnh sửa video và ComfyUI có thể tải video vào quy trình.
+  - Trong **Che theo chuyển động**, hãy tìm khuôn mặt hoặc khoanh biển số, tin nhắn. Lớp khảm, làm mờ hoặc màu đặc sẽ bám theo đối tượng ngay trên thiết bị. Khi mất dấu, toàn bộ khung hình của đoạn sẽ được che. Khoanh lại và kiểm tra video đã xuất trước khi chia sẻ.
 - **2026-12-28** — Luồng quang học giúp nhân vật chớp mắt và cử động môi mượt hơn. Trình biên tập tự thử lại khi WebGPU bị gián đoạn. Ở chế độ “Chất lượng cao”, sau khi tải lại trang, bạn có thể tiếp tục tạo video trên cùng trình duyệt với các tệp và thiết lập ban đầu.
   - Ba hiệu ứng mới chuyển động theo khuôn mặt — Bướm thủy tinh, Vương miện trăng và Kính viễn tưởng.
   - Bạn có thể tạo video từ văn bản hoặc hình ảnh bằng loopling. Phụ đề WebVTT nhập vào hiển thị đúng dấu ngoặc kép và các ký tự được mã hóa bằng tham chiếu số.

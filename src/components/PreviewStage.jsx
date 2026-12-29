@@ -1,3 +1,4 @@
+import { hasRedactions } from "../lib/trackedRedaction.js";
 import { isMaskTransition, maskTransitionAppearance } from "../lib/maskTransitions.js";
 import { TimelineEffectPreview } from "./TimelineEffectPreview.jsx";
 import { ProxySourceAudio } from "./ProxySourceAudio.jsx";
@@ -193,6 +194,7 @@ function VisualOverlayMedia({ overlay, src, style, isPlaying, localTime, timelin
       const canvas = canvasRef.current;
       const source = overlay.type === "video" ? videoRef.current : imageRef.current;
       if (!canvas || !source || source.seeking) return;
+      canvas.previewDepthFrame = depthFrame;
       const rect = canvas.getBoundingClientRect();
       const width = Math.max(2, Math.round(rect.width * Math.max(1, window.devicePixelRatio || 1)));
       const height = Math.max(2, Math.round(rect.height * Math.max(1, window.devicePixelRatio || 1)));
@@ -357,6 +359,9 @@ export function PreviewStage({
   const focusPreviewOrientation = previewRatioValue > 1.1 ? "landscape" : previewRatioValue < 0.9 ? "portrait" : "square";
   const visibleStickers = stickers;
   const hasStickerOverlay = visibleStickers.some((sticker) => sticker?.src || sticker?.text);
+  const protectedPrimary = trackVisibility.image && (hasRedactions(visualEffects) || hasRedactions(previewTransition?.next));
+  const protectedOverlay = visualOverlays.some(hasRedactions);
+  const protectedPreview = protectedPrimary || protectedOverlay;
   const hasPreviewContent = Boolean(previewVisualSrc || hasStickerOverlay || visualOverlays.length);
   const baseRenderedVisualSrc = previewVisualRenderSrc || previewVisualSrc;
   const primarySplitCell = normalizeSplitScreenRect(previewVisualSegment?.splitScreenRect);
@@ -478,6 +483,7 @@ export function PreviewStage({
       const canvas = depthCanvasRef.current;
       const source = previewVisualType === "video" ? previewVideoRef.current : previewImageRef.current;
       if (!canvas || !source || source.seeking) return;
+      canvas.previewDepthFrame = depthFrame;
       const width = Math.max(2, Math.round(frameWidth * previewPixelRatio));
       const height = Math.max(2, Math.round(frameHeight * previewPixelRatio));
       if (canvas.width !== width) canvas.width = width;
@@ -788,10 +794,32 @@ export function PreviewStage({
   const geometricTransition = isMaskTransition(previewTransition?.id)
     ? maskTransitionAppearance(previewTransition.id, previewTransition.progress, frameWidth, frameHeight) : null;
 
+  // A masked incoming clip must use its own trimmed clock, including when the
+  // user pauses in the middle of a dissolve. Match the export transition time.
+  const transitionVideoRef = useRef(null);
+  useLayoutEffect(() => {
+    const video = transitionVideoRef.current;
+    if (!video || !protectedPreview || isMaskTransition(previewTransition?.id)) return;
+    const sync = () => {
+      if (!Number.isFinite(video.duration)) return;
+      const local = previewTransition.progress * previewTransition.duration;
+      const expected = getVisualSourceTime(previewTransition.next, local);
+      const rate = getVisualPlaybackRateAtTime(previewTransition.next, local);
+      if (video.playbackRate !== rate) video.playbackRate = rate;
+      if (Math.abs(video.currentTime - expected) > (isPlaying ? 0.08 * rate : 0.002))
+        video.currentTime = Math.min(expected, Math.max(0, video.duration - 0.001));
+      if (!isPlaying) video.pause();
+      else if (video.paused) requestTimelineMediaPlay(video);
+    };
+    video.addEventListener("loadedmetadata", sync);
+    sync();
+    return () => video.removeEventListener("loadedmetadata", sync);
+  }, [protectedPreview, previewTransition, transitionPlaybackSrc, isPlaying]);
+
   const transitionLayer = previewTransition?.next?.src && trackVisibility.image ? (
     <div className={`preview-transition-layer type-${previewTransition.id}${geometricTransition ? " preview-mask-transition-front" : ""}`} style={{ "--transition-progress": previewTransition.progress, ...(geometricTransition ? { opacity: 1 } : {}) }}>
       {previewTransition.next.type === "video" ? (
-        <video key={geometricTransition ? previewTransition.next.id : undefined}
+        <video ref={transitionVideoRef} key={geometricTransition ? previewTransition.next.id : undefined}
           onLoadedMetadata={geometricTransition ? ({ currentTarget: video }) => {
             video.style.visibility = "hidden";
             const time = Math.min(Math.max(0, video.duration - 0.001), getVisualSourceTime(previewTransition.next, 0));
@@ -800,7 +828,7 @@ export function PreviewStage({
           onLoadedData={geometricTransition ? ({ currentTarget: video }) => { if (!video.seeking) video.style.visibility = ""; } : undefined}
           onSeeked={geometricTransition ? ({ currentTarget: video }) => { video.style.visibility = ""; } : undefined}
           onError={() => { if (transitionPlaybackSrc !== previewTransition.next.src) proxy.cancel(previewTransition.next.src); }}
-          src={transitionPlaybackSrc} crossOrigin="anonymous" muted playsInline autoPlay={!geometricTransition} preload="auto"
+          src={transitionPlaybackSrc} crossOrigin="anonymous" muted playsInline autoPlay={!geometricTransition && !protectedPreview} preload="auto"
           style={{ objectFit: geometricTransition ? previewTransition.next.fitMode || activeObjectFit : activeObjectFit, objectPosition: activeObjectPosition, maskImage: geometricTransition?.maskImage, maskSize: "100% 100%" }} />
       ) : (
         <img src={previewTransition.next.src} alt="" crossOrigin="anonymous" style={{ objectFit: geometricTransition ? previewTransition.next.fitMode || activeObjectFit : activeObjectFit, objectPosition: activeObjectPosition, maskImage: geometricTransition?.maskImage, maskSize: "100% 100%" }} />
@@ -876,7 +904,7 @@ export function PreviewStage({
         ) : (
           <div
             ref={previewCanvasRef}
-            className={`preview-frame ${previewVisualSrc && !trackVisibility.image ? "is-image-hidden" : ""} ${
+            className={`preview-frame ${protectedPreview ? "has-redaction" : ""} ${protectedOverlay ? "has-overlay-redaction" : ""} ${previewVisualSrc && !trackVisibility.image ? "is-image-hidden" : ""} ${
               backgroundRemoved ? "has-background-removed" : ""
             } ${smartCropActive ? "has-smart-crop" : ""}`}
             data-hidden-label={t("imageHidden")}
@@ -889,6 +917,7 @@ export function PreviewStage({
           >
             <div className="caption-canvas-guide is-vertical" aria-hidden="true" />
             <div className="caption-canvas-guide is-horizontal" aria-hidden="true" />
+            {protectedPreview && previewVisionMaskUrl ? <img hidden className="redaction-source-mask" src={previewVisionMaskUrl} alt="" /> : null}
             <div className="primary-split-viewport" style={primarySplitStyle}>
             {renderedVisualSrc && trackVisibility.image && subjectEffectActive ? (
               <div className={`subject-effect-preview is-background-${normalizedSubjectEffect.background.mode}`} data-preview-track="image" data-preview-clip-id={previewVisualSegment?.id} aria-hidden="true"
@@ -1037,7 +1066,6 @@ export function PreviewStage({
               </div>
             ) : null}
             {previewVisualType === "video" && playbackSrc !== previewVisualSrc && trackVisibility.image ? <ProxySourceAudio source={previewVisualSrc} segment={previewVisualSegment} videoRef={previewVideoRef} localTime={visualLocalTime} isPlaying={isPlaying} muted={previewVisualMuted} /> : null}
-            {effectClips.length > 0 && renderedVisualSrc && trackVisibility.image ? <TimelineEffectPreview isPlaying={isPlaying} timelineScrubbingRef={timelineScrubbingRef} markers={timelineMarkers} overlays={visualOverlays} clips={effectClips} time={currentTime} localTime={visualLocalTime} videoRef={previewVideoRef} imageRef={previewImageRef} type={previewVisualType} effects={visualEffects} fitMode={fitMode} filter={selectedFilter.css} vision={effectVision} depthRef={depthCanvasRef} shellRef={previewShellRef} transition={previewTransition} /> : null}
             {renderedVisualSrc && trackVisibility.image ? <ClickRippleOverlay effect={visualEffects?.clickRipple} time={visualLocalTime} /> : null}
             {renderedVisualSrc && trackVisibility.image && visualTransformEditable && !visualMaskEditable ? (
               <div className="visual-transform-box" data-preview-track="image" data-preview-clip-id={previewVisualSegment?.id} style={visualTransformBoxStyle} onPointerDown={(event) => startVisualTransform(event, "move")}>
@@ -1047,6 +1075,19 @@ export function PreviewStage({
             ) : null}
             {!geometricTransition ? transitionLayer : null}
             </div>
+            {protectedPreview || (effectClips.length > 0 && renderedVisualSrc && trackVisibility.image) ? (
+              <TimelineEffectPreview
+                key={protectedPreview ? "redacted" : "effects"}
+                redacting={protectedPreview} protectOverlays={protectedOverlay}
+                blank={!renderedVisualSrc || !trackVisibility.image}
+                isPlaying={isPlaying} timelineScrubbingRef={timelineScrubbingRef}
+                markers={timelineMarkers} overlays={visualOverlays} clips={effectClips}
+                time={currentTime} localTime={visualLocalTime} videoRef={previewVideoRef}
+                imageRef={previewImageRef} type={previewVisualType} effects={visualEffects}
+                fitMode={fitMode} filter={selectedFilter.css} vision={effectVision}
+                depthRef={depthCanvasRef} shellRef={previewShellRef} transition={previewTransition}
+              />
+            ) : null}
             {renderedVisualSrc && trackVisibility.image && timelineVisualSelected && !isPlaying && !visualTransformEditable && !visualMaskEditable ? (
               <TimelineVisualHighlight id={previewVisualSegment.id}
                 style={primaryFillsFrame || (visualMask?.type && visualMask.type !== "none") ? { inset: 0 } : visualTransformBoxStyle}
@@ -1072,7 +1113,7 @@ export function PreviewStage({
               const overlayCutoutUrl = overlay.visionAnalysis?.cutoutUrl || "";
               const overlaySubjectActive = hasSubjectEffect(overlaySubjectEffect) && Boolean(overlayCutoutUrl);
               const overlaySubjectFilterId = `overlay-subject-${String(overlay.id).replace(/[^a-z0-9_-]/gi, "-")}`;
-              const showOverlayOriginal = !overlaySubjectActive || (
+              const showOverlayOriginal = hasRedactions(overlay) || !overlaySubjectActive || (
                 overlaySubjectEffect.background.visible !== false
                 && overlaySubjectEffect.background.mode === "original"
               );

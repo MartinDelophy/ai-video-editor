@@ -7,8 +7,10 @@ const SAVE_INTERVAL_MS = 2000;
  * Browser-only autosave (no launcher/host): restores the last project on load,
  * then saves the complete editor state, including My assets, whenever it changes.
  */
-export function useLocalAutosave({ enabled, captureCompleteProject, prepareCompleteProject, isEditorBusy, onRestored, onError }) {
+export function useLocalAutosave({ enabled, captureCompleteProject, prepareCompleteProject, isEditorBusy, onRestored, onError, visualSegments, visualOverlaySegments }) {
   const latest = useRef(null);
+  const saveNow = useRef(null);
+  const previousMasks = useRef([]);
   latest.current = { captureCompleteProject, prepareCompleteProject, isEditorBusy, onRestored, onError };
 
   useEffect(() => {
@@ -16,7 +18,9 @@ export function useLocalAutosave({ enabled, captureCompleteProject, prepareCompl
     const store = createLocalProjectStore();
     let cancelled = false;
     let timer = 0;
+    let restoring = new AbortController();
     let saving = false;
+    let queued = false;
     let lastSignature = null;
     let reported = false;
 
@@ -43,38 +47,75 @@ export function useLocalAutosave({ enabled, captureCompleteProject, prepareCompl
           saving = false;
         }
       }
-      if (!cancelled) timer = window.setTimeout(tick, SAVE_INTERVAL_MS);
+      if (!cancelled) timer = window.setTimeout(tick, queued ? 0 : SAVE_INTERVAL_MS);
+      queued = false;
     };
-    const flush = () => {
-      if (saving || document.visibilityState !== "hidden") return;
+    const requestSave = () => {
+      if (restoring || saving) {
+        queued = true;
+        restoring?.abort();
+        return;
+      }
       if (timer) window.clearTimeout(timer);
       void tick();
     };
+    const flush = () => {
+      if (document.visibilityState === "hidden") requestSave();
+    };
 
+    saveNow.current = requestSave;
     (async () => {
       try {
         const saved = await store.load();
-        if (saved && !cancelled) {
+        if (saved && !cancelled && !queued) {
           void navigator.storage?.persist?.();
-          const restored = await store.resolve(saved);
+          const restored = await store.resolve(saved, { signal: restoring.signal });
+          restoring.signal.throwIfAborted();
           const prepared = await latest.current.prepareCompleteProject(saved, LOCAL_PROJECT_ID, { restored });
           if (cancelled) return;
-          prepared.apply();
-          lastSignature = store.signature(prepared.captured);
-          latest.current.onRestored?.(saved);
+          // A user may already have edited a new project while the previous
+          // one's large media were loading. Never apply that stale snapshot.
+          if (!queued) {
+            prepared.apply();
+            restoring = null;
+            lastSignature = store.signature(prepared.captured);
+            latest.current.onRestored?.(saved);
+          }
         }
       } catch (error) {
-        latest.current.onError?.(error);
+        restoring?.abort();
+        if (!cancelled && !queued) latest.current.onError?.(error);
       }
       if (cancelled) return;
+      restoring = null;
       document.addEventListener("visibilitychange", flush);
-      timer = window.setTimeout(tick, SAVE_INTERVAL_MS);
+      if (queued) {
+        queued = false;
+        requestSave();
+      } else timer = window.setTimeout(tick, SAVE_INTERVAL_MS);
     })();
 
     return () => {
       cancelled = true;
+      restoring?.abort();
+      saveNow.current = null;
       if (timer) window.clearTimeout(timer);
       document.removeEventListener("visibilitychange", flush);
     };
   }, [enabled]);
+
+  // Undo and redo restore immutable clip snapshots. Flush mask changes as
+  // soon as the editor commits them, without saving every playback tick or
+  // resetting the normal save interval on thumbnail refinements.
+  useEffect(() => {
+    if (!enabled) return;
+    const masks = [...visualSegments, ...visualOverlaySegments]
+      .filter(clip => clip.redactions?.length)
+      .flatMap(clip => [clip.id, clip.redactions, clip.motionTracks]);
+    const previous = previousMasks.current;
+    previousMasks.current = masks;
+    if (masks.length !== previous.length || masks.some((value, index) => previous[index] !== value)) {
+      saveNow.current?.();
+    }
+  }, [enabled, visualSegments, visualOverlaySegments]);
 }

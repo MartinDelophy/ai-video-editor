@@ -1,3 +1,4 @@
+import { redactVisualSource } from "./trackedRedaction.js";
 import { drawTemplateCard, getTemplateCardBox, hasTemplateCardCorners } from "./templateCardProjection.js";
 import { ensureFaceAttachmentAssets } from "./faceAttachmentAssets.js";
 import { drawTrackedFaceAttachments } from "./faceAttachments.js";
@@ -162,8 +163,8 @@ export function getVideoTrackSampleCount(duration, maxFrames = VIDEO_TRACK_FRAME
   return Math.max(1, Math.min(maxFrames, Math.ceil(safeDuration / targetStep)));
 }
 
-export function seekVideoFrame(video, time, tolerance = 0.015, signal) {
-  const safeTime = Math.max(0, Math.min(time, Math.max(0, (video.duration || time) - 0.04)));
+export function seekVideoFrame(video, time, tolerance = 0.015, signal, { decodedOnly = false } = {}) {
+  const safeTime = Math.max(0, Math.min(time, Math.max(0, (video.duration || time) - (decodedOnly ? 0.001 : 0.04))));
   return new Promise((resolve, reject) => {
     throwIfExportAborted(signal);
     let animationId = 0;
@@ -182,6 +183,14 @@ export function seekVideoFrame(video, time, tolerance = 0.015, signal) {
       reject(createExportAbortError());
     };
     const resolvePresentedFrame = () => {
+      // A paused decoder may never present another screen frame after seeked.
+      // Canvas readers can copy the decoded pixels at HAVE_CURRENT_DATA.
+      // Playback sync and export still wait for the presented timestamp.
+      if (decodedOnly && !video.seeking && video.readyState >= 2) {
+        cleanup();
+        resolve(video.currentTime);
+        return;
+      }
       if (typeof video.requestVideoFrameCallback !== "function") {
         animationId = window.requestAnimationFrame(() => {
           cleanup();
@@ -422,7 +431,7 @@ export async function extractVideoTrackFrames(src, options = {}) {
     for (let index = 0; index < frameCount; index += 1) {
       if (signal?.aborted) throw signal.reason || new DOMException("Aborted", "AbortError");
       const time = sampleTimes[index];
-      await seekVideoFrame(video, time);
+      await seekVideoFrame(video, time, 0.015, signal, { decodedOnly: true });
       if (signal?.aborted) throw signal.reason || new DOMException("Aborted", "AbortError");
       context.drawImage(video, 0, 0, canvas.width, canvas.height);
       frames.push(createVideoTrackFrame(
@@ -1233,6 +1242,7 @@ export function drawPreviewFrame(context, visual, canvas, options) {
   context.clearRect(0, 0, width, height);
   context.fillStyle = "#090b0f";
   context.fillRect(0, 0, width, height);
+  visual = redactVisualSource(visual, visualEffects, visual?.currentTime ?? getVisualSourceTime(visualEffects, visualTime), canvas);
   const primarySplitCell = normalizeSplitScreenRect(visualEffects?.splitScreenRect);
   context.save();
   if (primarySplitCell) {
@@ -1357,7 +1367,8 @@ export function drawPreviewFrame(context, visual, canvas, options) {
     const nextFilter = transitionId === "blur" ? `${nextBaseFilter === "none" ? "" : nextBaseFilter} blur(${Math.max(0, (1 - amount) * 14)}px)`.trim() : nextBaseFilter;
     const nextSourceTime = getVisualSourceTime(transitionNext.visualEffects, transitionNext.visualTime || 0);
     const nextSmartFrameCrop = resolveSmartFrameCropAtTime(transitionNext.visualEffects?.smartFrame, nextSourceTime);
-    const nextLayout=drawFittedVisual(context, transitionNext.visual, canvas, (transitionMask && transitionNext.visualEffects?.fitMode) || primaryFitMode, nextFilter, transitionNext.vision || null, null, nextSmartFrameCrop);
+    const incoming = redactVisualSource(transitionNext.visual, transitionNext.visualEffects, transitionNext.visual?.currentTime ?? nextSourceTime, canvas, "layer");
+    const nextLayout=drawFittedVisual(context, incoming, canvas, (transitionMask && transitionNext.visualEffects?.fitMode) || primaryFitMode, nextFilter, transitionNext.vision || null, null, nextSmartFrameCrop);
     drawTrackedFaceAttachments(context,canvas,options.effectClips,options.timelineTime || 0,transitionNext.visualEffects,nextSourceTime,nextLayout);
     context.restore();
     if (transitionMask) strokeMaskTransition(context, transitionMask.edge, width, height);
@@ -1379,8 +1390,8 @@ export function drawPreviewFrame(context, visual, canvas, options) {
   });
 
   visualOverlays.forEach((overlay, index) => {
-    const overlayVisual = visualOverlaySources[index];
-    if (!overlayVisual) return;
+    const source = visualOverlaySources[index];
+    if (!source) return;
     const splitCell = normalizeSplitScreenRect(overlay.splitScreenRect);
     context.save();
     if (splitCell) {
@@ -1389,6 +1400,7 @@ export function drawPreviewFrame(context, visual, canvas, options) {
       context.clip();
     }
     const overlayTime = Math.max(0, visualTime - (overlay.start || 0));
+    const overlayVisual = redactVisualSource(source, overlay, source.currentTime ?? getVisualSourceTime(overlay, overlayTime), canvas, "layer");
     const overlayTransform = resolveVisualTransform(overlay.keyframes, overlayTime, overlay.baseTransform);
     const overlayAnimation = resolveVisualClipAnimation(overlay.animation, overlayTime, overlay.duration);
     const animatedOverlayTransform = {

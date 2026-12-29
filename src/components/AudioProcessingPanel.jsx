@@ -1,3 +1,4 @@
+import { AudioPreviewPlayer } from "./AudioPreviewPlayer.jsx";
 import { ArrowCounterClockwise } from "@phosphor-icons/react";
 import { AudioInspectorTabs } from "./AudioInspectorTabs.jsx";
 import { AudioProcessingGraph } from "./AudioProcessingGraph.jsx";
@@ -7,6 +8,7 @@ import { normalizeAudioProcessing } from "../lib/audioProcessingDsp.js";
 import { audioProcessingIdentity, processAudioClip } from "../lib/audioProcessing.js";
 
 export function AudioProcessingPanel({
+  t,
   segment,
   language,
   disabled,
@@ -282,7 +284,7 @@ export function AudioProcessingPanel({
       {result ? (
         <div ref={resultElement} className="audio-processing-result">
           <span>{copy.preview}</span>
-          <audio controls src={result.url} />
+          <AudioPreviewPlayer t={t} src={result.url} label={copy.preview} />
           {result.peak > 1 ? <p role="status">{copy.clipped}</p> : null}
           <button className="panel-primary" type="button" disabled={disabled} onClick={apply}>
             {copy.apply}

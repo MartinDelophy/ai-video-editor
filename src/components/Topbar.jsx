@@ -90,6 +90,8 @@ export function Topbar({
   exportSettings,
   setExportSettings,
   timelineDuration,
+  captionOverrun,
+  onReviewCaption,
   showSettings,
   setShowSettings,
   activeLanguage,
@@ -469,6 +471,8 @@ export function Topbar({
                 ratio={ratio}
                 imageSrc={imageSrc}
                 timelineDuration={timelineDuration}
+                captionOverrun={captionOverrun}
+                onReviewCaption={onReviewCaption}
                 exportSettings={exportSettings}
                 setExportSettings={setExportSettings}
                 handleExportVideo={handleExportVideo}

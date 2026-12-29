@@ -16,6 +16,7 @@ import {
   CaretDown,
   CopySimple,
   Crop,
+  CrosshairSimple,
   CircleNotch,
   ClosedCaptioning,
   Eye,
@@ -1321,7 +1322,11 @@ export function Timeline({
     setSelectedTrack(track);
     setActiveTool(trackTool(track));
   };
+  // The default 10 s ruler is an editing surface, not playable media.
+  // Markers and effects remain navigable even before footage is imported.
+  const emptyTimeline = !(playbackDuration > 0 || timelineMarkers.length || effectClips.length);
   const handlePlayheadPointerDown = (event) => {
+    if (emptyTimeline) return;
     if (window.matchMedia?.("(max-width: 760px)").matches) {
       event.preventDefault();
       event.stopPropagation();
@@ -1330,7 +1335,7 @@ export function Timeline({
     startTimelineSeek(event);
   };
   const handleTimelineSurfacePointerDown = (event) => {
-    if (window.matchMedia?.("(max-width: 760px)").matches) return;
+    if (emptyTimeline || window.matchMedia?.("(max-width: 760px)").matches) return;
     if (startTimelineMarqueeSelection(event)) return;
     clearTimelineClipFocus();
     startTimelineSeek(event);
@@ -1541,7 +1546,7 @@ export function Timeline({
   const mobilePinchReleaseFrameRef = useRef(0);
   const mobilePinchPendingDistanceRef = useRef(0);
   const mobileTimelineStateRef = useRef(null);
-  mobileTimelineStateRef.current = { currentTime, isPlaying, seekTo, timelineDuration };
+  mobileTimelineStateRef.current = { currentTime, isPlaying, seekTo, timelineDuration, emptyTimeline };
   useEffect(() => {
     const startTrimScaleLock = (event) => {
       const pixelsPerSecond = Number(event.detail?.pixelsPerSecond) || 0;
@@ -1588,6 +1593,7 @@ export function Timeline({
         || performance.now() < mobileScrollSeekGuardUntilRef.current
         || !window.matchMedia?.("(max-width: 760px)").matches
         || state?.isPlaying
+        || state?.emptyTimeline
         || state?.timelineDuration <= 0
       ) {
         return;
@@ -3008,6 +3014,7 @@ export function Timeline({
 
   return (
     <section
+      data-empty-timeline={emptyTimeline || undefined}
       className={`timeline ${typeof navigator !== "undefined" && /Win/i.test(navigator.platform || navigator.userAgent) ? "is-windows" : ""} ${markerController.railExpanded ? "has-marker-rail" : "has-compact-markers"} is-selection-mode-${timelineSelectionMode} ${timelineRangeDrag?.dragging ? "is-range-dragging" : ""}`}
       style={{ "--range-drag-x": `${timelineRangeDrag?.dragging ? timelineRangeDrag.delta / Math.max(0.001, timelineDuration) * Math.max(1, rulerViewport.contentWidth) : 0}px` }}
       onClickCapture={(event) => {
@@ -3200,18 +3207,18 @@ export function Timeline({
           </IconButton>
         </div>
         <div className="timeline-segment-tools">
-          <button className="timeline-play-button" type="button" disabled={!canPreview} onClick={(event) => { handlePlayToggle(); releasePointerActivatedFocus(event); }}>
+          <button className="timeline-play-button" type="button" aria-label={isPlaying ? t("pause") : t("play")} disabled={!canPreview} onClick={(event) => { handlePlayToggle(); releasePointerActivatedFocus(event); }}>
             {isPlaying ? <Pause size={17} weight="fill" /> : <Play size={17} weight="fill" />}
             <span>{isPlaying ? t("pause") : t("play")}</span>
             <kbd>Space</kbd>
           </button>
-          <button type="button" onClick={handleAddSegment}>
+          <button type="button" aria-label={t("addClip")} title={t("addClip")} onClick={handleAddSegment}>
             <PlusCircle size={17} />
-            {t("addSegment")}
+            <span>{t("addSegment")}</span>
           </button>
-          <button type="button" onClick={handleRemoveSegment}>
+          <button type="button" aria-label={t("deleteClip")} title={t("deleteClip")} onClick={handleRemoveSegment}>
             <MinusCircle size={17} />
-            {t("removeSegment")}
+            <span>{t("removeSegment")}</span>
           </button>
           <IconButton label={t("shortenSegment")} tooltip releaseFocusOnPointer onClick={() => adjustSelectedSegmentWeight(-0.5)}>
             <ArrowsInLineHorizontal size={18} />
@@ -3221,7 +3228,11 @@ export function Timeline({
           </IconButton>
         </div>
         <div className="timeline-icon-group">
-          {showReturnToPlayhead ? <button type="button" className="timeline-return-playhead" onClick={returnToPlayhead}>{t("returnToPlayhead")}</button> : null}
+          {showReturnToPlayhead ? (
+            <button type="button" className="timeline-return-playhead" aria-label={t("returnToPlayhead")} title={t("returnToPlayhead")} onClick={returnToPlayhead}>
+              <CrosshairSimple size={17} /><span>{t("returnToPlayhead")}</span>
+            </button>
+          ) : null}
           <IconButton label={t("zoomOut")} shortcut="−" tooltip releaseFocusOnPointer onClick={() => adjustTimelineZoom((zoom) => zoom / TIMELINE_BUTTON_ZOOM_RATIO)}>
             <MagnifyingGlassMinus size={17} />
           </IconButton>
@@ -3360,9 +3371,10 @@ export function Timeline({
               ref={playheadRef}
               className="playhead"
               role="slider"
+              aria-disabled={emptyTimeline}
               aria-label={t("dragPlayhead")}
               aria-valuemin={0}
-              aria-valuemax={Math.round(timelineDuration)}
+              aria-valuemax={emptyTimeline ? 0 : Math.round(timelineDuration)}
               aria-valuenow={Math.round(currentTime)}
               style={{ left: 0, willChange: "transform" }}
               onPointerDown={handlePlayheadPointerDown}

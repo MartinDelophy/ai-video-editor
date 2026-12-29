@@ -1,3 +1,4 @@
+import { decodeAudioRange } from "./decodeAudioRange.js";
 import { encodePngFrameSequence } from "./media.js";
 import { enhanceRemasterFrame } from "./remasterEnhancement.js";
 
@@ -68,43 +69,6 @@ async function getSegmentBlob(segment, signal) {
   const response = await fetch(segment.src, { signal });
   if (!response.ok) throw new Error(`无法读取视频源（HTTP ${response.status}）`);
   return response.blob();
-}
-
-async function decodeAudioRange(input, start, duration, signal, AudioBufferSink) {
-  throwIfAborted(signal);
-  const track = await input.getPrimaryAudioTrack();
-  if (!track || !(await track.canDecode())) return null;
-  const sink = new AudioBufferSink(track);
-  const end = start + duration;
-  const wrapped = [];
-  const first = await sink.getBuffer(start).catch(() => null);
-  if (first) wrapped.push(first);
-  for await (const item of sink.buffers(start, end)) {
-    throwIfAborted(signal);
-    if (!wrapped.some((existing) => Math.abs(existing.timestamp - item.timestamp) < 1e-7)) wrapped.push(item);
-  }
-  if (!wrapped.length) return null;
-  const sampleRate = wrapped[0].buffer.sampleRate;
-  const channels = wrapped[0].buffer.numberOfChannels;
-  const output = new AudioBuffer({ numberOfChannels: channels, length: Math.max(1, Math.ceil(duration * sampleRate)), sampleRate });
-  wrapped.forEach((item) => {
-    const itemStart = item.timestamp;
-    const itemEnd = item.timestamp + item.buffer.duration;
-    const copyStart = Math.max(start, itemStart);
-    const copyEnd = Math.min(end, itemEnd);
-    if (copyEnd <= copyStart) return;
-    const sourceOffset = Math.max(0, Math.round((copyStart - itemStart) * sampleRate));
-    const targetOffset = Math.max(0, Math.round((copyStart - start) * sampleRate));
-    const frameCount = Math.min(
-      Math.round((copyEnd - copyStart) * sampleRate),
-      item.buffer.length - sourceOffset,
-      output.length - targetOffset,
-    );
-    for (let channel = 0; channel < channels; channel += 1) {
-      output.copyToChannel(item.buffer.getChannelData(channel).subarray(sourceOffset, sourceOffset + frameCount), channel, targetOffset);
-    }
-  });
-  return output;
 }
 
 async function enhanceRemasterClipWebCodecs({ segment, frameRate = 0, maxLongEdge = 960, strength = 1, signal, onProgress, frameEnhancer = enhanceRemasterFrame, preserveResolution = false, requireSourceAudio = false }) {

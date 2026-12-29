@@ -72,6 +72,7 @@ export function useProjectFiles(deps) {
       assignments.push([setter, value]);
     }
     return { captured: captureProjectState(restored), apply() {
+      deps.onProjectReplaced?.();
       deps.pauseTimelineMedia?.(); deps.setIsPlaying(false);
       commandStateRef.current = restored.commandState;
       deps.autoRatioSourceKeyRef.current = getAutoRatioSourceKey(restored.visualSegments);
@@ -129,6 +130,7 @@ export function useProjectFiles(deps) {
   const handleNewProject = useCallback((options = {}) => {
     if (importingRef.current) return;
     if (!options.confirmed && !window.confirm("新建工程将清空当前时间线，是否继续？")) return;
+    deps.onProjectReplaced?.();
     commandStateRef.current = { schemaVersion: 1, revision: 0, appliedOperationIds: [] };
     deps.setScript(DEFAULT_SCRIPT); deps.setCaptionSegments(createCaptionSegments(DEFAULT_SCRIPT));
     deps.setSelectedSegmentId(""); deps.clearImageTrack(""); deps.clearAudioTrack("");
@@ -275,6 +277,7 @@ export function useProjectFiles(deps) {
       // have succeeded. Failed imports leave the previous timeline intact.
       reportProgress("ready");
       await waitForProjectPaint();
+      deps.onProjectReplaced?.();
       commandStateRef.current = data.commandState || { schemaVersion: 1, revision: 0, appliedOperationIds: [] };
       deps.setTimelineHorizon(DEFAULT_TIMELINE_DURATION_SECONDS);
       deps.setScript(typeof data.script === "string" ? data.script : DEFAULT_SCRIPT);

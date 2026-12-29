@@ -67,6 +67,19 @@ export function getExportRange(settings, timelineDuration) {
   return { start, end, duration: Math.max(0, end - start) };
 }
 
+// The simple video export burns visible captions at 30 fps. A sub-frame
+// rounding difference at the end of a clip is not an extra caption tail.
+export function getCaptionOverrun(captions, timeline, visualDuration, enabled, fps = 30) {
+  if (!enabled || !(visualDuration > 0)) return null;
+  let last = null;
+  captions.forEach((cue, index) => {
+    const time = timeline[index];
+    if (!cue.hidden && cue.text?.trim() && time && time.end > visualDuration + 1 / fps
+      && (!last || time.end > last.end)) last = { ...time, id: cue.id, seconds: time.end - visualDuration };
+  });
+  return last;
+}
+
 export function getExportContentDuration({
   visualDuration = 0,
   voiceDuration = 0,

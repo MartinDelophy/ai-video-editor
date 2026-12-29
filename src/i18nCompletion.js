@@ -3736,7 +3736,7 @@ export const I18N_COMPLETION_COPY = {
     "previewEmptySubtitle": "Временная шкала по умолчанию начинается пустой.",
     "previewEmptyTitle": "Загрузите изображение или видео, чтобы начать редактирование.",
     "productPoint": "Точка продукта",
-    "projectTitle": "Проект искусственного озвучивания",
+    "projectTitle": "Проект без названия",
     "recordVoice": "Записать голос",
     "recordedVoices": "Мои записи",
     "recording": "Запись",

@@ -6,6 +6,8 @@ import { connectHostSession } from "./lib/hostSession.js";
 import { getStoredLanguage } from "./i18n.js";
 import { hostText } from "./i18nHost.js";
 import "./styles.css";
+import "./styles/creatorWorkflow.css";
+import "./styles/audioPreview.css";
 
 registerModelCacheServiceWorker();
 

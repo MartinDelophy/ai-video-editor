@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { RATIO_OPTIONS } from "../config/editor.js";
 import { analyzeSmartFrameClip } from "../lib/smartFrameAnalysis.js";
-import { buildSmartFrameRecord, normalizeSmartFrame } from "../lib/smartFrame.js";
+import { buildFullFrameRecord, buildSmartFrameRecord, normalizeSmartFrame } from "../lib/smartFrame.js";
 
 const DEFAULT_SETTINGS = Object.freeze({ motion: "smooth", padding: 0.16, maxZoom: 1.45 });
 
@@ -17,6 +17,7 @@ export function useSmartFrame({
   setVisualSegments,
   trackLocked,
   notify,
+  t,
 }) {
   const [draft, setDraft] = useState(null);
   const [baseline, setBaseline] = useState(null);
@@ -27,13 +28,15 @@ export function useSmartFrame({
   const [job, setJob] = useState({ running: false, stage: "idle", progress: 0, phase: "" });
   const abortRef = useRef(null);
   const selectedIdRef = useRef("");
+  const appliedRef = useRef(null);
   const startingRatioRef = useRef(ratioId || "16:9");
 
   useEffect(() => {
     const id = selectedSegment?.id || "";
-    if (id === selectedIdRef.current) return;
+    if (id === selectedIdRef.current && appliedRef.current === selectedSegment?.smartFrame) return;
     abortRef.current?.abort();
     abortRef.current = null;
+    appliedRef.current = selectedSegment?.smartFrame;
     selectedIdRef.current = id;
     startingRatioRef.current = ratioId || "16:9";
     const applied = normalizeSmartFrame(selectedSegment?.smartFrame);
@@ -47,7 +50,9 @@ export function useSmartFrame({
   }, [ratioId, selectedSegment?.id, selectedSegment?.smartFrame]);
 
   const rebuildDraft = useCallback((track, nextRatioId, nextSettings) => {
-    if (!track || !selectedSegment) return null;
+    if (!selectedSegment) return null;
+    if (nextSettings.fullFrame) return buildFullFrameRecord(selectedSegment, nextRatioId, nextSettings, track);
+    if (!track) return null;
     const target = getRatio(nextRatioId);
     return buildSmartFrameRecord({
       ...track,
@@ -111,14 +116,17 @@ export function useSmartFrame({
     const next = getRatio(nextRatioId).id;
     setTargetRatioId(next);
     setRatioId(next);
-    if (analysisTrack) setDraft(rebuildDraft(analysisTrack, next, settings));
+    if (analysisTrack || settings.fullFrame) setDraft(rebuildDraft(analysisTrack, next, settings));
     setCompareMode("after");
   }, [analysisTrack, rebuildDraft, setRatioId, settings]);
 
   const changeSettings = useCallback((patch) => {
     const next = { ...settings, ...patch };
     setSettings(next);
-    if (analysisTrack) setDraft(rebuildDraft(analysisTrack, targetRatioId, next));
+    if ("fullFrame" in patch) {
+      setCompareMode(next.fullFrame || analysisTrack ? "after" : "original");
+      setDraft(rebuildDraft(analysisTrack, targetRatioId, next));
+    } else if (analysisTrack) setDraft(rebuildDraft(analysisTrack, targetRatioId, next));
   }, [analysisTrack, rebuildDraft, settings, targetRatioId]);
 
   const apply = useCallback(() => {
@@ -130,8 +138,8 @@ export function useSmartFrame({
     setBaseline(applied);
     setDraft(applied);
     setCompareMode("after");
-    notify?.("Smart Frame 已应用到当前片段");
-  }, [draft, notify, selectedSegment?.id, setVisualSegments, trackLocked]);
+    notify?.(t("frameApplied"));
+  }, [draft, notify, selectedSegment?.id, setVisualSegments, t, trackLocked]);
 
   const cancel = useCallback(() => {
     abortRef.current?.abort();
@@ -143,8 +151,7 @@ export function useSmartFrame({
     setRatioId(baseline?.targetRatio || startingRatioRef.current || ratioId);
     setCompareMode(baseline ? "after" : "original");
     setJob({ running: false, stage: "idle", progress: 0, phase: "" });
-    notify?.("已取消本次 Smart Frame 调整");
-  }, [baseline, notify, ratioId, setRatioId]);
+  }, [baseline, ratioId, setRatioId]);
 
   const remove = useCallback(() => {
     if (!selectedSegment?.id || trackLocked) return;
@@ -157,14 +164,16 @@ export function useSmartFrame({
     setDraft(null);
     setAnalysisTrack(null);
     setCompareMode("original");
-    notify?.("已移除当前片段的 Smart Frame");
-  }, [notify, selectedSegment?.id, setVisualSegments, trackLocked]);
+    setSettings(DEFAULT_SETTINGS);
+    notify?.(t("frameRemoved"));
+  }, [notify, selectedSegment?.id, setVisualSegments, t, trackLocked]);
 
   useEffect(() => () => abortRef.current?.abort(), []);
 
   const previewOverride = compareMode === "original" ? false : draft || baseline || undefined;
   return useMemo(() => ({
     segment: selectedSegment,
+    trackLocked,
     draft,
     applied: baseline,
     targetRatioId,
@@ -182,6 +191,6 @@ export function useSmartFrame({
     setSettings: changeSettings,
   }), [
     analyze, apply, baseline, cancel, changeSettings, changeTargetRatio,
-    compareMode, draft, job, previewOverride, remove, selectedSegment, settings, targetRatioId,
+    compareMode, draft, job, previewOverride, remove, selectedSegment, settings, targetRatioId, trackLocked,
   ]);
 }

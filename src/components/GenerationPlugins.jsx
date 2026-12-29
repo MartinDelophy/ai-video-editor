@@ -17,12 +17,12 @@ import {
   SpinnerGap,
   Storefront,
   UserCircle,
-  VideoCamera,
   X,
 } from "@phosphor-icons/react";
 import { useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
-import { GENERATION_PROVIDERS } from "../plugins/generation/registry.js";
+import { createTranslator } from "../i18n.js";
+import { GENERATION_PROVIDERS, getGenerationProvider } from "../plugins/generation/registry.js";
 import { preparePuterAdapter } from "../plugins/generation/adapters.js";
 import { GenerationModes, ReferenceForm, VideoSource } from "./ReferenceVideo.jsx";
 import { workflowTakesVideo } from "../plugins/generation/providers/comfyui/adapter.js";
@@ -199,9 +199,26 @@ const HARYAI_COPY = {
   id: { haryaiDescription: "Buat video dengan kunci API Anda", haryaiApiKey: "Kunci API HaryAI", haryaiConnect: "Hubungkan HaryAI", haryaiGetKey: "Dapatkan kunci API", haryaiNote: "Daftar model berasal dari HaryAI. Kunci hanya disimpan di memori selama sesi ini dan hanya dikirim ke api.haryai.com.", haryaiImageVideo: "Gambar ke video", haryaiFirstFrame: "Bingkai pertama", haryaiResolution: "Resolusi", haryaiNetworkError: "Tidak dapat menghubungi HaryAI. Periksa koneksi lalu coba lagi.", haryaiAuthError: "HaryAI menolak kunci API ini. Periksa kunci lalu coba lagi.", haryaiRefused: "HaryAI tidak menerima permintaan ini", haryaiFailed: "HaryAI tidak dapat membuat video ini", haryaiSubmitUnclear: "HaryAI belum mengonfirmasi apakah video ini sudah dimulai. Periksa dasbor HaryAI sebelum membuat lagi agar tidak membayar dua kali.", haryaiUnresolved: "HaryAI belum mengonfirmasi hasilnya dan video mungkin masih dibuat. Biarkan halaman ini terbuka lalu buat lagi dengan pengaturan yang sama untuk mengambilnya. Ini tidak memulai video kedua.", haryaiDownloadFailed: "Video sudah siap, tetapi tidak dapat diunduh. Biarkan halaman ini terbuka lalu buat lagi dengan pengaturan yang sama untuk mengunduhnya. Ini tidak memulai video kedua." },
 };
 
+const pluginCopies = new Map();
 function getCopy(language) {
   const key = String(language || "en").toLowerCase();
-  return { ref: REFERENCE_COPY[key] || REFERENCE_COPY.en, ...(COPY[key] || COPY.en), ...(AUTH_RECOVERY_COPY[key] || AUTH_RECOVERY_COPY.en), ...(LOCAL_COPY[key] || LOCAL_COPY.en), ...(IMAGINE_COPY[key] || IMAGINE_COPY.en), ...(ATLAS_COPY[key] || ATLAS_COPY.en), ...(MAGIC_HOUR_COPY[key] || MAGIC_HOUR_COPY.en), ...(MARTLLM_COPY[key] || MARTLLM_COPY.en), ...(LOOPLING_COPY[key] || LOOPLING_COPY.en), ...(STUDIO_ROUTER_COPY[key] || STUDIO_ROUTER_COPY.en), ...(HARYAI_COPY[key] || HARYAI_COPY.en), ...(WAN_COPY[key] || WAN_COPY.en) };
+  if (pluginCopies.has(key)) return pluginCopies.get(key);
+  const t = createTranslator(key);
+  const copy = { ref: REFERENCE_COPY[key] || REFERENCE_COPY.en, ...(COPY[key] || COPY.en), ...(AUTH_RECOVERY_COPY[key] || AUTH_RECOVERY_COPY.en), ...(LOCAL_COPY[key] || LOCAL_COPY.en), ...(IMAGINE_COPY[key] || IMAGINE_COPY.en), ...(ATLAS_COPY[key] || ATLAS_COPY.en), ...(MAGIC_HOUR_COPY[key] || MAGIC_HOUR_COPY.en), ...(MARTLLM_COPY[key] || MARTLLM_COPY.en), ...(LOOPLING_COPY[key] || LOOPLING_COPY.en), ...(STUDIO_ROUTER_COPY[key] || STUDIO_ROUTER_COPY.en), ...(HARYAI_COPY[key] || HARYAI_COPY.en), ...(WAN_COPY[key] || WAN_COPY.en) };
+  const assets = t("mineTab");
+  for (const [field, value] of Object.entries(copy)) {
+    if (typeof value === "string") copy[field] = value.replaceAll(key === "zh" ? / *My assets/g : "My assets", assets);
+  }
+  copy.ref = { ...copy.ref, assets };
+  copy.available = t("pluginOffline");
+  copy.allModes = t("allPluginModes");
+  copy.noMatches = t("noPluginMatches");
+  copy.ownKey = t("pluginOwnKey");
+  copy.workflowImage = t("workflowImage");
+  copy.workflowVideo = t("workflowVideo");
+  copy.connectingLabel = t("pluginConnecting");
+  pluginCopies.set(key, copy);
+  return copy;
 }
 
 function getWanError(copy, code, fallback) {
@@ -360,30 +377,87 @@ function JobStatus({ copy, plugins, errorMessage, stoppedLabel }) {
   );
 }
 
-export function PluginCatalogPanel({ language, plugins, onOpenInspector }) {
+function capabilityLabels(copy) {
+  return {
+    [REFERENCE_MODE]: copy.ref.mode, [EDIT_MODE]: copy.ref.edit,
+    "text-to-image": copy.textImage, "text-to-video": copy.textVideo,
+    "image-to-video": copy.haryaiImageVideo, "image-to-image": copy.imageToImage,
+    "workflow-image": copy.workflowImage, "workflow-video": copy.workflowVideo,
+  };
+}
+
+function providerFeatures(plugin, copy) {
+  const labels = capabilityLabels(copy);
+  const features = plugin.capabilities.map((id) => labels[id] || id);
+  if (plugin.badges.includes("BYOK")) features.push(copy.ownKey);
+  if (plugin.runtime === "loopback") features.push(copy.cardLocal);
+  return [...new Set(features)];
+}
+
+function PluginCapabilities({ copy, provider }) {
+  const plugin = getGenerationProvider(provider);
+  return <div className="plugin-capability-grid">
+    {providerFeatures(plugin, copy).map((label) => <span key={label}><Check size={15} />{label}</span>)}
+    {plugin.runtime !== "loopback" && <span><UserCircle size={15} />{copy.userPays}</span>}
+  </div>;
+}
+
+// eslint-disable-next-line react-refresh/only-export-components
+export function pluginStatus(copy, connection) {
+  if (connection?.state === "connected") return copy.connected;
+  if (["connecting", "authorizing"].includes(connection?.state)) return copy.connectingLabel;
+  return connection?.error ? copy.connectionError : copy.available;
+}
+
+export function PluginCatalogPanel({ language, plugins, onOpenInspector, onOpenAssets }) {
   const copy = getCopy(language);
   const [query, setQuery] = useState("");
-  const filtered = useMemo(() => GENERATION_PROVIDERS.filter((plugin) => plugin.displayName.toLowerCase().includes(query.trim().toLowerCase())), [query]);
+  const [filter, setFilter] = useState("");
+  const labels = capabilityLabels(copy);
+  const modes = Object.keys(labels).filter((id) => GENERATION_PROVIDERS.some((item) => item.capabilities.includes(id)));
+  const matches = (search, mode) => GENERATION_PROVIDERS.filter((plugin) =>
+    (!mode || plugin.capabilities.includes(mode)) &&
+    [plugin.displayName, ...plugin.badges, ...providerFeatures(plugin, copy)].join(" ").toLowerCase().includes(search.trim().toLowerCase()));
+  const filtered = matches(query, filter);
+  function updateFilter(search, mode) {
+    setQuery(search);
+    setFilter(mode);
+    const results = matches(search, mode);
+    // Keep an active job or connection visible. Browsing the catalog never
+    // submits a generation request or opens a mobile inspector by itself.
+    const current = plugins.connections[plugins.selectedPluginId];
+    if (!results.length || plugins.job.running || ["connecting", "authorizing"].includes(current?.state)) return;
+    if (!results.some((item) => item.id === plugins.selectedPluginId)) plugins.setSelectedPluginId(results[0].id);
+  }
   return (
     <div className="tool-panel plugin-catalog-panel">
       <div className="plugin-catalog-heading"><span><PlugsConnected size={20} weight="duotone" /></span><div><h2>{copy.title}</h2><p>{copy.subtitle}</p></div></div>
-      <label className="plugin-search"><MagnifyingGlass size={16} /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder={copy.search} /></label>
+      <div className="plugin-browser-tools">
+        <label className="plugin-search"><MagnifyingGlass size={16} /><input type="search" aria-label={copy.search} value={query} onChange={(event) => updateFilter(event.target.value, filter)} placeholder={copy.search} /></label>
+        <select value={filter} aria-label={copy.mode} onChange={(event) => updateFilter(query, event.target.value)}>
+          <option value="">{copy.allModes} ({GENERATION_PROVIDERS.length})</option>
+          {modes.map((id) => <option value={id} key={id}>{labels[id]} ({GENERATION_PROVIDERS.filter((item) => item.capabilities.includes(id)).length})</option>)}
+        </select>
+      </div>
       <div className="plugin-card-list">
+        {!filtered.length && <p className="workflow-note" role="status">{copy.noMatches}</p>}
         {filtered.map((plugin) => {
           const selected = plugins.selectedPluginId === plugin.id;
-          const connected = plugins.connections[plugin.id]?.state === "connected";
+          const connection = plugins.connections[plugin.id];
+          const connected = connection?.state === "connected";
           return (
-            <button key={plugin.id} type="button" className={`plugin-card is-${plugin.tone} ${selected ? "is-selected" : ""}`} onClick={() => { plugins.setSelectedPluginId(plugin.id); onOpenInspector?.(); }}>
+            <button key={plugin.id} type="button" aria-pressed={selected} className={`plugin-card is-${plugin.tone} ${selected ? "is-selected" : ""}`} onClick={() => { plugins.setSelectedPluginId(plugin.id); onOpenInspector?.(); }}>
               <span className={`plugin-brand-mark is-${plugin.tone}`}><plugin.Icon size={21} weight="duotone" /></span>
-              <span className="plugin-card-copy"><strong>{plugin.displayName}</strong><em>{plugin.descriptionKey ? copy[plugin.descriptionKey] : copy.capability}</em><small>{plugin.badges.map((item) => <i key={item}>{item}</i>)}
-                {plugin.capabilities.includes(REFERENCE_MODE) && <i title={copy.ref.mode}>R2V</i>}
-                {plugin.capabilities.includes(EDIT_MODE) && <i title={copy.ref.edit}>V2V</i>}</small></span>
-              <span className={`plugin-state ${connected ? "is-connected" : "is-available"}`}>{connected ? <CheckCircle size={13} weight="fill" /> : null}{connected ? copy.connected : copy.available}</span>
+              <span className="plugin-card-copy">
+                <strong>{plugin.displayName}</strong>
+                <span className={`plugin-state ${connected ? "is-connected" : "is-available"}`}>{connected && <CheckCircle size={13} weight="fill" />}{pluginStatus(copy, connection)}</span>
+                <small>{providerFeatures(plugin, copy).map((label) => <i key={label}>{label}</i>)}</small>
+              </span>
             </button>
           );
         })}
       </div>
-      <div className="plugin-catalog-footnote"><PlugsConnected size={16} /><span>{GENERATION_PROVIDERS.map((plugin) => plugin.displayName).join(" · ")}</span></div>
+      <button type="button" className="panel-secondary plugin-assets" onClick={onOpenAssets}>{copy.openAssets}<ArrowSquareOut size={15} /></button>
     </div>
   );
 }
@@ -427,8 +501,8 @@ function PuterInspector({ copy, plugins }) {
       <>
         <div className="plugin-connect-view">
           <span className="plugin-brand-mark large is-violet"><MagicWand size={28} weight="fill" /></span>
-          <small>{copy.available}</small><h2>Puter.js</h2><p>{copy.capability}</p>
-          <div className="plugin-capability-grid"><span><ImageSquare size={17} /> T2I</span><span><VideoCamera size={17} /> T2V</span><span><UserCircle size={17} /> {copy.userPays}</span></div>
+          <h2>Puter.js</h2><p>{copy.capability}</p>
+          <PluginCapabilities copy={copy} provider={plugins.selectedPluginId} />
           <button type="button" className="plugin-button primary wide" onClick={() => setShowAuth(true)}><LinkSimple size={17} /> {copy.connect}</button>
           <div className="plugin-secure-note"><ShieldCheck size={17} weight="duotone" /><span>{copy.secure}</span></div>
           {authError ? <p className="plugin-error">{authError}</p> : null}
@@ -463,13 +537,13 @@ function useStoredValue(key, fallback) {
   return [value, setValue];
 }
 
-function LocalConnectionView({ copy, name, tone, Icon, connection, endpoint, setEndpoint, defaultEndpoint, onConnect, description, capabilities }) {
+function LocalConnectionView({ copy, name, tone, Icon, connection, endpoint, setEndpoint, defaultEndpoint, onConnect, description, provider }) {
   const busy = connection.state === "connecting";
   return (
     <div className="plugin-connect-view">
       <span className={`plugin-brand-mark large is-${tone}`}><Icon size={28} weight="duotone" /></span>
       <small>{copy.cardLocal}</small><h2>{name}</h2><p>{description}</p>
-      <div className="plugin-capability-grid">{capabilities.map(({ icon: CapabilityIcon, label }) => <span key={label}><CapabilityIcon size={17} />{label}</span>)}</div>
+      <PluginCapabilities copy={copy} provider={provider} />
       <label className="plugin-field plugin-local-endpoint"><span>{copy.endpoint}</span><input value={endpoint} onChange={(event) => setEndpoint(event.target.value)} placeholder={defaultEndpoint} spellCheck={false} /></label>
       <button type="button" className="plugin-button primary wide" disabled={busy} onClick={() => onConnect(endpoint).catch(() => {})}>{busy ? <SpinnerGap className="spin" size={17} /> : <LinkSimple size={17} />}{busy ? copy.connecting : copy.connectLocal}</button>
       <div className="plugin-secure-note"><ShieldCheck size={17} weight="duotone" /><span>{copy.localOnly}</span></div>
@@ -507,7 +581,7 @@ function ComfyUIInspector({ copy, plugins }) {
   const model = referenceModels("comfyui")[0];
   const invalid = usesVideo && (!clip?.info || referenceProblem(model, clip.source, clip.info));
   if (connection.state !== "connected") {
-    return <LocalConnectionView copy={copy} name="ComfyUI" tone="mint" Icon={PlugsConnected} connection={connection} endpoint={endpoint} setEndpoint={setEndpoint} defaultEndpoint="http://127.0.0.1:8188" onConnect={plugins.connectComfyUI} description={copy.comfyDescription} capabilities={[{ icon: PlugsConnected, label: copy.cardWorkflow }, { icon: ImageSquare, label: "T2I" }, { icon: VideoCamera, label: "T2V" }]} />;
+    return <LocalConnectionView copy={copy} name="ComfyUI" tone="mint" Icon={PlugsConnected} connection={connection} endpoint={endpoint} setEndpoint={setEndpoint} defaultEndpoint="http://127.0.0.1:8188" onConnect={plugins.connectComfyUI} description={copy.comfyDescription} provider="comfyui" />;
   }
   return (
     <div className="plugin-generator">
@@ -544,7 +618,7 @@ function WebUIInspector({ copy, plugins }) {
     reader.readAsDataURL(file);
   };
   if (connection.state !== "connected") {
-    return <LocalConnectionView copy={copy} name="Stable Diffusion WebUI" tone="blue" Icon={ImageSquare} connection={connection} endpoint={endpoint} setEndpoint={setEndpoint} defaultEndpoint="http://127.0.0.1:7860" onConnect={plugins.connectWebUI} description={copy.webuiDescription} capabilities={[{ icon: ImageSquare, label: "T2I" }, { icon: ImageSquare, label: "I2I" }, { icon: PlugsConnected, label: copy.cardLocal }]} />;
+    return <LocalConnectionView copy={copy} name="Stable Diffusion WebUI" tone="blue" Icon={ImageSquare} connection={connection} endpoint={endpoint} setEndpoint={setEndpoint} defaultEndpoint="http://127.0.0.1:7860" onConnect={plugins.connectWebUI} description={copy.webuiDescription} provider="webui" />;
   }
   return (
     <div className="plugin-generator">
@@ -574,8 +648,8 @@ function ImagineArtInspector({ copy, plugins }) {
     return (
       <div className="plugin-connect-view">
         <span className="plugin-brand-mark large is-orange"><Sparkle size={28} weight="duotone" /></span>
-        <small>{copy.available}</small><h2>ImagineArt</h2><p>{copy.imagineDescription}</p>
-        <div className="plugin-capability-grid"><span><ImageSquare size={17} /> T2I</span><span><VideoCamera size={17} /> T2V</span><span><UserCircle size={17} /> {copy.userPays}</span></div>
+        <h2>ImagineArt</h2><p>{copy.imagineDescription}</p>
+        <PluginCapabilities copy={copy} provider={plugins.selectedPluginId} />
         <label className="plugin-field plugin-local-endpoint"><span>{copy.imagineApiKey}</span><input type="password" value={apiKey} onChange={(event) => setApiKey(event.target.value)} autoComplete="off" spellCheck={false} /></label>
         <button type="button" className="plugin-button primary wide" disabled={busy || !apiKey.trim()} onClick={() => plugins.connectImagineArt(apiKey).catch(() => {})}>{busy ? <SpinnerGap className="spin" size={17} /> : <LinkSimple size={17} />}{copy.imagineConnect}</button>
         <div className="plugin-secure-note"><ShieldCheck size={17} weight="duotone" /><span>{copy.imagineNote}</span></div>
@@ -610,8 +684,8 @@ function AtlasCloudInspector({ copy, plugins }) {
     return (
       <div className="plugin-connect-view">
         <span className="plugin-brand-mark large is-blue"><Cloud size={28} weight="duotone" /></span>
-        <small>{copy.available}</small><h2>Atlas Cloud</h2><p>{copy.atlasDescription}</p>
-        <div className="plugin-capability-grid"><span><ImageSquare size={17} /> T2I</span><span><VideoCamera size={17} /> T2V</span><span><UserCircle size={17} /> {copy.userPays}</span></div>
+        <h2>Atlas Cloud</h2><p>{copy.atlasDescription}</p>
+        <PluginCapabilities copy={copy} provider={plugins.selectedPluginId} />
         <label className="plugin-field plugin-local-endpoint"><span>{copy.atlasApiKey}</span><input type="password" value={apiKey} onChange={(event) => setApiKey(event.target.value)} autoComplete="off" spellCheck={false} /></label>
         <button type="button" className="plugin-button primary wide" disabled={busy || !apiKey.trim()} onClick={() => plugins.connectAtlasCloud(apiKey).catch(() => {})}>{busy ? <SpinnerGap className="spin" size={17} /> : <LinkSimple size={17} />}{copy.atlasConnect}</button>
         <div className="plugin-secure-note"><ShieldCheck size={17} weight="duotone" /><span>{copy.atlasNote}</span></div>
@@ -646,8 +720,8 @@ function MagicHourInspector({ copy, plugins }) {
     return (
       <div className="plugin-connect-view">
         <span className="plugin-brand-mark large is-yellow"><FilmSlate size={28} weight="duotone" /></span>
-        <small>{copy.available}</small><h2>Magic Hour</h2><p>{copy.magicHourDescription}</p>
-        <div className="plugin-capability-grid"><span><ImageSquare size={17} /> T2I</span><span><VideoCamera size={17} /> T2V</span><span><UserCircle size={17} /> {copy.userPays}</span></div>
+        <h2>Magic Hour</h2><p>{copy.magicHourDescription}</p>
+        <PluginCapabilities copy={copy} provider={plugins.selectedPluginId} />
         <label className="plugin-field plugin-local-endpoint"><span>{copy.magicHourApiKey}</span><input type="password" value={apiKey} onChange={(event) => setApiKey(event.target.value)} autoComplete="off" spellCheck={false} /></label>
         <button type="button" className="plugin-button primary wide" disabled={busy || !apiKey.trim()} onClick={() => plugins.connectMagicHour(apiKey).catch(() => {})}>{busy ? <SpinnerGap className="spin" size={17} /> : <LinkSimple size={17} />}{copy.magicHourConnect}</button>
         <a className="plugin-button secondary wide" style={{ marginTop: 8, textDecoration: "none" }} href="https://magichour.ai/developer" target="_blank" rel="noreferrer"><ArrowSquareOut size={17} />{copy.magicHourGetKey}</a>
@@ -683,8 +757,8 @@ function MartLLMInspector({ copy, plugins }) {
     return (
       <div className="plugin-connect-view">
         <span className="plugin-brand-mark large is-red"><Storefront size={28} weight="duotone" /></span>
-        <small>{copy.available}</small><h2>MartLLM</h2><p>{copy.martllmDescription}</p>
-        <div className="plugin-capability-grid"><span><ImageSquare size={17} /> T2I</span><span><VideoCamera size={17} /> T2V</span><span><UserCircle size={17} /> {copy.userPays}</span></div>
+        <h2>MartLLM</h2><p>{copy.martllmDescription}</p>
+        <PluginCapabilities copy={copy} provider={plugins.selectedPluginId} />
         <label className="plugin-field plugin-local-endpoint"><span>{copy.martllmApiKey}</span><input type="password" value={apiKey} onChange={(event) => setApiKey(event.target.value)} autoComplete="off" spellCheck={false} /></label>
         <button type="button" className="plugin-button primary wide" disabled={busy || !apiKey.trim()} onClick={() => plugins.connectMartLLM(apiKey).catch(() => {})}>{busy ? <SpinnerGap className="spin" size={17} /> : <LinkSimple size={17} />}{copy.martllmConnect}</button>
         <a className="plugin-button secondary wide" style={{ marginTop: 8, textDecoration: "none" }} href="https://martllm.com/signup?ref=agent:ai-video-editor&next=/dashboard/keys" target="_blank" rel="noreferrer"><ArrowSquareOut size={17} />{copy.martllmGetKey}</a>
@@ -724,8 +798,8 @@ function LooplingInspector({ copy, plugins }) {
     return (
       <div className="plugin-connect-view">
         <span className="plugin-brand-mark large is-mint"><FilmReel size={28} weight="duotone" /></span>
-        <small>{copy.available}</small><h2>loopling</h2><p>{copy.looplingDescription}</p>
-        <div className="plugin-capability-grid"><span><VideoCamera size={17} /> T2V</span><span><ImageSquare size={17} /> I2V</span><span><UserCircle size={17} /> {copy.userPays}</span></div>
+        <h2>loopling</h2><p>{copy.looplingDescription}</p>
+        <PluginCapabilities copy={copy} provider={plugins.selectedPluginId} />
         <label className="plugin-field plugin-local-endpoint"><span>{copy.looplingApiKey}</span><input type="password" value={apiKey} onChange={(event) => setApiKey(event.target.value)} autoComplete="off" spellCheck={false} /></label>
         <button type="button" className="plugin-button primary wide" disabled={busy || !apiKey.trim()} onClick={() => plugins.connectLoopling(apiKey).catch(() => {})}>{busy ? <SpinnerGap className="spin" size={17} /> : <LinkSimple size={17} />}{copy.looplingConnect}</button>
         <a className="plugin-button secondary wide" style={{ marginTop: 8, textDecoration: "none" }} href="https://loopling.ai/developers/keys" target="_blank" rel="noreferrer"><ArrowSquareOut size={17} />{copy.looplingGetKey}</a>
@@ -777,8 +851,8 @@ function StudioRouterInspector({ copy, plugins }) {
     return (
       <div className="plugin-connect-view">
         <span className="plugin-brand-mark large is-violet"><FlowArrow size={28} weight="duotone" /></span>
-        <small>{copy.available}</small><h2>Studio Router</h2><p>{copy.studioRouterDescription}</p>
-        <div className="plugin-capability-grid"><span><ImageSquare size={17} /> T2I</span><span><VideoCamera size={17} /> T2V · I2V</span><span><UserCircle size={17} /> {copy.userPays}</span></div>
+        <h2>Studio Router</h2><p>{copy.studioRouterDescription}</p>
+        <PluginCapabilities copy={copy} provider={plugins.selectedPluginId} />
         <label className="plugin-field plugin-local-endpoint"><span>{copy.studioRouterApiKey}</span><input type="password" value={apiKey} onChange={(event) => setApiKey(event.target.value)} autoComplete="off" spellCheck={false} /></label>
         <button type="button" className="plugin-button primary wide" disabled={busy || !apiKey.trim()} onClick={() => plugins.connectStudioRouter(apiKey).catch(() => {})}>{busy ? <SpinnerGap className="spin" size={17} /> : <LinkSimple size={17} />}{copy.studioRouterConnect}</button>
         <a className="plugin-button secondary wide" style={{ marginTop: 8, textDecoration: "none" }} href="https://studiorouter.com/dashboard#keys" target="_blank" rel="noreferrer"><ArrowSquareOut size={17} />{copy.studioRouterGetKey}</a>
@@ -849,8 +923,8 @@ function HaryAIInspector({ copy, plugins }) {
     return (
       <div className="plugin-connect-view">
         <span className="plugin-brand-mark large is-mint"><FilmStrip size={28} weight="duotone" /></span>
-        <small>{copy.available}</small><h2>HaryAI</h2><p>{copy.haryaiDescription}</p>
-        <div className="plugin-capability-grid"><span><VideoCamera size={17} /> T2V</span><span><ImageSquare size={17} /> I2V</span><span><UserCircle size={17} /> {copy.userPays}</span></div>
+        <h2>HaryAI</h2><p>{copy.haryaiDescription}</p>
+        <PluginCapabilities copy={copy} provider={plugins.selectedPluginId} />
         <label className="plugin-field plugin-local-endpoint"><span>{copy.haryaiApiKey}</span><input type="password" value={apiKey} onChange={(event) => setApiKey(event.target.value)} autoComplete="off" spellCheck={false} /></label>
         <button type="button" className="plugin-button primary wide" disabled={busy || !apiKey.trim()} onClick={() => plugins.connectHaryAI(apiKey).catch(() => {})}>{busy ? <SpinnerGap className="spin" size={17} /> : <LinkSimple size={17} />}{copy.haryaiConnect}</button>
         <a className="plugin-button secondary wide" style={{ marginTop: 8, textDecoration: "none" }} href="https://haryai.com/en/dashboard" target="_blank" rel="noreferrer"><ArrowSquareOut size={17} />{copy.haryaiGetKey}</a>
@@ -903,8 +977,8 @@ function WanInspector({ copy, plugins }) {
     return (
       <div className="plugin-connect-view">
         <span className="plugin-brand-mark large is-orange"><FilmReel size={28} weight="duotone" /></span>
-        <small>{copy.available}</small><h2>Wan (Alibaba)</h2><p>{copy.wanDescription}</p>
-        <div className="plugin-capability-grid"><span><VideoCamera size={17} /> T2V</span><span><ImageSquare size={17} /> I2V</span><span><UserCircle size={17} /> {copy.userPays}</span></div>
+        <h2>Wan (Alibaba)</h2><p>{copy.wanDescription}</p>
+        <PluginCapabilities copy={copy} provider={plugins.selectedPluginId} />
         <label className="plugin-field plugin-local-endpoint"><span>{copy.wanApiKey}</span><input type="password" value={apiKey} onChange={(event) => setApiKey(event.target.value)} autoComplete="off" spellCheck={false} /></label>
         <div className="plugin-field-row">
           <label className="plugin-field"><span>{copy.wanRegion}</span><select value={region} onChange={(event) => setRegion(event.target.value)}>{WAN_REGION_IDS.map((id) => <option key={id} value={id}>{regionName(id)}</option>)}</select></label>

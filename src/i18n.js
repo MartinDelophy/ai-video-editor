@@ -155,6 +155,7 @@ const DEPTH_MAP_COPY = {
 import { CAPTION_GROUPING_COPY } from "./i18nCaptionGrouping.js";
 import { CAPTION_FIND_REPLACE_COPY } from "./i18nCaptionFindReplace.js";
 import { TIMELINE_GAIN_COPY } from "./i18nTimelineGain.js";
+import { CREATOR_WORKFLOW_COPY } from "./i18nCreatorWorkflow.js";
 import { SILENCE_REMOVAL_COPY } from "./i18nSilenceRemoval.js";
 import { I18N_COMPLETION_COPY } from "./i18nCompletion.js";
 import { EFFECTS_LOCALIZED_COPY } from "./i18nEffects.js";
@@ -470,7 +471,7 @@ export const APP_LANGUAGES = [
 
 const CLIP_PROCESSING_COPY = {
   zh: { effects: "画面处理", effectSelectClipHint: "在主画面或画中画轨道上选择图片或视频片段。" },
-  en: { effects: "Image & Video Tools", effectSelectClipHint: "Select an image or video clip on the main visuals or picture-in-picture track." },
+  en: { effects: "Visual tools", effectSelectClipHint: "Select an image or video clip on the main visuals or picture-in-picture track." },
   ja: { effects: "映像処理", effectSelectClipHint: "メイン映像またはピクチャーインピクチャートラックで画像や動画のクリップを選択してください。" },
   ko: { effects: "영상 처리", effectSelectClipHint: "메인 영상 또는 화면 속 화면 트랙에서 이미지나 동영상 클립을 선택하세요." },
   es: { effects: "Imagen y vídeo", effectSelectClipHint: "Selecciona un clip de imagen o vídeo en la pista principal o en la de imagen en imagen." },
@@ -2236,7 +2237,7 @@ export const UI_COPY = {
     languageTitle: "选择界面语言",
     languageSubtitle: "设置一次后会自动保存，下次进入直接使用该语言。",
     languageSaved: "之后可在设置里修改",
-    projectTitle: "AI 配音项目",
+    projectTitle: "未命名项目",
     autosave: "已自动保存",
     collapseSidebar: "折叠侧栏",
     undo: "撤销",
@@ -2302,7 +2303,7 @@ export const UI_COPY = {
     timelineMediaPreparing: "正在准备素材",
     libraryEmpty: "没有找到匹配的开放素材，请更换关键词。",
     mineTab: "我的素材",
-    uploadDropTitle: "点击上传或拖拽图片/视频/音频到此处",
+    uploadDropTitle: "点击或拖入图片、视频、音频",
     uploadSupport: "支持 JPG、PNG、WebP、MP4、WebM、MOV、MP3、WAV、M4A",
     emptyAssets: "上传图片或视频后，这里会显示你的本地素材。",
     previewEmptyTitle: "上传图片或视频开始剪辑",
@@ -2661,7 +2662,7 @@ export const UI_COPY = {
     languageTitle: "Choose Interface Language",
     languageSubtitle: "Saved once, then this editor opens in your language next time.",
     languageSaved: "You can change it later in Settings",
-    projectTitle: "AI Voiceover Project",
+    projectTitle: "Untitled project",
     autosave: "Autosaved",
     collapseSidebar: "Collapse sidebar",
     undo: "Undo",
@@ -3079,7 +3080,7 @@ export const UI_COPY = {
     languageTitle: "表示言語を選択",
     languageSubtitle: "一度保存すると、次回からこの言語で開きます。",
     languageSaved: "あとで設定から変更できます",
-    projectTitle: "AI ナレーションプロジェクト",
+    projectTitle: "無題のプロジェクト",
     autosave: "自動保存済み",
     undo: "元に戻す",
     redo: "やり直し",
@@ -3167,7 +3168,7 @@ Object.assign(UI_COPY, {
     languageTitle: "인터페이스 언어 선택",
     languageSubtitle: "한 번 저장하면 다음부터 이 언어로 열립니다.",
     languageSaved: "나중에 설정에서 변경할 수 있습니다",
-    projectTitle: "AI 더빙 프로젝트",
+    projectTitle: "제목 없는 프로젝트",
     autosave: "자동 저장됨",
     undo: "실행 취소",
     redo: "다시 실행",
@@ -3231,7 +3232,7 @@ Object.assign(UI_COPY, {
     languageTitle: "Elige el idioma",
     languageSubtitle: "Se guarda una vez y se abrirá así la próxima vez.",
     languageSaved: "Puedes cambiarlo luego en Ajustes",
-    projectTitle: "Proyecto de voz con IA",
+    projectTitle: "Proyecto sin título",
     autosave: "Guardado automático",
     undo: "Deshacer",
     redo: "Rehacer",
@@ -3295,7 +3296,7 @@ Object.assign(UI_COPY, {
     languageTitle: "Choisir la langue",
     languageSubtitle: "Enregistrée une fois, elle sera utilisée à la prochaine ouverture.",
     languageSaved: "Modifiable plus tard dans les réglages",
-    projectTitle: "Projet voix IA",
+    projectTitle: "Projet sans titre",
     autosave: "Enregistré automatiquement",
     undo: "Annuler",
     redo: "Rétablir",
@@ -3359,7 +3360,7 @@ Object.assign(UI_COPY, {
     languageTitle: "Sprache wählen",
     languageSubtitle: "Einmal gespeichert, startet der Editor künftig in dieser Sprache.",
     languageSaved: "Später in den Einstellungen änderbar",
-    projectTitle: "AI-Voiceover-Projekt",
+    projectTitle: "Unbenanntes Projekt",
     autosave: "Automatisch gespeichert",
     undo: "Rückgängig",
     redo: "Wiederholen",
@@ -3423,7 +3424,7 @@ Object.assign(UI_COPY, {
     languageTitle: "Escolha o idioma",
     languageSubtitle: "Salvo uma vez, o editor abrirá nesse idioma depois.",
     languageSaved: "Você pode alterar em Configurações",
-    projectTitle: "Projeto de voz IA",
+    projectTitle: "Projeto sem título",
     autosave: "Salvo automaticamente",
     undo: "Desfazer",
     redo: "Refazer",
@@ -3487,7 +3488,7 @@ Object.assign(UI_COPY, {
     languageTitle: "เลือกภาษาอินเทอร์เฟซ",
     languageSubtitle: "บันทึกครั้งเดียว ครั้งถัดไปจะเปิดด้วยภาษานี้",
     languageSaved: "เปลี่ยนได้ภายหลังใน Settings",
-    projectTitle: "โปรเจกต์เสียง AI",
+    projectTitle: "โปรเจกต์ไม่มีชื่อ",
     autosave: "บันทึกอัตโนมัติ",
     undo: "ย้อนกลับ",
     redo: "ทำซ้ำ",
@@ -3551,7 +3552,7 @@ Object.assign(UI_COPY, {
     languageTitle: "Chọn ngôn ngữ giao diện",
     languageSubtitle: "Lưu một lần, lần sau sẽ mở bằng ngôn ngữ này.",
     languageSaved: "Có thể đổi lại trong Cài đặt",
-    projectTitle: "Dự án lồng tiếng AI",
+    projectTitle: "Dự án chưa đặt tên",
     autosave: "Đã tự lưu",
     undo: "Hoàn tác",
     redo: "Làm lại",
@@ -3592,7 +3593,7 @@ Object.assign(UI_COPY, {
     languageTitle: "Scegli la lingua dell’interfaccia",
     languageSubtitle: "La scelta viene salvata e usata automaticamente al prossimo avvio.",
     languageSaved: "Puoi cambiarla in seguito nelle Impostazioni",
-    projectTitle: "Progetto video AI",
+    projectTitle: "Progetto senza titolo",
     autosave: "Salvataggio automatico",
     undo: "Annulla",
     redo: "Ripeti",
@@ -3633,7 +3634,7 @@ Object.assign(UI_COPY, {
     languageTitle: "Pilih bahasa antarmuka",
     languageSubtitle: "Pilihan disimpan dan digunakan otomatis saat Anda kembali.",
     languageSaved: "Dapat diubah nanti di Pengaturan",
-    projectTitle: "Proyek video AI",
+    projectTitle: "Proyek tanpa judul",
     autosave: "Tersimpan otomatis",
     undo: "Urungkan",
     redo: "Ulangi",
@@ -3769,6 +3770,7 @@ export function getCopyLanguage(languageId) {
 
 export function createTranslator(languageId) {
   const avatarCopy = AVATAR_COPY[languageId] ?? AVATAR_COPY.en;
+  const workflowCopy = CREATOR_WORKFLOW_COPY[languageId] ?? CREATOR_WORKFLOW_COPY.en;
   const pauseCopy = SILENCE_REMOVAL_COPY[languageId] ?? SILENCE_REMOVAL_COPY.en;
   const audioExportCopy = AUDIO_EXPORT_COPY[languageId] ?? AUDIO_EXPORT_COPY.en;
   const markerCopy = TIMELINE_MARKER_COPY[languageId] ?? TIMELINE_MARKER_COPY.en;
@@ -3806,7 +3808,7 @@ export function createTranslator(languageId) {
     AUTO_EDIT_RESULT_COPY, IMAGE_AI_CAPTION_COPY, PICTURE_IN_PICTURE_COPY, EFFECTS_WORKSPACE_COPY, VECTOR_STATE_COPY, VECTOR_DOCUMENT_COPY, VECTOR_ADVANCED_COPY,
     SRT_IMPORT_COPY, CLICK_RIPPLE_COPY,
   ].map((source) => ({ ...(source.en ?? {}), ...(source[languageId] ?? {}) })));
-  return (key, fallbackText) => avatarCopy[key] ?? (CLIP_PROCESSING_COPY[languageId] ?? CLIP_PROCESSING_COPY.en)[key] ?? (CLIP_EXPORT_COPY[languageId] ?? CLIP_EXPORT_COPY.en)[key] ?? (LINE_ART_COPY[languageId] ?? LINE_ART_COPY.en)[key] ?? (DESKTOP_MENU_COPY[languageId] ?? DESKTOP_MENU_COPY.en)[key] ?? (VIDEO_PROXY_COPY[languageId] ?? VIDEO_PROXY_COPY.en)[key] ?? (PREVIEW_ALIGNMENT_COPY[languageId] ?? PREVIEW_ALIGNMENT_COPY.en)[key] ?? (DETAIL_ENHANCEMENT_COPY[languageId] ?? DETAIL_ENHANCEMENT_COPY.en)[key] ?? (RELIGHTING_COPY[languageId] ?? RELIGHTING_COPY.en)[key] ?? (DEPTH_MAP_COPY[languageId] ?? DEPTH_MAP_COPY.en)[key] ?? (REPAIR_ITERATION_COPY[languageId] ?? REPAIR_ITERATION_COPY.en)[key] ?? (CAPTION_GROUPING_COPY[languageId] ?? CAPTION_GROUPING_COPY.en)[key] ?? (CAPTION_FIND_REPLACE_COPY[languageId] ?? CAPTION_FIND_REPLACE_COPY.en)[key] ?? (TIMELINE_GAIN_COPY[languageId] ?? TIMELINE_GAIN_COPY.en)[key] ?? pauseCopy[key] ?? audioExportCopy[key] ?? markerCopy[key] ?? reviewedCopy[key] ?? completionCopy[key] ?? coreLabelCopy[key] ?? repairCopy[key] ?? specializedCopy[key] ?? exportOptionsCopy[key] ?? EXPORT_OPTIONS_COPY.en[key] ?? exportExtraStatusCopy[key] ?? EXPORT_EXTRA_STATUS_COPY.en[key] ?? projectChromeCopy[key] ?? PROJECT_CHROME_COPY.en[key] ?? captionAudioLinkCopy[key] ?? CAPTION_AUDIO_LINK_COPY.en[key] ?? ttsBackendCopy[key] ?? TTS_BACKEND_COPY.en[key] ?? mobileStickerCopy[key] ?? MOBILE_STICKER_COPY.en[key] ?? mobileClipActionCopy[key] ?? MOBILE_CLIP_ACTION_COPY.en[key] ?? mobileDrawerCopy[key] ?? MOBILE_DRAWER_COPY.en[key] ?? srtImportCopy[key] ?? exportCopy[key] ?? EXPORT_RENDER_COPY.en[key] ?? assetPreviewCopy[key] ?? ASSET_PREVIEW_COPY.en[key] ?? assetDropCopy[key] ?? ASSET_DROP_COPY.en[key] ?? autoCaptionStatusCopy[key] ?? AUTO_CAPTION_STATUS_COPY.en[key] ?? copy[key] ?? fallback[key] ?? UI_COPY.zh[key] ?? fallbackText ?? key;
+  return (key, fallbackText) => avatarCopy[key] ?? (CLIP_PROCESSING_COPY[languageId] ?? CLIP_PROCESSING_COPY.en)[key] ?? (CLIP_EXPORT_COPY[languageId] ?? CLIP_EXPORT_COPY.en)[key] ?? (LINE_ART_COPY[languageId] ?? LINE_ART_COPY.en)[key] ?? (DESKTOP_MENU_COPY[languageId] ?? DESKTOP_MENU_COPY.en)[key] ?? (VIDEO_PROXY_COPY[languageId] ?? VIDEO_PROXY_COPY.en)[key] ?? (PREVIEW_ALIGNMENT_COPY[languageId] ?? PREVIEW_ALIGNMENT_COPY.en)[key] ?? (DETAIL_ENHANCEMENT_COPY[languageId] ?? DETAIL_ENHANCEMENT_COPY.en)[key] ?? (RELIGHTING_COPY[languageId] ?? RELIGHTING_COPY.en)[key] ?? (DEPTH_MAP_COPY[languageId] ?? DEPTH_MAP_COPY.en)[key] ?? (REPAIR_ITERATION_COPY[languageId] ?? REPAIR_ITERATION_COPY.en)[key] ?? (CAPTION_GROUPING_COPY[languageId] ?? CAPTION_GROUPING_COPY.en)[key] ?? (CAPTION_FIND_REPLACE_COPY[languageId] ?? CAPTION_FIND_REPLACE_COPY.en)[key] ?? (TIMELINE_GAIN_COPY[languageId] ?? TIMELINE_GAIN_COPY.en)[key] ?? workflowCopy[key] ?? pauseCopy[key] ?? audioExportCopy[key] ?? markerCopy[key] ?? reviewedCopy[key] ?? completionCopy[key] ?? coreLabelCopy[key] ?? repairCopy[key] ?? specializedCopy[key] ?? exportOptionsCopy[key] ?? EXPORT_OPTIONS_COPY.en[key] ?? exportExtraStatusCopy[key] ?? EXPORT_EXTRA_STATUS_COPY.en[key] ?? projectChromeCopy[key] ?? PROJECT_CHROME_COPY.en[key] ?? captionAudioLinkCopy[key] ?? CAPTION_AUDIO_LINK_COPY.en[key] ?? ttsBackendCopy[key] ?? TTS_BACKEND_COPY.en[key] ?? mobileStickerCopy[key] ?? MOBILE_STICKER_COPY.en[key] ?? mobileClipActionCopy[key] ?? MOBILE_CLIP_ACTION_COPY.en[key] ?? mobileDrawerCopy[key] ?? MOBILE_DRAWER_COPY.en[key] ?? srtImportCopy[key] ?? exportCopy[key] ?? EXPORT_RENDER_COPY.en[key] ?? assetPreviewCopy[key] ?? ASSET_PREVIEW_COPY.en[key] ?? assetDropCopy[key] ?? ASSET_DROP_COPY.en[key] ?? autoCaptionStatusCopy[key] ?? AUTO_CAPTION_STATUS_COPY.en[key] ?? copy[key] ?? fallback[key] ?? UI_COPY.zh[key] ?? fallbackText ?? key;
 }
 
 export function translateOptionName(languageId, name) {

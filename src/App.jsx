@@ -11,7 +11,8 @@ import { exportClipJobs, getClipExportSettings, getSelectedClipExportJobs } from
 import { useVideoProxySource } from "./hooks/useVideoProxy.js";
 import { applyProcessedSourceMedia, getSourceProcessingLane } from "./lib/sourceAudioProcessing.js";
 import { getAudioProcessingCopy } from "./i18nAudioProcessing.js";
-import { isTimedSegmentLaneLocked } from "./lib/timeline.js";
+import { getAvailableAudioLane, isTimedSegmentLaneLocked } from "./lib/timeline.js";
+import { getMediaFileKind } from "./lib/mediaCompatibility.js";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { X } from "@phosphor-icons/react";
 
@@ -115,7 +116,7 @@ import { normalizeClickRippleEffect } from "./lib/clickRippleEffect.js";
 import { normalizeCinematicDepth, resolveDepthAnalysisAtTime } from "./lib/depthOfField.js";
 import { normalizePhotoParallax } from "./lib/photoParallax.js";
 import {
-  getExportContentDuration,
+  getCaptionOverrun, getExportContentDuration,
   getExportDimensions,
   getEffectiveExportBitrate,
   loadExportSettings,
@@ -125,7 +126,7 @@ import { createVisualOverlaySegment, getVisualOverlayPreset, updateVisualOverlay
 import { getMobileClipPanelOrigin } from "./lib/mobileClipActions.js";
 import { getVisualPropertyTabIds } from "./lib/visualPropertyTabs.js";
 import { applyTimelineRipple } from "./lib/timelineRipple.js";
-import { MAX_TIMELINE_DURATION_SECONDS, COMPACT_WORKSPACE_QUERY } from "./config/editor.js";
+import { MAX_TIMELINE_DURATION_SECONDS, MIN_VISUAL_SEGMENT_SECONDS, COMPACT_WORKSPACE_QUERY } from "./config/editor.js";
 import { arrangeSplitScreen, alignPreviewSegment, alignedOverlayStart, capturePreviewFrame, moveAlignedOverlay, previewTimingFingerprint } from "./lib/previewAlignment.js";
 
 export function App({ hostSession = null }) {
@@ -271,6 +272,10 @@ export function App({ hostSession = null }) {
     phase: "",
   });
   const [avatarPanelOpen, setAvatarPanelOpen] = useState(false);
+  const [returnToAvatar, setReturnToAvatar] = useState(false);
+  const projectSessionRef = useRef(0);
+  const spokenVideoRef = useRef(null);
+  const spokenVideoMode = useRef("caption");
   const [smartMode, setSmartMode] = useState("auto-edit");
   const [avatarJob, setAvatarJob] = useState({ running: false, progress: 0, phase: "" });
   const lastSaved = useAutosaveTimestamp([
@@ -659,7 +664,7 @@ export function App({ hostSession = null }) {
     setRatioId: setSmartFrameRatio,
     setVisualSegments,
     trackLocked: Boolean(trackLocks.image),
-    notify,
+    notify, t,
   });
   const exportElapsedSeconds = useExportElapsed(exporting, exportStartRef);
   const {
@@ -671,7 +676,7 @@ export function App({ hostSession = null }) {
     captionPlacement, captionSize, captionStyle, currentCaption, fitMode, previewFrameSize,
     previewVideoMediaTime, previewVisionBaseAnalysis, previewVisionRecord,
     previewVisualSourceTime, previewVisualSrc, previewVisualType, ratio,
-    previewVisualSegment, previewSmartFrameOverride: smartFrame.previewOverride,
+    previewVisualSegment, previewSmartFrameOverride: previewVisualSegment?.id === smartFrame.segment?.id ? smartFrame.previewOverride : undefined,
   });
 
   const { builtInAssets, filteredVoices, libraryType, libraryQuery, setLibraryQuery,
@@ -1013,6 +1018,7 @@ export function App({ hostSession = null }) {
   });
 
   const selectTool = (tool) => {
+    setReturnToAvatar(false);
     showToolInspector();
     selectEditorTool(tool);
   };
@@ -1359,6 +1365,54 @@ export function App({ hostSession = null }) {
     onFirstVisualAutoAdded: requestFirstVisualGuide,
   });
 
+  const openInspector = (tool, mode) => {
+    selectTool(tool);
+    if (mode) setSmartMode(mode);
+    if (mode === "avatar") openAvatarPanel();
+    if (isCompactViewport) changeMobilePanel("inspector");
+  };
+  const workflow = {
+    captions: () => openInspector("caption"),
+    pauses: () => openInspector("smart", "remove-pauses"),
+    avatar: () => openInspector("smart", "avatar"),
+    templates: () => {
+      selectTool("templates");
+      if (isCompactViewport) changeMobilePanel("tools");
+    },
+    templateLabel: templateCopy(activeLanguage).title,
+    uploadVideo: () => { spokenVideoMode.current = "caption"; spokenVideoRef.current?.click(); },
+    uploadForPauses: () => { spokenVideoMode.current = "remove-pauses"; spokenVideoRef.current?.click(); },
+    voice: () => {
+      openInspector("audio");
+      setSelectedAudioSegmentId("");
+      setSelectedTrack("");
+      setVoiceTab("synthesis");
+      setReturnToAvatar(true);
+    },
+    returnToAvatar: returnToAvatar && activeTool === "audio",
+    visualTrackBlocked: Boolean(trackLocks.image || trackVisibility.image === false),
+    visualTrackFull: MAX_TIMELINE_DURATION_SECONDS - (visualTimeline.at(-1)?.end ?? (imageSrc ? imageDuration : 0)) < MIN_VISUAL_SEGMENT_SECONDS,
+    avatarAudioBlocked: Boolean(trackLocks.audio || trackVisibility.audio === false),
+    hasVisuals: visualSegments.length > 0,
+    getProjectSession: () => projectSessionRef.current,
+    targetClipId: previewVisualSegment?.id,
+    version: historySignature,
+    addAvatarFile: (file, metadata) => {
+      pauseForTimelineEdit();
+      const [asset] = handleFiles([file], { insertFirstVisual: false, quiet: true, decodedMedia: { file, ...metadata } }) || [];
+      if (!asset) return false;
+      checkpointHistory();
+      if (asset.type === "image") return Boolean(appendVisualAssetToTimeline(asset, { message: t("avatarCurrentPortrait") }));
+      const { duration, peaks } = asset;
+      const start = previewVisualRange?.start ?? 0;
+      replaceAudio(file, duration, peaks, t("avatarAudio"), {
+        assetId: asset.id, name: file.name, start,
+        getLane: (segments) => getAvailableAudioLane(segments, { start, duration }, trackLocks, trackVisibility),
+      });
+      return true;
+    },
+  };
+
   const { deleteUserAsset, selectAsset } = createAssetLibraryActions({
     clearImageTrack, clearMusicTrack, clearSourceAudioTrack, commitVisualSegments,
     extractVideoSourceAudio, getVisualDurationForAsset, imageSrc, imageUrlRefs,
@@ -1494,6 +1548,7 @@ export function App({ hostSession = null }) {
   }), [currentTime, depthRecords, previewVisualOverlays]);
 
   const { projectImportProgress, getProjectSnapshot, createCurrentArchive, handleExportProject, handleImportProject, handleNewProject, captureCompleteProject, prepareCompleteProject } = useProjectFiles({
+    onProjectReplaced: () => { projectSessionRef.current += 1; setReturnToAvatar(false); },
     sourceVoiceColorOriginalRef, autoRatioSourceKeyRef, effectClips, setEffectClips,
     language: activeLanguage, pauseTimelineMedia, setIsPlaying,
     imageSrc, imageName, imageMeta, visualType, imageDuration, imageClipCount,
@@ -1685,7 +1740,7 @@ export function App({ hostSession = null }) {
     if (visualsChanged) {
       if (nextVisuals.length) {
         const selectedIndex = templateMedia ? getVisualSegmentIndexAtTime(nextVisuals, review.focusTime) : firstChanged?.index ?? 0;
-        commitVisualSegments(nextVisuals, message, selectedIndex);
+        commitVisualSegments(nextVisuals, message, selectedIndex, [], { timedTracksReviewed: Boolean(review.captionImpact) });
       }
       else clearImageTrack(message);
     } else notify(message);
@@ -1696,6 +1751,12 @@ export function App({ hostSession = null }) {
   };
   const silenceRemoval = useSilenceRemoval({
     language: activeLanguage, selectedSegment: selectedVisualSegment, visualSegments, projectVersion: historySignature,
+    captionSegments, captionTimeline, audioSegments, trackLocks, isPlaying, pauseForTimelineEdit,
+    afterSentenceCut: (review) => {
+      const captions = review.project.captionSegments;
+      setSelectedSegmentId((captions.find((cue) => cue.start >= review.focusTime - 0.000001) ?? captions.at(-1))?.id || "");
+      setSelectedTrack("caption");
+    },
     locked: Boolean(trackLocks.image || sourceAudioBlob && sourceAudioLinked !== false && trackLocks.source),
     getSnapshot: getProjectSnapshot, getRuntime: getBrowserRuntimeProject,
     applyReview: applyBrowserReview, rippleEditing, setRippleEditing, seekTo, t,
@@ -1965,6 +2026,20 @@ export function App({ hostSession = null }) {
           event.target.blur();
         }}
       />
+      <input type="file" ref={spokenVideoRef} hidden accept="video/*,.mkv,.mov" onChange={(event) => {
+        const file = event.target.files?.[0];
+        event.target.value = "";
+        if (!file) return;
+        if (getMediaFileKind(file) !== "video") return notify(t("importVideo"));
+        if (workflow.visualTrackBlocked) return notify(t("workflowTrackBlocked"));
+        pauseForTimelineEdit();
+        const [asset] = handleFiles([file], { insertFirstVisual: false, quiet: true }) || [];
+        const pauses = spokenVideoMode.current === "remove-pauses";
+        if (asset && appendVisualAssetToTimeline(asset, { message: t(pauses ? "pauseTitle" : "captionStart") })) {
+          if (pauses) workflow.pauses();
+          else workflow.captions();
+        }
+      }} />
       <Topbar
         proxySource={previewVisualType === "video" ? previewVisualSrc : ""}
         proxyPlaybackSrc={previewPlaybackSrc}
@@ -2015,6 +2090,15 @@ export function App({ hostSession = null }) {
         exportSettings={exportSettings}
         setExportSettings={setExportSettings}
         timelineDuration={exportContentDuration}
+        captionOverrun={showExportMenu ? getCaptionOverrun(captionSegments, captionTimeline, imageDuration,
+          captionsEnabled && trackVisibility.caption && trackVisibility.image && visualSegments.length) : null}
+        onReviewCaption={(cue) => {
+          pauseForTimelineEdit();
+          selectTool("caption");
+          setSelectedSegmentId(cue.id);
+          seekTo(cue.start);
+          if (isCompactViewport) changeMobilePanel("inspector");
+        }}
         showSettings={showSettings}
         setShowSettings={setShowSettings}
         activeLanguage={activeLanguage}
@@ -2121,6 +2205,7 @@ export function App({ hostSession = null }) {
         }} />
 
         <PreviewStage
+          workflow={workflow}
           timelineMarkers={timelineMarkers}
           timelineScrubbingRef={timelineScrubbingRef}
           effectClips={trackVisibility.effects === false ? [] : faceAttachments.previewClips}
@@ -2313,6 +2398,7 @@ export function App({ hostSession = null }) {
         ) : inspectorTool === "specialEffects" ? (
         <TimelineEffectInspector onAlignmentStart={() => { if (isPlaying) { pauseTimelineMedia(); setIsPlaying(false); } }} visualSegments={visualSegments} currentTime={currentTime} onSeek={(time) => { pauseTimelineMedia(); setIsPlaying(false); seekTo(time, { immediate: true }); }} hasVisual={visualSegments.length>0} faceAttachments={faceAttachments} clips={effectClips} setClips={setEffectClips} selectedId={selectedTrack === "effects" ? selectedEffectClipId : ""} language={activeLanguage} t={t} locked={trackLocks.effects} onClose={() => setSelectedEffectClipId("")} />
         ) : <VoicePanel
+          workflow={workflow}
           captionHighlightDisabled={trackLocks.caption}
           t={t}
           activeTool={inspectorTool}

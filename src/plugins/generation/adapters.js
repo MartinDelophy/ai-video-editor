@@ -3,6 +3,7 @@ import { createComfyUIAdapter } from "./providers/comfyui/adapter.js";
 import { createImagineArtAdapter } from "./providers/imagineart/adapter.js";
 import { createMagicHourAdapter } from "./providers/magichour/adapter.js";
 import { createMartLLMAdapter } from "./providers/martllm/adapter.js";
+import { createWanAdapter } from "./providers/wan/adapter.js";
 import { createWebUIAdapter } from "./providers/webui/adapter.js";
 
 const ADAPTERS = new Map([
@@ -11,6 +12,7 @@ const ADAPTERS = new Map([
   ["imagineart", createImagineArtAdapter()],
   ["magichour", createMagicHourAdapter()],
   ["martllm", createMartLLMAdapter()],
+  ["wan", createWanAdapter()],
   ["webui", createWebUIAdapter()],
 ]);
 

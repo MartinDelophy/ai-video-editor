@@ -4,9 +4,10 @@ import { imagineArtManifest } from "./providers/imagineart/manifest.js";
 import { magicHourManifest } from "./providers/magichour/manifest.js";
 import { martLLMManifest } from "./providers/martllm/manifest.js";
 import { puterManifest } from "./providers/puter/manifest.js";
+import { wanManifest } from "./providers/wan/manifest.js";
 import { webuiManifest } from "./providers/webui/manifest.js";
 
-export const GENERATION_PROVIDERS = Object.freeze([puterManifest, imagineArtManifest, atlasCloudManifest, magicHourManifest, martLLMManifest, comfyuiManifest, webuiManifest]);
+export const GENERATION_PROVIDERS = Object.freeze([puterManifest, imagineArtManifest, atlasCloudManifest, magicHourManifest, martLLMManifest, wanManifest, comfyuiManifest, webuiManifest]);
 
 const PROVIDERS_BY_ID = new Map(GENERATION_PROVIDERS.map((provider) => [provider.id, provider]));
 

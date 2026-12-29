@@ -112,12 +112,27 @@ export function useGenerationPlugins({ imageUrlRefs, notify, setActiveTool, setM
     setJob(createIdleGenerationJob());
   }, [cancelProviderConnect, connections]);
 
-  const generateProvider = useCallback(async (providerId, request) => {
-    if (connections[providerId]?.state !== "connected" || activeJobRef.current) return;
+  // Resolves to { ok, assetIds } (or { ok: false, code, message }) so callers
+  // such as the AI chat can continue with the new assets. UI callers ignore it.
+  // An optional caller `signal` (the chat's Stop) cancels this job directly.
+  const generateProvider = useCallback(async (providerId, request, { signal } = {}) => {
+    if (connections[providerId]?.state !== "connected") return { ok: false, code: "NOT_CONNECTED", message: `${providerId} is not connected.` };
+    if (activeJobRef.current) return { ok: false, code: "BUSY", message: "Another generation is already running." };
+    if (signal?.aborted) return { ok: false, code: "CANCELLED", message: "The generation was cancelled." };
     const adapter = getGenerationAdapter(providerId);
     const controller = new AbortController();
     activeJobRef.current = { providerId, controller };
     setJob({ state: "running", providerId, progress: null, message: "generating", errorCode: "", assetId: "" });
+    // Abort locally first so nothing is polled or committed after Stop, then
+    // ask the provider to cancel its side without waiting on it.
+    const stopFromCaller = () => {
+      if (activeJobRef.current?.controller !== controller) return;
+      activeJobRef.current = null;
+      controller.abort();
+      if (mountedRef.current) setJob({ state: "cancelled", providerId, progress: null, message: "cancelled", errorCode: "", assetId: "" });
+      Promise.resolve().then(() => adapter.cancel?.({ connection: connections[providerId] })).catch(() => {});
+    };
+    signal?.addEventListener("abort", stopFromCaller, { once: true });
     try {
       const result = await adapter.generate({
         request,
@@ -134,20 +149,24 @@ export function useGenerationPlugins({ imageUrlRefs, notify, setActiveTool, setM
           }
         },
       });
-      if (!mountedRef.current || activeJobRef.current?.controller !== controller) return;
+      if (!mountedRef.current || activeJobRef.current?.controller !== controller) return { ok: false, code: "CANCELLED", message: "The generation was cancelled." };
       const committed = await commitGenerationOutputs(result.outputs, {
         imageUrlRefs,
         notify,
         setSelectedLibraryAssetId,
         setUserAssets,
       });
-      if (!mountedRef.current || activeJobRef.current?.controller !== controller) return;
+      if (!mountedRef.current || activeJobRef.current?.controller !== controller) return { ok: false, code: "CANCELLED", message: "The generation was cancelled." };
       setJob({ state: "complete", providerId, progress: 100, message: "saved", errorCode: "", assetId: committed.selectedAssetId });
+      return { ok: true, assetIds: committed.assetIds };
     } catch (error) {
+      const message = error?.msg || error?.message || String(error);
       if (error?.name !== "AbortError" && mountedRef.current && activeJobRef.current?.controller === controller) {
-        setJob({ state: "error", providerId, progress: null, message: error?.msg || error?.message || String(error), errorCode: error?.code || "", assetId: "" });
+        setJob({ state: "error", providerId, progress: null, message, errorCode: error?.code || "", assetId: "" });
       }
+      return { ok: false, code: error?.name === "AbortError" ? "CANCELLED" : (error?.code || "FAILED"), message };
     } finally {
+      signal?.removeEventListener("abort", stopFromCaller);
       if (activeJobRef.current?.controller === controller) activeJobRef.current = null;
     }
   }, [connections, imageUrlRefs, notify, setSelectedLibraryAssetId, setUserAssets]);
@@ -193,6 +212,9 @@ export function useGenerationPlugins({ imageUrlRefs, notify, setActiveTool, setM
     connectMartLLM: (apiKey) => connectProvider("martllm", { apiKey }),
     disconnectMartLLM: () => disconnectProvider("martllm"),
     generateWithMartLLM: (request) => generateProvider("martllm", request),
+    connectWan: (config) => connectProvider("wan", config),
+    disconnectWan: () => disconnectProvider("wan"),
+    generateWithWan: (request) => generateProvider("wan", request),
     connectComfyUI: (endpoint) => connectProvider("comfyui", { endpoint }),
     connectWebUI: (endpoint) => connectProvider("webui", { endpoint }),
     disconnectLocal: disconnectProvider,

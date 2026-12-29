@@ -1,4 +1,5 @@
 import { extensionForImageMime } from "../../host.js";
+import { retryRead } from "../shared/retry.js";
 
 export const MARTLLM_API_BASE = "https://api.martllm.com/v1";
 const MARTLLM_ORIGIN = new URL(MARTLLM_API_BASE).origin;
@@ -107,13 +108,15 @@ export function createMartLLMAdapter({
   async function download(apiKey, url, kind, signal) {
     try {
       const { href, sameOrigin } = resolveResultUrl(url);
-      const response = await fetchImpl(href, { signal, ...(sameOrigin ? { headers: { Authorization: `Bearer ${apiKey}` } } : {}) });
-      if (!response.ok) {
-        throw martLLMError("martllm_download_failed", `Could not download the generated ${kind} (${response.status}).`, { status: response.status });
-      }
-      const blob = await response.blob();
-      if (!blob.size) throw martLLMError("martllm_download_failed", `MartLLM returned an empty ${kind}.`);
-      return blob;
+      return await retryRead(async () => {
+        const response = await fetchImpl(href, { signal, ...(sameOrigin ? { headers: { Authorization: `Bearer ${apiKey}` } } : {}) });
+        if (!response.ok) {
+          throw martLLMError("martllm_download_failed", `Could not download the generated ${kind} (${response.status}).`, { status: response.status });
+        }
+        const blob = await response.blob();
+        if (!blob.size) throw martLLMError("martllm_download_failed", `MartLLM returned an empty ${kind}.`);
+        return blob;
+      }, (attempt) => sleep(pollIntervalMs * attempt, signal));
     } catch (error) {
       if (error?.name === "AbortError" || signal?.aborted || error?.code) throw error;
       throw martLLMError("martllm_download_failed", `Could not download the generated ${kind}.`, { detail: error?.message });
@@ -167,7 +170,12 @@ export function createMartLLMAdapter({
             }
             onState?.("running");
             await sleep(pollIntervalMs, pollSignal);
-            job = await requestJson(apiKey, jobUrl, { signal: pollSignal });
+            const update = await retryRead(
+              () => requestJson(apiKey, jobUrl, { signal: pollSignal }),
+              (attempt) => sleep(pollIntervalMs * attempt, pollSignal),
+            );
+            // An answer cut off on the way has no status: keep the last one.
+            job = { ...job, ...update };
           }
         } catch (error) {
           // A cancelled or timed-out job is asked to stop; a job stopped

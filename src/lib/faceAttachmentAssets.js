@@ -1,3 +1,5 @@
+import { FACE_EFFECT_COLORS } from "./faceEffectKinds.js";
+
 const sources = {
   "cat-ears": "/assets/effects/vfx/crystal-cat-ear.webp",
   "devil-horns": "/assets/effects/vfx/crystal-devil-horn.webp",
@@ -54,7 +56,7 @@ export function getFaceAttachmentAsset(kind, color) {
     void ensureFaceAttachmentAssets([{ effect: kind }]).catch(() => {});
     return null;
   }
-  const defaultColor = kind === "cat-ears" ? "#d4b3e7" : "#a51538";
+  const defaultColor = FACE_EFFECT_COLORS[kind];
   if (!color || color.toLowerCase() === defaultColor) return image;
   const key = `${kind}:${color}`;
   if (tinted.has(key)) return tinted.get(key);

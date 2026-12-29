@@ -1,4 +1,4 @@
-import { getRifeModelUrls, RIFE_MODEL_SHA256 } from "../lib/rifeModelSources";
+import { getRifeModelUrls, fetchRifeModel } from "../lib/rifeModelSources";
 import * as ort from "onnxruntime-web/webgpu";
 import wasmMjs from "onnxruntime-web/ort-wasm-simd-threaded.asyncify.mjs?url";
 import wasmBinary from "onnxruntime-web/ort-wasm-simd-threaded.asyncify.wasm?url";
@@ -11,25 +11,7 @@ let session;
 let pair;
 
 async function setup(executionProvider = "webgpu", modelSource) {
-  let modelBytes;
-  for (const url of getRifeModelUrls(modelSource)) {
-    const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 45_000);
-    try {
-      const response = await fetch(url, { signal: controller.signal });
-      if (!response.ok) throw new Error(`RIFE model HTTP ${response.status}`);
-      const bytes = await response.arrayBuffer();
-      const digest = Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", bytes)), (v) => v.toString(16).padStart(2, "0")).join("");
-      if (digest !== RIFE_MODEL_SHA256) throw new Error("RIFE model integrity mismatch");
-      modelBytes = bytes;
-      break;
-    } catch {
-      // Both owned mirrors contain the same verified graph; retry the other source.
-    } finally {
-      clearTimeout(timeout);
-    }
-  }
-  if (!modelBytes) throw new Error("RIFE model mirrors unavailable");
+  const modelBytes = await fetchRifeModel(getRifeModelUrls(modelSource));
   session = await ort.InferenceSession.create(modelBytes, { executionProviders: [executionProvider === "wasm" ? "wasm" : "webgpu"], graphOptimizationLevel: "all" });
 }
 

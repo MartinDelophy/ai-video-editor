@@ -1,11 +1,12 @@
 # Timeline Studio — 浏览器 AI 视频编辑器
 
-[English](README.md) | **中文** | [日本語](README.ja.md) | [한국어](README.ko.md) | [Español](README.es.md) | [Français](README.fr.md) | [Deutsch](README.de.md) | [Português](README.pt-BR.md) | [ไทย](README.th.md) | [Tiếng Việt](README.vi.md) | [Русский](README.ru.md) | [العربية](README.ar.md)
+[English](README.md) | **中文** | [日本語](README.ja.md) | [한국어](README.ko.md) | [Español](README.es.md) | [Français](README.fr.md) | [Deutsch](README.de.md) | [Português](README.pt-BR.md) | [ไทย](README.th.md) | [Tiếng Việt](README.vi.md) | [Русский](README.ru.md) | [العربية](README.ar.md) | [Bahasa Indonesia](README.id.md) | [Italiano](README.it.md)
 
 [![在线体验](https://img.shields.io/badge/在线体验-Timeline_Studio-35ead9?style=flat-square)](https://video-editor.ai-creator.top/)
 [![GitHub Release](https://img.shields.io/github/v/release/MartinDelophy/ai-video-editor?style=flat-square)](https://github.com/MartinDelophy/ai-video-editor/releases)
 [![MIT License](https://img.shields.io/github/license/MartinDelophy/ai-video-editor?style=flat-square)](LICENSE)
 [![skills.sh](https://skills.sh/b/MartinDelophy/ai-video-editor)](https://skills.sh/MartinDelophy/ai-video-editor)
+[![查看所有贡献者](https://img.shields.io/github/contributors/MartinDelophy/ai-video-editor?style=flat-square)](https://github.com/MartinDelophy/ai-video-editor/graphs/contributors)
 [![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg?style=flat-square)](CONTRIBUTING.md) [![LINUX DO](https://shorturl.at/ggSqS)](https://linux.do)
 
 ## 在 Anna 中体验更进一步的创作
@@ -34,11 +35,28 @@ Anna 版将 AI 辅助剪辑与工程续作接入同一体验：
 
 ## 项目动态
 
+- **2026-12-29** — 生成插件新增 HaryAI 和 Studio Router。使用自己的 API Key 连接 HaryAI，可通过文字或图片生成视频。Studio Router 支持生成图片和视频。
+- **2026-12-28** — 数字人口播通过光流平滑眨眼和口型变化。WebGPU 中断后会自动重试。选择「高质量」生成时，即使刷新页面，也能在同一浏览器用原素材和设置从断点继续。
+  - 「人物特效」新增「琉璃蝶」「月神冠」和「赛博风镜」，会跟随脸部动作。
+  - 用 loopling 可从文字或图片生成视频。导入 WebVTT 字幕时，引号和用数字编码的字符能正确显示。
+- **2026-12-27** — 生成插件遇到临时网络故障时，会重试任务状态查询和文件下载，无需重新提交生成任务。
+- **2026-12-24** — 生成插件新增 MartLLM。配音分段时不会再拆开 `12:30`、`16:9` 这样的时间或比例，英文配音也能正确处理弯撇号和破折号。
+- **2026-12-22** — 新增 ImagineArt、Atlas Cloud 和 Magic Hour。Claude 对话支持 13 种界面语言，仅在已配置的服务可用时显示。导出时字幕在剪切点准确切换。
+- **2026-12-21** — [v1.1.0](https://github.com/MartinDelophy/ai-video-editor/releases/tag/v1.1.0) 支持在浏览器本地自动保存项目、批量查找替换字幕，以及通过 YouTube 时间戳或 WebVTT 导入导出章节。
+
+[查看 main 的最新提交](https://github.com/MartinDelophy/ai-video-editor/commits/main/)
+
+<details>
+<summary>更早的项目动态</summary>
+
 - **2026-11-13** — 导入视频时批量提取时间线缩略图。拖动播放头时预览更新更及时，帧时间点保持不变。 拖动播放头时减少重复计算，片段较多的工程响应更快。
 - **2026-11-10** — 媒体素材库新增 120 个音效，可搜索、试听并添加到时间轴。音效和背景音乐共用一条曲线，竖拖中段调音量，横拖两端圆点调淡入淡出。「回忆漩涡卡点」在关键节拍加入音效。 多选片段整体拖动时显示对齐辅助线，吸附后保留组内间距。
 - **2026-11-09** — 新增两个可编辑卡点模板。「3D 透视卡点」包含四组收放横幅和 16 张可单独替换的画中画卡片。「回忆漩涡卡点」用 48 个素材位的照片或视频帧拼成玻璃隧道，再逐段卡点切换。 桌面端色轮新增 RGB 示波器，可检查调色后的 SDR 通道电平。4K 离线导出按需加载当前画面素材，大体积 MP4 和 MOV 在编码过程中写入容器，减轻内存压力。
 - **2026-11-08** — 在「替换片段」弹窗中，拖动两端手柄可分别调整起点和终点，拖动中间选区可整体平移，取用时长和倍速保持不变。关闭图标在桌面和手机上均居中。 右侧属性跟随时间轴或播放器中选中的片段，画中画设置会填满可用空间并支持滚动。 选中画面或画中画片段时，预览会高亮对应图层，时间轴在关键帧的位置显示菱形。特效轨道名限制在左栏内，拖动播放头时降低特效预览开销。 新增「扑克牌旋转卡点」方屏模板，包含霓虹四花色开场、10 个可替换的卡点片段和随 BPM 调整的配乐。画面和画中画片段上的菱形可横向拖动，调整关键帧时间。 扑克牌旋转卡点支持为四个花色设置照片或视频。新增七分屏卡点、幻觉胶片卡点、水波纹蒙版卡点、错位蒙版卡点四个可换素材的模板。 WebMCP 支持审阅并追加卡点模板、读取时间轴特效和设置蒙版转场，Timeline Studio Skill 已同步操作流程。
 - **2026-11-07** — 在「特效」后新增「模板」工作区。三分屏卡点可换入自己的图片、视频和可选配乐，调整 BPM 后生成可编辑的时间轴。优化网点和多画面叠加的预览性能。 模板配置移到右侧，内置配乐随 BPM 卡点。主画面和画中画可右键选择「替换片段」，取用新素材指定的时间段并保留原有时间轴位置和时长。 预览会提前解码下一镜和即将入场的画中画，减少接缝处的停顿。 替换片段弹窗显示素材缩略图与文件名，超过四项可拖动自定义横向滚动条，取用区间会实时计算所需倍速。
+
+</details>
+
 在公开 [Roadmap](ROADMAP.md) 查看计划与 TODO，在 [Releases](https://github.com/MartinDelophy/ai-video-editor/releases) 查看已发布功能，在 [Issues](https://github.com/MartinDelophy/ai-video-editor/issues) 跟踪具体任务和缺陷。
 
 ## 它能制作什么？
@@ -90,7 +108,7 @@ https://github.com/user-attachments/assets/304a744e-d620-4380-9c17-19af3726f5a4
 - **智能画面：** YOLOS tiny 主体检测与 MODNet 人像抠图，用于图片和完整视频的智能裁切、字幕避让与背景移除。
 - **AI 修复：** 浏览器本地 MI-GAN 支持多区域、可分时段的水印/物体移除；NanoVSR 644K 通过 WebGPU 为图片和视频提供 4× 高清修复，并支持同步前后对比。
 - **AI 人声分离：** 在浏览器工作流中提取人声，并把伴奏放入音乐轨。
-- **数字人：** JoyVASA 音频驱动 + LivePortrait 神经渲染，支持 WebGPU、256px 快速预览与 512px 高质量路径。
+- **数字人** — 将正脸照和配音放到时间线，可先用 256 px 预览前 4 秒，再用 512 px 生成完整视频。JoyVASA、LivePortrait 和 RIFE 在本机运行，默认输出 25 fps，支持复用预览帧和中途取消。浏览器需支持 WebGPU FP16、WebCodecs VP8 和 OffscreenCanvas，首次使用需下载约 750 MB 模型。
 - **本地优先推理：** 大模型按需加载、锁定版本并由 Service Worker 缓存；受支持的流程不需要把项目素材上传到编辑后端。
 
 ## 稳定的双线路模型交付
@@ -211,6 +229,14 @@ npx netlify-cli deploy --prod --dir=dist
 Timeline Studio 的原创源代码采用 [MIT License](LICENSE)。
 
 本仓库的 MIT License **不自动适用于**第三方模型、模型权重、数据集、字体、图库媒体或其他随仓库提供及运行时远程下载的资源。无论这些资源存放在哪里，也无论项目通过下载脚本、缓存、镜像或集成方式使用它们，均应继续遵守各自的上游许可证和使用条款。重新分发或商业使用前，请查阅 [MODEL_LICENSES.md](MODEL_LICENSES.md)。
+
+## ❤️ 感谢贡献者
+
+感谢每一位为 Timeline Studio 编写代码、修复问题、完善翻译和文档、反馈使用体验或分享想法的朋友。你们的贡献让更多人能轻松上手视频剪辑。
+
+[![查看所有贡献者](docs/images/contributors.svg)](https://github.com/MartinDelophy/ai-video-editor/graphs/contributors)
+
+[查看所有贡献者](https://github.com/MartinDelophy/ai-video-editor/graphs/contributors) · [参与贡献](CONTRIBUTING.md)
 
 ## Star History
 

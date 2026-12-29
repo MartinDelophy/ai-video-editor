@@ -1,8 +1,9 @@
 # Timeline Studio — Trình chỉnh sửa video AI trên trình duyệt
 
-[English](README.md) | [中文](README.zh-CN.md) | [日本語](README.ja.md) | [한국어](README.ko.md) | [Español](README.es.md) | [Français](README.fr.md) | [Deutsch](README.de.md) | [Português](README.pt-BR.md) | [ไทย](README.th.md) | **Tiếng Việt** | [Русский](README.ru.md)
+[English](README.md) | [中文](README.zh-CN.md) | [日本語](README.ja.md) | [한국어](README.ko.md) | [Español](README.es.md) | [Français](README.fr.md) | [Deutsch](README.de.md) | [Português](README.pt-BR.md) | [ไทย](README.th.md) | **Tiếng Việt** | [Русский](README.ru.md) | [العربية](README.ar.md) | [Bahasa Indonesia](README.id.md) | [Italiano](README.it.md)
 
 [![skills.sh](https://skills.sh/b/MartinDelophy/ai-video-editor)](https://skills.sh/MartinDelophy/ai-video-editor)
+[![Xem tất cả những người đóng góp](https://img.shields.io/github/contributors/MartinDelophy/ai-video-editor?style=flat-square)](https://github.com/MartinDelophy/ai-video-editor/graphs/contributors)
 [![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg?style=flat-square)](CONTRIBUTING.vi.md) [![LINUX DO](https://shorturl.at/ggSqS)](https://linux.do)
 
 ## Sáng tạo cùng Anna
@@ -31,11 +32,28 @@ Người dùng tự chịu mọi trách nhiệm pháp lý phát sinh từ việc
 
 ## Cập nhật dự án
 
+- **2026-12-29** — Kết nối HaryAI bằng khóa API của bạn để tạo video từ văn bản hoặc hình ảnh. Studio Router hỗ trợ tạo cả hình ảnh và video.
+- **2026-12-28** — Luồng quang học giúp nhân vật chớp mắt và cử động môi mượt hơn. Trình biên tập tự thử lại khi WebGPU bị gián đoạn. Ở chế độ “Chất lượng cao”, sau khi tải lại trang, bạn có thể tiếp tục tạo video trên cùng trình duyệt với các tệp và thiết lập ban đầu.
+  - Ba hiệu ứng mới chuyển động theo khuôn mặt — Bướm thủy tinh, Vương miện trăng và Kính viễn tưởng.
+  - Bạn có thể tạo video từ văn bản hoặc hình ảnh bằng loopling. Phụ đề WebVTT nhập vào hiển thị đúng dấu ngoặc kép và các ký tự được mã hóa bằng tham chiếu số.
+- **2026-12-27** — Khi mạng gặp sự cố tạm thời, các tiện ích tạo nội dung sẽ thử lại bước kiểm tra trạng thái hoặc tải tệp mà không gửi yêu cầu tạo mới.
+- **2026-12-24** — Đã hỗ trợ MartLLM. Khi chia đoạn lời thuyết minh, trình biên tập giữ nguyên các mốc giờ và tỉ lệ trong cùng một đoạn, đồng thời xử lý đúng dấu nháy đơn cong và dấu gạch ngang trong tiếng Anh.
+- **2026-12-22** — Đã hỗ trợ ImagineArt, Atlas Cloud và Magic Hour. Trò chuyện với Claude hỗ trợ 13 ngôn ngữ và chỉ xuất hiện khi kết nối được với máy chủ đã cấu hình. Khi xuất video, phụ đề chuyển đúng khung hình tại điểm cắt.
+- **2026-12-21** — [v1.1.0](https://github.com/MartinDelophy/ai-video-editor/releases/tag/v1.1.0) bổ sung tính năng tự lưu trong trình duyệt, tìm và thay thế trên toàn bộ phụ đề, nhập và xuất chương bằng mốc thời gian YouTube hoặc WebVTT.
+
+[Các commit mới nhất trên nhánh main](https://github.com/MartinDelophy/ai-video-editor/commits/main/)
+
+<details>
+<summary>Các bản cập nhật trước</summary>
+
 - **2026-11-13** — Khi nhập video, hình thu nhỏ trên dòng thời gian được trích xuất theo lô. Bản xem trước phản hồi nhanh hơn khi kéo đầu phát và giữ nguyên thời điểm của các khung hình. Giảm tính toán lặp lại khi kéo đầu phát, nhất là trong dự án có nhiều clip.
 - **2026-11-10** — Thư viện tư liệu có 120 hiệu ứng âm thanh để tìm kiếm, nghe thử và thêm vào dòng thời gian. Hiệu ứng và nhạc dùng chung một đường cong. Kéo phần giữa để chỉnh âm lượng và kéo hai điểm để chỉnh thời lượng tăng hoặc giảm dần. Mẫu Vòng xoáy ký ức thêm hiệu ứng âm thanh ở các nhịp chính. Khi kéo nhiều clip đã chọn, đường căn chỉnh sẽ xuất hiện và cả nhóm bắt dính mà vẫn giữ nguyên khoảng cách giữa các clip.
 - **2026-11-09** — Thêm hai mẫu cắt theo nhịp có thể chỉnh sửa. Mẫu phối cảnh 3D có bốn dải mở khép và 16 thẻ hình trong hình có thể thay riêng. Vòng xoáy ký ức ghép ảnh hoặc khung hình từ 48 ô thành đường hầm kính màu trước khi chiếu từng cảnh đầy đủ. Bánh xe màu trên máy tính có dạng sóng RGB để kiểm tra mức SDR sau khi chỉnh màu. Xuất 4K ngoại tuyến tải tư liệu khi cần và giảm áp lực bộ nhớ khi ghi tệp MP4 và MOV lớn.
 - **2026-11-08** — Trong hộp thoại thay thế đoạn, kéo hai tay nắm để chỉnh riêng điểm đầu và điểm cuối, hoặc kéo vùng đã chọn để dời cả đoạn mà vẫn giữ nguyên thời lượng và tốc độ phát. Biểu tượng đóng nằm giữa nút trên máy tính và điện thoại. Bảng thuộc tính hiển thị đoạn đã chọn trên dòng thời gian hoặc trong bản xem trước. Phần cài đặt hình trong hình dùng hết chiều cao còn lại và có thể cuộn. Bản xem trước viền sáng đoạn hình đã chọn, còn hình thoi đánh dấu các khung hình chính. Tên rãnh kỹ xảo nằm gọn trong cột và hiệu ứng xem trước được xử lý nhẹ hơn khi kéo đầu phát. Thêm mẫu vuông Bài xoay theo nhịp với mở đầu neon, mười đoạn có thể thay và nhạc khớp BPM. Kéo hình thoi trên đoạn hình hoặc hình trong hình để đổi thời điểm khung hình chính. Mỗi chất bài xoay có thể dùng ảnh hoặc video riêng. Thêm bốn mẫu chỉnh sửa được: mở đầu bảy ô, phim neon, gợn sóng đồng tâm và mặt nạ so le. WebMCP hỗ trợ xem trước và nối mẫu theo nhịp, kiểm tra hiệu ứng trên dòng thời gian và đặt chuyển cảnh bằng mặt nạ. Timeline Studio Skill đã có hướng dẫn.
 - **2026-11-07** — Thêm mục Mẫu dựng sau Hiệu ứng đặc biệt. Dùng ảnh, video và nhạc tùy chọn trong mẫu ba khung, rồi chỉnh nhịp trước khi thêm vào dòng thời gian có thể chỉnh sửa. Xem trước lưới tram và nhiều khung mượt hơn. Cài đặt mẫu nằm ở bảng bên phải và nhạc tích hợp bám theo BPM. Nhấp chuột phải vào clip chính hoặc clip hình trong hình để thay bằng một đoạn nguồn đã chọn mà vẫn giữ vị trí và thời lượng. Bản xem trước giải mã sớm cảnh kế tiếp và các clip hình trong hình sắp xuất hiện để chuyển cảnh mượt hơn. Hộp thoại thay clip hiển thị hình thu nhỏ, thanh cuộn ngang khi có hơn bốn tư liệu và tốc độ cần thiết để khớp đoạn nguồn đã chọn.
+
+</details>
+
 Xem [Roadmap](ROADMAP.md) cho công việc dự kiến, [Releases](https://github.com/MartinDelophy/ai-video-editor/releases) cho thay đổi đã phát hành và [Issues](https://github.com/MartinDelophy/ai-video-editor/issues) cho nhiệm vụ và lỗi.
 
 ## Có thể tạo ra những gì?
@@ -129,6 +147,14 @@ Hãy tham gia [cộng đồng Discord](https://discord.gg/uq2uvUTBr) để đặ
 ## Giấy phép
 
 [MIT](LICENSE)
+
+## ❤️ Cảm ơn những người đóng góp
+
+Cảm ơn tất cả các bạn đã viết mã, sửa lỗi, cải thiện bản dịch và tài liệu, báo cáo sự cố hoặc chia sẻ ý tưởng. Nhờ các bạn, ngày càng nhiều người có thể dựng video dễ dàng với Timeline Studio.
+
+[![Xem tất cả những người đóng góp](docs/images/contributors.svg)](https://github.com/MartinDelophy/ai-video-editor/graphs/contributors)
+
+[Xem tất cả những người đóng góp](https://github.com/MartinDelophy/ai-video-editor/graphs/contributors) · [Cách đóng góp](CONTRIBUTING.vi.md)
 
 ## Star History
 

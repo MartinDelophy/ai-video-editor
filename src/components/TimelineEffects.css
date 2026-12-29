@@ -367,6 +367,18 @@
   margin: 0 0 18px;
   padding: 15px 0 12px;
 }
+.timeline-effect-inspector .face-effect-option {
+  display: flex;
+  justify-content: center;
+  width: 100%;
+  margin-top: 12px;
+  font-size: 12px;
+}
+.timeline-effect-inspector .face-effect-option:is(:hover, [aria-pressed="true"]) {
+  color: #35ead9;
+  background: #35ead912;
+  border-color: #35ead950;
+}
 .face-alignment-section > summary {
   display: flex;
   align-items: center;

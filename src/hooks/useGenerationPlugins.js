@@ -123,14 +123,24 @@ export function useGenerationPlugins({ imageUrlRefs, notify, setActiveTool, setM
     const controller = new AbortController();
     activeJobRef.current = { providerId, controller };
     setJob({ state: "running", providerId, progress: null, message: "generating", errorCode: "", assetId: "" });
-    // Abort locally first so nothing is polled or committed after Stop, then
-    // ask the provider to cancel its side without waiting on it.
+    // The caller's Stop follows the same rule as the Cancel button: ask the
+    // provider to cancel, and drop the job unless it answers false (too late:
+    // the clip is already charged, so it is still kept). Until that answer
+    // arrives nothing is committed. A failed cancel request also drops the job.
+    let stopDecision = null;
     const stopFromCaller = () => {
-      if (activeJobRef.current?.controller !== controller) return;
-      activeJobRef.current = null;
-      controller.abort();
-      if (mountedRef.current) setJob({ state: "cancelled", providerId, progress: null, message: "cancelled", errorCode: "", assetId: "" });
-      Promise.resolve().then(() => adapter.cancel?.({ connection: connections[providerId] })).catch(() => {});
+      if (stopDecision || activeJobRef.current?.controller !== controller) return;
+      stopDecision = Promise.resolve()
+        .then(() => adapter.cancel?.({ connection: connections[providerId] }))
+        .then((stopped) => stopped !== false, () => true)
+        .then((drop) => {
+          if (drop && activeJobRef.current?.controller === controller) {
+            activeJobRef.current = null;
+            controller.abort();
+            if (mountedRef.current) setJob({ state: "cancelled", providerId, progress: null, message: "cancelled", errorCode: "", assetId: "" });
+          }
+          return drop;
+        });
     };
     signal?.addEventListener("abort", stopFromCaller, { once: true });
     try {
@@ -149,6 +159,7 @@ export function useGenerationPlugins({ imageUrlRefs, notify, setActiveTool, setM
           }
         },
       });
+      if (stopDecision && await stopDecision) return { ok: false, code: "CANCELLED", message: "The generation was cancelled." };
       if (!mountedRef.current || activeJobRef.current?.controller !== controller) return { ok: false, code: "CANCELLED", message: "The generation was cancelled." };
       const committed = await commitGenerationOutputs(result.outputs, {
         imageUrlRefs,
@@ -174,10 +185,13 @@ export function useGenerationPlugins({ imageUrlRefs, notify, setActiveTool, setM
   const cancelGeneration = useCallback(async () => {
     const active = activeJobRef.current;
     if (!active) return;
-    await getGenerationAdapter(active.providerId).cancel?.({ connection: connections[active.providerId] });
+    const stopped = await getGenerationAdapter(active.providerId).cancel?.({ connection: connections[active.providerId] });
+    // false: too late to stop it at the provider, so keep waiting for the result.
+    if (stopped === false || (activeJobRef.current && activeJobRef.current !== active)) return stopped;
     active.controller.abort();
     activeJobRef.current = null;
     setJob({ state: "cancelled", providerId: active.providerId, progress: null, message: "cancelled", errorCode: "", assetId: "" });
+    return stopped;
   }, [connections]);
 
   const openGeneratedAsset = useCallback(() => {
@@ -212,6 +226,15 @@ export function useGenerationPlugins({ imageUrlRefs, notify, setActiveTool, setM
     connectMartLLM: (apiKey) => connectProvider("martllm", { apiKey }),
     disconnectMartLLM: () => disconnectProvider("martllm"),
     generateWithMartLLM: (request) => generateProvider("martllm", request),
+    connectLoopling: (apiKey) => connectProvider("loopling", { apiKey }),
+    disconnectLoopling: () => disconnectProvider("loopling"),
+    generateWithLoopling: (request) => generateProvider("loopling", request),
+    connectStudioRouter: (apiKey) => connectProvider("studiorouter", { apiKey }),
+    disconnectStudioRouter: () => disconnectProvider("studiorouter"),
+    generateWithStudioRouter: (request) => generateProvider("studiorouter", request),
+    connectHaryAI: (apiKey) => connectProvider("haryai", { apiKey }),
+    disconnectHaryAI: () => disconnectProvider("haryai"),
+    generateWithHaryAI: (request) => generateProvider("haryai", request),
     connectWan: (config) => connectProvider("wan", config),
     disconnectWan: () => disconnectProvider("wan"),
     generateWithWan: (request) => generateProvider("wan", request),

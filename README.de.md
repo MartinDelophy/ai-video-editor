@@ -1,8 +1,9 @@
 # Timeline Studio — KI-Videoeditor im Browser
 
-[English](README.md) | [中文](README.zh-CN.md) | [日本語](README.ja.md) | [한국어](README.ko.md) | [Español](README.es.md) | [Français](README.fr.md) | **Deutsch** | [Português](README.pt-BR.md) | [ไทย](README.th.md) | [Tiếng Việt](README.vi.md) | [Русский](README.ru.md)
+[English](README.md) | [中文](README.zh-CN.md) | [日本語](README.ja.md) | [한국어](README.ko.md) | [Español](README.es.md) | [Français](README.fr.md) | **Deutsch** | [Português](README.pt-BR.md) | [ไทย](README.th.md) | [Tiếng Việt](README.vi.md) | [Русский](README.ru.md) | [العربية](README.ar.md) | [Bahasa Indonesia](README.id.md) | [Italiano](README.it.md)
 
 [![skills.sh](https://skills.sh/b/MartinDelophy/ai-video-editor)](https://skills.sh/MartinDelophy/ai-video-editor)
+[![Alle Mitwirkenden anzeigen](https://img.shields.io/github/contributors/MartinDelophy/ai-video-editor?style=flat-square)](https://github.com/MartinDelophy/ai-video-editor/graphs/contributors)
 [![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg?style=flat-square)](CONTRIBUTING.md) [![LINUX DO](https://shorturl.at/ggSqS)](https://linux.do)
 
 ## Mit Anna gestalten
@@ -31,11 +32,28 @@ Für sämtliche rechtlichen Folgen eines Verstoßes gegen diese Anforderungen is
 
 ## Projektneuigkeiten
 
+- **2026-12-29** — Verbinde HaryAI mit deinem eigenen API-Schlüssel, um aus Text oder einem Bild Videos zu erstellen. Mit Studio Router kannst du Bilder und Videos erzeugen.
+- **2026-12-28** — Optischer Fluss sorgt bei sprechenden Avataren für flüssigere Blinzel- und Lippenbewegungen. Nach einem WebGPU-Ausfall versucht der Editor es automatisch erneut. Im Modus „Hohe Qualität“ lässt sich das Rendern nach einem Neuladen im selben Browser mit denselben Medien und Einstellungen fortsetzen.
+  - Drei neue Effekte folgen den Gesichtsbewegungen — Glasfalter, Mondkrone und Cybervisier.
+  - Mit loopling lassen sich Videos aus Text oder Bildern erstellen. Beim Import von WebVTT-Untertiteln werden Anführungszeichen und numerische Zeichenreferenzen korrekt dargestellt.
+- **2026-12-27** — Bei vorübergehenden Netzwerkfehlern wiederholen die Plugins Statusabfragen und Downloads, ohne einen neuen Auftrag zu starten.
+- **2026-12-24** — MartLLM ist jetzt verfügbar. Bei der Aufteilung von Sprechertexten bleiben Uhrzeiten und Verhältnisse jeweils in einem Segment. Englische Texte unterstützen typografische Apostrophe und Gedankenstriche.
+- **2026-12-22** — ImagineArt, Atlas Cloud und Magic Hour sind jetzt verfügbar. Der Claude-Chat unterstützt 13 Sprachen und erscheint nur, wenn der konfigurierte Server erreichbar ist. Beim Export wechseln Untertitel genau am Schnitt.
+- **2026-12-21** — [v1.1.0](https://github.com/MartinDelophy/ai-video-editor/releases/tag/v1.1.0) speichert Projekte automatisch im Browser. Du kannst alle Untertitel durchsuchen und Text ersetzen sowie Kapitel als YouTube-Zeitstempel oder WebVTT importieren und exportieren.
+
+[Neueste Commits auf main](https://github.com/MartinDelophy/ai-video-editor/commits/main/)
+
+<details>
+<summary>Frühere Aktualisierungen</summary>
+
 - **2026-11-13** — Beim Videoimport werden Vorschaubilder für die Zeitleiste gebündelt extrahiert. Beim Ziehen des Abspielkopfs folgt die Vorschau schneller, bei unveränderten Zeitstempeln. Beim Ziehen des Abspielkopfs entfallen wiederholte Berechnungen, besonders bei Projekten mit vielen Clips.
 - **2026-11-10** — Die Mediathek enthält jetzt 120 Soundeffekte, die sich suchen, vorhören und zur Timeline hinzufügen lassen. Soundeffekte und Musik teilen sich eine Kurve. Ziehe die Mitte für die Lautstärke und die beiden Punkte für Ein- und Ausblendungen. Der Erinnerungsstrudel setzt Soundeffekte auf wichtige Takte. Beim Ziehen mehrerer ausgewählter Clips zeigt eine Hilfslinie die Ausrichtung an. Die Abstände innerhalb der Gruppe bleiben beim Einrasten erhalten.
 - **2026-11-09** — Zwei bearbeitbare Taktvorlagen sind neu. Die 3D-Perspektivvorlage enthält vier Streifenblenden und 16 einzeln austauschbare Bild-im-Bild-Karten. Der Erinnerungsstrudel setzt den Buntglastunnel aus Fotos oder Videostandbildern der 48 Plätze zusammen und zeigt dann die vollständigen Aufnahmen. Die Desktop-Farbräder enthalten jetzt eine RGB-Parade zur Kontrolle der SDR-Pegel nach der Farbkorrektur. Der 4K-Offlineexport lädt Medien bei Bedarf und senkt den Speicherbedarf beim Schreiben großer MP4- und MOV-Dateien.
 - **2026-11-08** — Im Dialog zum Ersetzen eines Clips lassen sich Anfang und Ende einzeln an den Griffen ziehen. Ziehe den markierten Bereich, um ihn bei gleicher Länge und Wiedergabegeschwindigkeit zu verschieben. Das Schließsymbol ist auf Desktop und Mobilgeräten mittig. Das Eigenschaftenfenster zeigt den in der Timeline oder Vorschau gewählten Clip. Die Bild-im-Bild-Einstellungen nutzen die verfügbare Höhe und lassen sich scrollen. Die Vorschau umrandet ausgewählte Bildclips, und Rauten markieren ihre Keyframes. Die VFX-Spurnamen bleiben in der Spalte, und beim Ziehen des Abspielkopfs braucht die Effektvorschau weniger Rechenleistung. Neu ist die quadratische Vorlage Rotierende Spielkarten mit Neon-Intro, zehn austauschbaren Schnitten und Musik im Takt. Ziehe eine Raute auf einem Bild- oder Overlay-Clip, um den Keyframe zeitlich zu verschieben. Jede rotierende Spielkarte kann ein Foto oder Video zeigen. Vier bearbeitbare Vorlagen ergänzen das Angebot: sieben Felder, Neon-Filmkarussell, konzentrische Wellen und versetzte Masken. WebMCP kann Taktvorlagen prüfen und anhängen, Timeline-Effekte auslesen und Maskenübergänge setzen. Der Timeline Studio Skill dokumentiert den Ablauf.
 - **2026-11-07** — Nach den Spezialeffekten gibt es jetzt den Bereich Vorlagen. Verwende eigene Bilder, Videos und optionale Musik in der editierbaren dreiteiligen Montage und stelle vor dem Einfügen das Tempo ein. Raster- und Mehrfachbildvorschauen laufen flüssiger. Die Vorlageneinstellungen stehen rechts, die mitgelieferte Musik folgt dem BPM-Wert. Per Rechtsklick lässt sich ein Haupt- oder Bild-im-Bild-Clip durch einen gewählten Quellbereich ersetzen; Position und Dauer bleiben erhalten. Die Vorschau dekodiert die nächste Einstellung und kommende Bild-im-Bild-Clips im Voraus, damit Schnitte flüssiger ablaufen. Der Ersetzen-Dialog zeigt Vorschaubilder und Dateinamen, eine horizontale Bildlaufleiste ab fünf Medien und das für den Quellbereich nötige Wiedergabetempo.
+
+</details>
+
 Geplante Arbeiten stehen in der [Roadmap](ROADMAP.md), veröffentlichte Änderungen in den [Releases](https://github.com/MartinDelophy/ai-video-editor/releases) und einzelne Aufgaben in den [Issues](https://github.com/MartinDelophy/ai-video-editor/issues).
 
 ## Was kann es produzieren?
@@ -129,6 +147,14 @@ Tritt unserer [Discord-Community](https://discord.gg/uq2uvUTBr) bei, um Fragen z
 ## Lizenz
 
 [MIT](LICENSE)
+
+## ❤️ Danke an alle Mitwirkenden
+
+Vielen Dank an alle, die Code schreiben, Fehler beheben oder melden, Übersetzungen und Dokumentation verbessern oder Ideen einbringen. Dank euch können immer mehr Menschen mit Timeline Studio einfacher Videos schneiden.
+
+[![Alle Mitwirkenden anzeigen](docs/images/contributors.svg)](https://github.com/MartinDelophy/ai-video-editor/graphs/contributors)
+
+[Alle Mitwirkenden anzeigen](https://github.com/MartinDelophy/ai-video-editor/graphs/contributors) · [So kannst du mitmachen](CONTRIBUTING.md)
 
 ## Star History
 

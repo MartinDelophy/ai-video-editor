@@ -97,6 +97,30 @@ async function inferRegion(source, signal, region, stats) {
     forehead: face.forehead ? point(face.forehead) : undefined,
   }));
 }
+// Reuse the detector that found the source portrait. Only the two workers
+// exchange the small keyframe probes, without copying video through React.
+export function connectAvatarTracker() {
+  if (typeof MessageChannel === "undefined") return null;
+  const { port1, port2 } = new MessageChannel();
+  try {
+    runtime().postMessage({ avatarPort: port1 }, [port1]);
+    return port2;
+  } catch {
+    port1.close();
+    port2.close();
+    return null;
+  }
+}
+export async function detectPortraitFaces(blob, signal) {
+  const image = await createImageBitmap(blob);
+  try {
+    const faces = await detect(image, signal);
+    return { faces, width: image.width, height: image.height };
+  } finally {
+    image.close();
+  }
+}
+
 async function detect(source, signal, previous = null, stats = null) {
   const size = getVisualDimensions(source);
   const probe = document.createElement("canvas");

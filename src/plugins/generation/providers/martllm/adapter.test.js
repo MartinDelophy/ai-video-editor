@@ -190,6 +190,7 @@ test("a status request that stalls past the poll limit times out and stops the j
 
 test("a download whose body cannot be read gets the stable download code", async () => {
   const adapter = createMartLLMAdapter({
+    pollIntervalMs: 1,
     fetchImpl: async (url) => {
       if (url === `${API}/images/generations`) return jsonResponse({ data: [{ url: `${API}/media/artifacts/j/0` }] });
       return { ok: true, status: 200, blob: async () => { throw new TypeError("network error"); } };
@@ -200,3 +201,44 @@ test("a download whose body cannot be read gets the stable download code", async
     (error) => error.code === "martllm_download_failed",
   );
 });
+
+for (const stage of ["status check", "download"]) {
+  test(`a running job is not lost to a failed ${stage}`, async () => {
+    const faults = [
+      () => { throw new TypeError("Failed to fetch"); },
+      () => jsonResponse({}, 503),
+    ];
+    if (stage === "status check") {
+      faults.push(() => ({ ok: true, status: 200, json: async () => { throw new SyntaxError("Unexpected end of JSON input"); } }));
+    } else {
+      faults.push(() => ({ ok: true, status: 200, blob: async () => new Blob([]) }));
+    }
+    const expectedCalls = faults.length + 1;
+    const artifact = `${API}/media/artifacts/job-r/0`;
+    const calls = [];
+    const adapter = createMartLLMAdapter({
+      pollIntervalMs: 1,
+      fetchImpl: async (url, { method = "GET" } = {}) => {
+        const step = {
+          [`${API}/video/generations`]: "submit",
+          [`${API}/video/generations/job-r`]: "status check",
+          [artifact]: "download",
+        }[url];
+        if (!step) throw new Error(`Unexpected request: ${url}`);
+        calls.push(`${method} ${step}`);
+        if (step === stage && faults.length) return faults.shift()();
+        if (step === "submit") return jsonResponse({ id: "job-r", status: "queued" }, 202);
+        if (step === "download") return jsonResponse({ __type: "video/mp4" });
+        return jsonResponse({ id: "job-r", status: "succeeded", results: [{ url: artifact }] });
+      },
+    });
+    const { outputs } = await adapter.generate({
+      request: { mode: "text-to-video", prompt: "waves", ratio: "16:9", duration: 5 },
+      connection: { apiKey: "mart_test" },
+    });
+    assert.equal(outputs[0].provenance.generationId, "job-r");
+    assert.equal(calls.filter((call) => call === "POST submit").length, 1);
+    assert.equal(calls.filter((call) => call === `GET ${stage}`).length, expectedCalls);
+    assert.equal(calls.filter((call) => call.startsWith("DELETE")).length, 0);
+  });
+}

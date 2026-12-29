@@ -1,10 +1,11 @@
 # Timeline Studio — Browser AI Video Editor
 
-**English** | [中文](README.zh-CN.md) | [日本語](README.ja.md) | [한국어](README.ko.md) | [Español](README.es.md) | [Français](README.fr.md) | [Deutsch](README.de.md) | [Português](README.pt-BR.md) | [ไทย](README.th.md) | [Tiếng Việt](README.vi.md) | [Русский](README.ru.md) | [العربية](README.ar.md)
+**English** | [中文](README.zh-CN.md) | [日本語](README.ja.md) | [한국어](README.ko.md) | [Español](README.es.md) | [Français](README.fr.md) | [Deutsch](README.de.md) | [Português](README.pt-BR.md) | [ไทย](README.th.md) | [Tiếng Việt](README.vi.md) | [Русский](README.ru.md) | [العربية](README.ar.md) | [Bahasa Indonesia](README.id.md) | [Italiano](README.it.md)
 
 [![Live Demo](https://img.shields.io/badge/Live_Demo-Timeline_Studio-35ead9?style=flat-square)](https://video-editor.ai-creator.top/)
 [![MIT License](https://img.shields.io/github/license/MartinDelophy/ai-video-editor?style=flat-square)](LICENSE)
 [![skills.sh](https://skills.sh/b/MartinDelophy/ai-video-editor)](https://skills.sh/MartinDelophy/ai-video-editor)
+[![View all contributors](https://img.shields.io/github/contributors/MartinDelophy/ai-video-editor?style=flat-square)](https://github.com/MartinDelophy/ai-video-editor/graphs/contributors)
 [![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg?style=flat-square)](CONTRIBUTING.md) [![LINUX DO](https://shorturl.at/ggSqS)](https://linux.do)
 <a href="https://toolindex.net/tools/timeline-studio?ref=badge" target="_blank" rel="noopener">
   <img src="https://toolindex.net/badge/timeline-studio/small.svg?theme=dark" alt="Timeline Studio - Listed on Tool Index" width="130" height="30" />
@@ -26,7 +27,7 @@ This desktop preview plans from metadata, without analyzing video frames or audi
 
 Run into any issues? Scan the QR code to join our WeChat group. We really need your suggestions and feedback!
 
-<img src="docs/images/wechat-feedback-qr-2026-12-19.png" alt="WeChat group QR code" width="280" />
+<img src="docs/images/wechat-feedback-qr-2026-12-28.png" alt="WeChat group QR code" width="280" />
 
 ## Responsible use of deep synthesis
 
@@ -42,11 +43,28 @@ Users are solely responsible for any legal liability arising from violations of 
 
 ## Project updates
 
+- **2026-12-29** — Connect HaryAI with your own API key to generate videos from text or an image. Studio Router supports both image and video generation.
+- **2026-12-28** — Optical flow smooths blinks and lip movements in talking avatars. Rendering retries automatically after a WebGPU interruption. In High quality mode, you can resume after a reload using the same media and settings in the same browser.
+  - Glass butterflies, Moon crown and Cyber visor are three new effects that follow your face as you move.
+  - Generate video from text or images with loopling. Imported WebVTT captions now display quotes and numeric character references correctly.
+- **2026-12-27** — Generation plugins retry status checks and file downloads after temporary network failures without submitting a new job.
+- **2026-12-24** — Added MartLLM. Voiceover text now keeps times and ratios in one segment and handles curly apostrophes and dashes in English.
+- **2026-12-22** — Added ImagineArt, Atlas Cloud and Magic Hour. Claude chat supports 13 interface languages and appears only when its configured server is available. Exported captions switch on the exact cut frame.
+- **2026-12-21** — [v1.1.0](https://github.com/MartinDelophy/ai-video-editor/releases/tag/v1.1.0) adds browser autosave, find and replace across captions, and chapter import and export using YouTube timestamps or WebVTT.
+
+[Latest commits on main](https://github.com/MartinDelophy/ai-video-editor/commits/main/)
+
+<details>
+<summary>Earlier project updates</summary>
+
 - **2026-11-13** — Video imports extract timeline thumbnails in batches. Preview updates follow playhead dragging more closely, with the same frame timing. The playhead does less work while dragging, especially in projects with many clips.
 - **2026-11-10** — The Media library now has 120 sound effects to search, preview, and add to the timeline. Sound effects and music share one curve. Drag its middle to adjust volume and the two end points to set fade-in and fade-out. Memory Vortex Beats adds sound effects at key beats. Dragging a selection shows an alignment guide and snaps the group without changing clip spacing.
 - **2026-11-09** — Added two editable beat templates. 3D Perspective Beats uses four opening strips and 16 independently replaceable picture-in-picture cards. Memory Vortex Beats assembles a stained-glass tunnel from the 48 slots’ photos or video stills, then plays those shots in full. Desktop Color Wheels now includes an RGB parade for checking graded SDR levels. Offline 4K export loads active media on demand and reduces memory pressure when writing large MP4 and MOV files.
 - **2026-11-08** — Drag either handle in the Replace Clip dialog to adjust its source boundary, or drag the selected range to move it without changing its length or playback speed. The close icon stays centered on desktop and mobile. The properties panel follows the selected clip in the timeline and preview, and picture-in-picture settings scroll through the available panel height. Visual clip selections are outlined in the preview, and diamonds mark keyframe times on Visuals and Overlay clips. VFX lane labels fit the sidebar, and dragging the playhead uses a lighter effects preview. Added Spinning Cards, an editable square template with a four-suit neon intro, ten replaceable beat cuts and a tempo-matched soundtrack. Drag a diamond on a Visuals or Overlay clip to retime that keyframe. Spinning Cards can now display photos or video on each rotating suit. Four new editable templates add a seven-panel intro, neon film orbit, concentric ripple cuts, and staggered mask cuts. WebMCP can now preview and append beat templates, inspect timeline effects, and set mask transitions. The Timeline Studio Skill documents the workflow.
 - **2026-11-07** — Added a Templates workspace after Special Effects. Use your own pictures, video and optional music in the editable three-panel montage, and set its tempo before adding it to the timeline. Halftone and multi-panel preview now play more smoothly. The template settings are in the right inspector, with a built-in soundtrack that follows the BPM. Right-click a main or picture-in-picture clip to replace it with a selected range from another source while keeping its timeline timing. Preview decodes the next shot and upcoming picture-in-picture clips ahead of their cuts for smoother playback. The replacement dialog shows thumbnail cards, a custom horizontal scrollbar for more than four assets, and the playback rate needed to fit the selected source range.
+
+</details>
+
 See the public [Roadmap](ROADMAP.md) for planned work, [Releases](https://github.com/MartinDelophy/ai-video-editor/releases) for shipped changes, and [Issues](https://github.com/MartinDelophy/ai-video-editor/issues) for focused tasks and bugs.
 
 ## What can it produce?
@@ -98,7 +116,7 @@ https://github.com/user-attachments/assets/304a744e-d620-4380-9c17-19af3726f5a4
 - **Smart framing:** YOLOS tiny subject detection and MODNet portrait matting for smart crop, caption avoidance, and background removal across images and complete videos.
 - **AI Repair:** browser-local MI-GAN watermark/object removal with multiple timed repair regions, plus NanoVSR 644K WebGPU 4× restoration for images and videos with synchronized before/after comparison.
 - **AI vocal separation:** isolate vocals and place the instrumental stem on the music track without leaving the browser workflow.
-- **Digital human:** JoyVASA audio-to-motion and LivePortrait neural rendering with WebGPU, 256px preview and 512px quality paths.
+- **Digital human** — Put a front-facing portrait and a voice clip on the timeline. Preview up to 4 seconds at 256 px, then render the full clip at 512 px. JoyVASA, LivePortrait and RIFE run locally at 25 fps output with reusable preview frames and cancellation. Requires WebGPU with FP16, WebCodecs VP8 and OffscreenCanvas. The first run downloads about 750 MB of models.
 - **Local-first inference:** large models are lazy-loaded, revision-pinned, and cached by the service worker; supported workflows run without uploading project media to an editing backend.
 
 ## Resilient model delivery
@@ -237,6 +255,14 @@ assets. Those materials remain subject to their respective upstream licenses
 and terms, regardless of where they are hosted or how they are downloaded or
 integrated. Review [MODEL_LICENSES.md](MODEL_LICENSES.md) before redistribution
 or commercial use.
+
+## ❤️ Contributors
+
+Thank you to everyone who writes code, fixes bugs, improves translations and documentation, reports issues, or shares ideas. Your contributions make it easier for more people to edit videos with Timeline Studio.
+
+[![View all contributors](docs/images/contributors.svg)](https://github.com/MartinDelophy/ai-video-editor/graphs/contributors)
+
+[View all contributors](https://github.com/MartinDelophy/ai-video-editor/graphs/contributors) · [How to contribute](CONTRIBUTING.md)
 
 ## Star History
 

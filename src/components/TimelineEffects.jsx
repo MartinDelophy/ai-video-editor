@@ -13,7 +13,7 @@ import {
   updateEffectParameter,
 } from "../lib/effectKeyframes.js";
 import { faceEffectCopy } from "../i18nFaceEffects.js";
-import { isFaceEffect, getFaceAttachmentPoseAtTime } from "../lib/faceAttachments.js";
+import { FACE_EFFECT_IDS, isFaceEffect, getFaceAttachmentPoseAtTime } from "../lib/faceAttachments.js";
 import { drawEffectCardPreview } from "../lib/effectCardPreview.js";
 import { useEffect, useRef, useState } from "react";
 import {
@@ -25,6 +25,9 @@ import {
   CaretUp,
   CaretDown,
   ArrowCounterClockwise,
+  ArrowsLeftRight,
+  CrownSimpleIcon,
+  SunglassesIcon,
   Diamond,
 } from "@phosphor-icons/react";
 import {
@@ -69,10 +72,14 @@ const EFFECT_PREVIEW_IMAGES = Object.freeze({
   "film-orbit": "/assets/effects/vfx/glitch.webp",
   "beat-strip": "/assets/effects/vfx/glitch.webp",
   "memory-vortex": "/assets/effects/vfx/glow.webp",
-  "cat-ears": "/assets/effects/vfx/cat-ears-base.webp",
-  "devil-horns": "/assets/effects/vfx/devil-horns-base.webp",
-  "cat-face": "/assets/effects/vfx/cat-face-base.webp",
+  ...Object.fromEntries(FACE_EFFECT_IDS.map((id) => [id, `/assets/effects/vfx/${id}-base.webp`])),
 });
+
+const FACE_OPTIONS = {
+  "glass-butterfly": { key: "swapSides", icon: ArrowsLeftRight, initial: false },
+  "moon-crown": { key: "showPendants", icon: CrownSimpleIcon, initial: true },
+  "cyber-visor": { key: "darkLens", icon: SunglassesIcon, initial: false },
+};
 
 function TimelineEffectCard({ effect, label, onAdd, selected }) {
   const canvasRef = useRef(null),
@@ -289,6 +296,10 @@ export function TimelineEffectInspector({
         ),
       );
   };
+  const faceOption = FACE_OPTIONS[clip.effect];
+  const optionEnabled = faceOption && (typeof clip[faceOption.key] === "boolean"
+    ? clip[faceOption.key]
+    : faceOption.initial);
   const resolved = resolveEffectParameters(clip, currentTime);
   const usesBeat = ["beat-backdrop", "beat-zoom", "shake"].includes(clip.effect);
   const beat = usesBeat ? normalizeBeatSettings(clip.beat || { bpm: 60 }) : null;
@@ -427,6 +438,17 @@ export function TimelineEffectInspector({
                 keyframe: keyButton("alignmentPitch", c.pitch),
               }}
             />
+            {faceOption && (
+              <button
+                type="button"
+                className="face-effect-option"
+                aria-pressed={optionEnabled}
+                onClick={() => patch({ [faceOption.key]: !optionEnabled })}
+              >
+                <faceOption.icon size={16} />
+                {c[faceOption.key]}
+              </button>
+            )}
           </details>
         ) : null}
         {usesBeat || clip.effect === "shape-flash" ? <div className="beat-effect-fields">
@@ -574,6 +596,7 @@ export function TimelineEffectInspector({
                   alignmentYaw: 0,
                   alignmentPitch: 0,
                   alignmentRoll: 0,
+                  ...(clip.effect === "glass-butterfly" ? { swapSides: false } : {}),
                   parameterKeyframes: (clip.parameterKeyframes || [])
                     .map((frame) => ({
                       ...frame,

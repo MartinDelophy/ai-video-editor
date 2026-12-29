@@ -3,7 +3,7 @@ import { BEAT_EFFECT_IDS, FLASH_SHAPES, normalizeBeatSettings, resolveBeatAge, i
 import { resolveEffectParameters } from "./effectKeyframes.js";
 import { MAX_TIMELINE_DURATION_SECONDS } from "../config/editor.js";
 import { normalizeClickRippleEffect } from "./clickRippleEffect.js";
-import { isFaceEffect } from "./faceEffectKinds.js";
+import { FACE_EFFECT_COLORS, FACE_EFFECT_IDS, isFaceEffect } from "./faceEffectKinds.js";
 
 export const TIMELINE_EFFECT_IDS = Object.freeze([
   "ripple",
@@ -16,9 +16,7 @@ export const TIMELINE_EFFECT_IDS = Object.freeze([
   "chromatic",
   ...BEAT_EFFECT_IDS,
   ...REFERENCE_FRAME_EFFECTS,
-  "cat-ears",
-  "devil-horns",
-  "cat-face",
+  ...FACE_EFFECT_IDS,
 ]);
 export const EFFECT_DRAG_TYPE = "application/x-timeline-effect";
 const finite = (value, fallback) => (Number.isFinite(Number(value)) ? Number(value) : fallback);
@@ -62,20 +60,14 @@ export function createEffectClip(effect, start, duration = getDefaultEffectDurat
       start,
       duration,
       id: crypto.randomUUID(),
-      intensity: effect !== "cat-face" && isFaceEffect({ effect }) ? (0.86 - 0.7) / 0.6 : 0.5,
+      intensity: ["cat-ears", "devil-horns"].includes(effect) ? (0.86 - 0.7) / 0.6 : 0.5,
       ...(effect === "seven-slat-reveal" ? { color: "#f3fbff", intensity: 0.9 }
       : effect === "film-orbit" ? { color: "#f463ca", intensity: 0.88 }
       : effect === "beat-strip" ? { color: "#83e8af", intensity: 0.72 }
       : effect === "memory-vortex" ? { color: "#e892ac", intensity: 0.82 }
-      : effect === "cat-ears"
-        ? { color: "#d4b3e7" }
-        : effect === "cat-face"
-          ? { color: "#df8e9f" }
-          : effect === "devil-horns"
-            ? { color: "#a51538" }
-            : ["shape-flash", "beat-backdrop"].includes(effect)
-              ? { color: "#ffffff" }
-              : {}),
+      : FACE_EFFECT_IDS.includes(effect) ? { color: FACE_EFFECT_COLORS[effect] }
+      : ["shape-flash", "beat-backdrop"].includes(effect) ? { color: "#ffffff" }
+      : {}),
     },
   ])[0];
 }

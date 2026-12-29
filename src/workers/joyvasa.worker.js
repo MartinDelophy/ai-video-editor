@@ -1,9 +1,13 @@
+import { watchAvatarDevice } from "../lib/avatarRecovery.js";
 import * as ort from "onnxruntime-web/webgpu";
 import ortWasmMjsUrl from "onnxruntime-web/ort-wasm-simd-threaded.asyncify.mjs?url";
 import ortWasmUrl from "onnxruntime-web/ort-wasm-simd-threaded.asyncify.wasm?url";
 
 import { JOYVASA_WEB_MODEL } from "../config/joyVasa.js";
-import { fetchFirstAvailableModel } from "../lib/modelSources.js";
+import { openAvatarCheckpoints } from "../lib/avatarCheckpoints.js";
+import { collectAvatarMotion } from "../lib/avatarMotionResume.js";
+import { readAvatarModel } from "../lib/avatarModel.js";
+import { MOTION_WIDTH } from "../lib/avatarMotion.js";
 import { configureOrtWebGpu } from "../lib/webGpuPreference.js";
 
 configureOrtWebGpu(ort);
@@ -13,10 +17,16 @@ ort.env.wasm.wasmPaths = { mjs: ortWasmMjsUrl, wasm: ortWasmUrl };
 
 const tensor = (data, dims) => new ort.Tensor("float32", data, dims);
 const runtimePromises = new Map();
-const artifactPromises = new Map();
+const { frames, fps, windowSamples, diffusionSteps } = JOYVASA_WEB_MODEL.runtime;
 
-function progress(value, phaseKey, phaseParams = {}) {
-  self.postMessage({ type: "progress", progress: Math.round(value), phaseKey, phaseParams });
+function progress(value, phaseKey, phaseParams = {}, checkpoint) {
+  self.postMessage({
+    type: "progress",
+    progress: Math.round(value),
+    phaseKey,
+    phaseParams,
+    checkpoint,
+  });
 }
 
 function modelUrl(file, baseUrl) {
@@ -28,55 +38,25 @@ function modelBaseUrls(value) {
   return (Array.isArray(value) ? value : [value]).filter(Boolean);
 }
 
-async function fetchModelFile(file, baseUrls) {
-  const urls = modelBaseUrls(baseUrls).map((baseUrl) => modelUrl(file, baseUrl));
-  try {
-    const { response } = await fetchFirstAvailableModel(urls);
-    return response;
-  } catch (error) {
-    throw new Error(`${file} 下载失败（${error?.message || String(error)}）`, { cause: error });
-  }
-}
-
-async function fetchArtifact(key, baseUrl, start, span) {
-  const configuredFiles = JOYVASA_WEB_MODEL.files[key];
-  const files = Array.isArray(configuredFiles) ? configuredFiles : [configuredFiles];
-  const total = JOYVASA_WEB_MODEL.knownArtifacts[key].bytes;
-  let loaded = 0;
-  const parts = await Promise.all(files.map(async (file) => {
-    const response = await fetchModelFile(file, baseUrl);
-    const reader = response.body?.getReader();
-    if (!reader) {
-      const part = new Uint8Array(await response.arrayBuffer());
-      loaded += part.byteLength;
-      progress(start + Math.min(1, loaded / total) * span, "avatarProgressDownloadFile", { file });
-      return part;
-    }
-    const chunks = [];
-    let partBytes = 0;
-    while (true) {
-      const { done, value } = await reader.read();
-      if (done) break;
-      chunks.push(value);
-      partBytes += value.byteLength;
-      loaded += value.byteLength;
-      progress(start + Math.min(1, loaded / total) * span, "avatarProgressDownloadFile", { file });
-    }
-    const part = new Uint8Array(partBytes);
-    let offset = 0;
-    for (const chunk of chunks) {
-      part.set(chunk, offset);
-      offset += chunk.byteLength;
-    }
-    return part;
-  }));
-  const combined = new Uint8Array(loaded);
-  let offset = 0;
-  for (const part of parts) {
-    combined.set(part, offset);
-    offset += part.byteLength;
-  }
-  return combined.buffer;
+async function loadArtifacts(modelBaseUrl) {
+  const keys = ["audio", "denoiser", "conditioning", "schedule"];
+  const { files, knownArtifacts } = JOYVASA_WEB_MODEL;
+  const total = keys.reduce((sum, key) => sum + knownArtifacts[key].bytes, 0);
+  const counts = {};
+  return Promise.all(
+    keys.map((key) =>
+      readAvatarModel(
+        files[key],
+        knownArtifacts[key],
+        (file) => modelBaseUrls(modelBaseUrl).map((base) => modelUrl(file, base)),
+        (loaded, _, file) => {
+          counts[key] = loaded;
+          const received = Object.values(counts).reduce((sum, n) => sum + n, 0);
+          progress(2 + (60 * received) / total, "avatarProgressDownloadFile", { file });
+        },
+      ),
+    ),
+  );
 }
 
 async function createSession(key, bytes) {
@@ -91,20 +71,8 @@ function getRuntime(modelBaseUrl) {
   const runtimeKey = JSON.stringify(modelBaseUrls(modelBaseUrl));
   if (runtimePromises.has(runtimeKey)) return runtimePromises.get(runtimeKey);
   const promise = (async () => {
-    let artifacts = artifactPromises.get(runtimeKey);
-    if (!artifacts) {
-      artifacts = Promise.all([
-        fetchArtifact("audio", modelBaseUrl, 2, 47),
-        fetchArtifact("denoiser", modelBaseUrl, 49, 12),
-        fetchArtifact("conditioning", modelBaseUrl, 61, 1),
-        fetchArtifact("schedule", modelBaseUrl, 62, 1),
-      ]).catch((error) => {
-        artifactPromises.delete(runtimeKey);
-        throw error;
-      });
-      artifactPromises.set(runtimeKey, artifacts);
-    }
-    const [audioBytes, denoiserBytes, conditioningBytes, scheduleBytes] = await artifacts;
+    const [audioBytes, denoiserBytes, conditioningBytes, scheduleBytes] =
+      await loadArtifacts(modelBaseUrl);
     progress(63, "avatarProgressInitHubert");
     const audioSession = await createSession("audio", audioBytes);
     progress(65, "avatarProgressInitMotion");
@@ -134,7 +102,7 @@ function reflectPadOnce(input, amount) {
 }
 
 function prepareWindow(samples) {
-  const source = new Float32Array(64_000);
+  const source = new Float32Array(windowSamples);
   source.set(samples.subarray(0, Math.min(samples.length, source.length)));
   // Exact equivalent of JoyVASA pad_audio for a 64,000-sample window:
   // reflect-pad 20 samples twice, producing 64,080 samples.
@@ -175,71 +143,120 @@ function repeatRows(values, rows, width) {
   return output;
 }
 
-async function sampleMotion(denoiser, audioFeatures, conditioning, schedule) {
-  const startAudio = conditioning.subarray(0, 2560);
-  const startMotion = conditioning.subarray(2560, 3290);
+async function sampleMotion(runtime, audioFeatures, previous, windowIndex, windowCount) {
+  const { denoiserSession, conditioning, schedule } = runtime;
+  const startAudio = previous?.audio ?? conditioning.subarray(0, 2560);
+  const startMotion = previous?.motion ?? conditioning.subarray(2560, 3290);
   const nullAudio = conditioning.subarray(3290, 3546);
-  const audioBatch = new Float32Array(2 * 100 * 256);
-  audioBatch.set(repeatRows(nullAudio, 100, 256), 0);
-  audioBatch.set(audioFeatures, 100 * 256);
-  const previousMotion = new Float32Array(2 * 10 * 73);
-  previousMotion.set(startMotion, 0);
-  previousMotion.set(startMotion, startMotion.length);
-  const previousAudio = new Float32Array(2 * 10 * 256);
-  previousAudio.set(startAudio, 0);
-  previousAudio.set(startAudio, startAudio.length);
-  const gaussian = makeGaussian();
-  let motion = randomNormal(100 * 73, gaussian);
-
-  for (let step = 50; step >= 1; step -= 1) {
-    const motionBatch = new Float32Array(motion.length * 2);
-    motionBatch.set(motion, 0);
-    motionBatch.set(motion, motion.length);
-    const result = await denoiser.run({
-      motion: tensor(motionBatch, [2, 100, 73]),
-      audio: tensor(audioBatch, [2, 100, 256]),
-      previous_motion: tensor(previousMotion, [2, 10, 73]),
-      previous_audio: tensor(previousAudio, [2, 10, 256]),
-      step: new ort.Tensor("int64", BigInt64Array.from([BigInt(step), BigInt(step)]), [2]),
-    });
-    const prediction = result.motion_prediction.data;
-    const target = new Float32Array(motion.length);
-    const unconditionalOffset = 10 * 73;
-    const conditionalOffset = 110 * 73 + unconditionalOffset;
-    for (let i = 0; i < target.length; i += 1) {
-      const base = prediction[unconditionalOffset + i];
-      target[i] = base + 1.15 * (prediction[conditionalOffset + i] - base);
+  const audioBatch = new Float32Array(2 * frames * 256);
+  audioBatch.set(repeatRows(nullAudio, frames, 256));
+  audioBatch.set(audioFeatures, frames * 256);
+  // Preserve the original deterministic first window. Do not repeat the
+  // same head movement/noise sequence every four seconds on longer takes.
+  const gaussian = makeGaussian(0x6a09e667 + windowIndex);
+  const motion = randomNormal(frames * MOTION_WIDTH, gaussian);
+  const motionBatch = new Float32Array(motion.length * 2);
+  const stepData = new BigInt64Array(2);
+  const inputs = {
+    motion: tensor(motionBatch, [2, frames, MOTION_WIDTH]),
+    audio: tensor(audioBatch, [2, frames, 256]),
+    previous_motion: tensor(repeatRows(startMotion, 2, 10 * MOTION_WIDTH), [2, 10, MOTION_WIDTH]),
+    previous_audio: tensor(repeatRows(startAudio, 2, 10 * 256), [2, 10, 256]),
+    step: new ort.Tensor("int64", stepData, [2]),
+  };
+  try {
+    for (let step = diffusionSteps; step >= 1; step--) {
+      stepData.fill(BigInt(step));
+      motionBatch.set(motion);
+      motionBatch.set(motion, motion.length);
+      const result = await denoiserSession.run(inputs);
+      try {
+        const prediction = result.motion_prediction.data;
+        const alpha = schedule[step * 2];
+        const alphaBar = schedule[step * 2 + 1];
+        const alphaBarPrevious = schedule[(step - 1) * 2 + 1];
+        const beta = 1 - alpha;
+        const c0 = ((1 - alphaBarPrevious) * Math.sqrt(alpha)) / (1 - alphaBar);
+        const c1 = (beta * Math.sqrt(alphaBarPrevious)) / (1 - alphaBar);
+        const sigma = Math.sqrt(((1 - alphaBarPrevious) / (1 - alphaBar)) * beta);
+        const unconditional = 10 * MOTION_WIDTH;
+        const conditional = (frames + 20) * MOTION_WIDTH;
+        for (let i = 0; i < motion.length; i++) {
+          const base = prediction[unconditional + i];
+          const target = Math.fround(base + 1.15 * (prediction[conditional + i] - base));
+          const noise = step > 1 ? sigma * Math.fround(gaussian()) : 0;
+          motion[i] = c0 * motion[i] + c1 * target + noise;
+        }
+      } finally {
+        result.motion_prediction.dispose();
+      }
+      const current = (windowIndex + 1) * diffusionSteps - step + 1;
+      const total = windowCount * diffusionSteps;
+      progress(66 + (current / total) * 32, "avatarProgressMotionStep", { current, total });
     }
-    const alpha = schedule[step * 2];
-    const alphaBar = schedule[step * 2 + 1];
-    const alphaBarPrevious = schedule[(step - 1) * 2 + 1];
-    const beta = 1 - alpha;
-    const c0 = ((1 - alphaBarPrevious) * Math.sqrt(alpha)) / (1 - alphaBar);
-    const c1 = (beta * Math.sqrt(alphaBarPrevious)) / (1 - alphaBar);
-    const sigma = Math.sqrt(((1 - alphaBarPrevious) / (1 - alphaBar)) * beta);
-    const noise = step > 1 ? randomNormal(motion.length, gaussian) : null;
-    const next = new Float32Array(motion.length);
-    for (let i = 0; i < next.length; i += 1) next[i] = c0 * motion[i] + c1 * target[i] + (noise ? sigma * noise[i] : 0);
-    motion = next;
-    progress(66 + ((51 - step) / 50) * 32, "avatarProgressMotionStep", { current: 51 - step, total: 50 });
+    return motion;
+  } finally {
+    for (const value of Object.values(inputs)) value.dispose();
   }
-  return motion;
 }
 
-async function generate({ audioSamples, modelBaseUrl }) {
+async function generate({ audioSamples, modelBaseUrl, firstWindow, checkpointKey }) {
   progress(1, "avatarProgressPrepareAudio");
-  const runtime = await getRuntime(modelBaseUrl);
-  const window = prepareWindow(new Float32Array(audioSamples));
-  const audioResult = await runtime.audioSession.run({ audio_padded: tensor(window, [1, 64_080]) });
-  progress(66, "avatarProgressAudioReady");
-  const motion = await sampleMotion(
-    runtime.denoiserSession,
-    audioResult.audio_features.data,
-    runtime.conditioning,
-    runtime.schedule,
-  );
-  progress(100, "avatarProgressMotionReady");
-  self.postMessage({ type: "motion", motion: motion.buffer, frames: 100, fps: 25 }, [motion.buffer]);
+  const samples = new Float32Array(audioSamples);
+  if (!samples.length) throw new Error("Empty avatar audio");
+  const count = Math.ceil(samples.length / windowSamples);
+  const store = count > 1 && checkpointKey ? await openAvatarCheckpoints(checkpointKey) : null;
+  let runtime;
+  try {
+    const { output, firstAudio, resumedWindows } = await collectAvatarMotion({
+      count,
+      firstWindow,
+      store,
+      onResume: (current) => progress(2, "avatarProgressResuming", { current, total: count }),
+      onCommit: (current) =>
+        progress(
+          66 + (current / count) * 32,
+          "avatarProgressMotionStep",
+          {
+            current: current * diffusionSteps,
+            total: count * diffusionSteps,
+          },
+          current,
+        ),
+      async predict(index, previous) {
+        // A fully cached take doesn't need to load either GPU session.
+        runtime ??= await getRuntime(modelBaseUrl);
+        watchAvatarDevice(ort);
+        const window = prepareWindow(samples.subarray(index * windowSamples));
+        const audio = tensor(window, [1, window.length]);
+        let result;
+        try {
+          result = await runtime.audioSession.run({ audio_padded: audio });
+          const features = result.audio_features.data;
+          if (index === 0) progress(66, "avatarProgressAudioReady");
+          const motion = await sampleMotion(runtime, features, previous, index, count);
+          return { motion, audio: features.slice(-10 * 256) };
+        } finally {
+          result?.audio_features?.dispose();
+          audio.dispose();
+        }
+      },
+    });
+    progress(100, "avatarProgressMotionReady");
+    self.postMessage(
+      {
+        type: "motion",
+        motion: output.buffer,
+        firstAudio,
+        frames: count * frames,
+        fps,
+        resumedWindows,
+      },
+      [output.buffer],
+    );
+  } finally {
+    store?.close();
+  }
 }
 
 async function prepare({ modelBaseUrl }) {
@@ -252,23 +269,27 @@ async function release({ modelBaseUrl }) {
   const promise = runtimePromises.get(runtimeKey);
   if (promise) {
     const runtime = await promise;
-    runtime.audioSession.release();
-    runtime.denoiserSession.release();
+    await runtime.audioSession.release();
+    await runtime.denoiserSession.release();
     runtimePromises.delete(runtimeKey);
   }
   self.postMessage({ type: "released" });
 }
 
 self.onmessage = (event) => {
-  const task = event.data?.type === "generate"
-    ? generate
-    : event.data?.type === "prepare"
-      ? prepare
-      : event.data?.type === "release"
-        ? release
-        : null;
+  const task =
+    event.data?.type === "generate"
+      ? generate
+      : event.data?.type === "prepare"
+        ? prepare
+        : event.data?.type === "release"
+          ? release
+          : null;
   if (!task) return;
   task(event.data).catch((error) => {
-    self.postMessage({ type: "error", message: error instanceof Error ? error.message : String(error) });
+    self.postMessage({
+      type: "error",
+      message: error instanceof Error ? error.message : String(error),
+    });
   });
 };

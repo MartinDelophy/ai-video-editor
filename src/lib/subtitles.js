@@ -29,12 +29,19 @@ function decodeVttEntities(text) {
   });
 }
 
+// A space after a tag name must introduce an attribute, not an expression like a<b && c>d.
+const CAPTION_TAG = /<\/?[a-z][\w.:-]*(?:[ \t]+[a-z_:][\w.:-]*[ \t]*=[^<>\r\n]*)?[ \t]*\/?>/gi;
+// Only WebVTT cues have free-form class names and voice or language annotations.
+const VTT_CUE_TAG = /<(?:[a-z]+\.[^\s<>]+|(?:v|lang)(?:\.[^\s<>]+)?[ \t]+[^<>\r\n]+)>/gi;
+const VTT_TIMESTAMP = /<(?:\d{2,}:)?\d{2}:\d{2}\.\d{3}>/g;
+
 function cleanSrtText(lines, isVtt) {
   const text = lines.join("\n")
     .replace(/<br\s*\/?>/gi, "\n")
-    .replace(/<[^>]+>/g, "")
+    .replace(CAPTION_TAG, "")
     .replace(/\{\\[^}]+}/g, "");
-  return (isVtt ? decodeVttEntities(text) : text).trim();
+  if (!isVtt) return text.trim();
+  return decodeVttEntities(text.replace(VTT_CUE_TAG, "").replace(VTT_TIMESTAMP, "")).trim();
 }
 
 // WebVTT blocks that carry no cues; they are metadata rather than malformed captions.

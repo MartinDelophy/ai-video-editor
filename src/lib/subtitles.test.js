@@ -11,6 +11,37 @@ test("parseSrt still reads SRT files", () => {
   assert.deepEqual(captions.map((caption) => caption.text), ["Hello there", "AT &amp; T"]);
 });
 
+test("SRT comparisons survive import and export alongside formatting tags", () => {
+  const source = "1\n00:00:01,000 --> 00:00:03,000\n2 < 3 and 5 > 4\nx < <b>10</b>\n";
+  const { captions } = parseSrt(source);
+  const expected = "2 < 3 and 5 > 4\nx < 10";
+  assert.equal(captions[0].text, expected);
+  assert.deepEqual(parseChapters(source), [{ time: 1, title: "2 < 3 and 5 > 4 x < 10" }]);
+  assert.equal(parseSrt(serializeSrt(captions, 4)).captions[0].text, expected);
+  const vtt = "WEBVTT\n\n00:01.000 --> 00:03.000\n<c.red>Count</c> <00:01.500>down\n";
+  assert.equal(parseSrt(vtt).captions[0].text, "Count down");
+});
+
+test("SRT keeps compact comparisons and literal timestamps next to markup", () => {
+  const source = '1\n00:00:01,000 --> 00:00:03,000\na<b && c>d\na<b.x&&c>d\n<font color="red">Time</font> <00:00:01.000>\n';
+  const expected = "a<b && c>d\na<b.x&&c>d\nTime <00:00:01.000>";
+  const { captions } = parseSrt(source);
+  assert.equal(captions[0].text, expected);
+  assert.equal(parseSrt(serializeSrt(captions, 4)).captions[0].text, expected);
+  assert.deepEqual(parseChapters(source), [{ time: 1, title: "a<b && c>d a<b.x&&c>d Time <00:00:01.000>" }]);
+});
+
+test("WebVTT removes inline timestamps and voice annotations before decoding text", () => {
+  const source = "WEBVTT\n\n00:00.000 --> 00:03.000\n<v.speaker Alex><b>One</b><00:00:01.000> two</v> &lt;00:01.000&gt;\n";
+  assert.equal(parseSrt(source).captions[0].text, "One two <00:01.000>");
+});
+
+test("WebVTT class names can contain non-ASCII characters", () => {
+  const source = "WEBVTT\n\n00:00.000 --> 00:03.000\n<c.红>Hi</c> <c.bleu-foncé>there</c>\n";
+  assert.equal(parseSrt(source).captions[0].text, "Hi there");
+  assert.deepEqual(parseChapters(source), [{ time: 0, title: "Hi there" }]);
+});
+
 test("parseSrt reads WebVTT cues without counting metadata blocks as skipped", () => {
   const vtt = [
     "WEBVTT - demo",

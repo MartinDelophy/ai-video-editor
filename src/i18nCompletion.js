@@ -3629,7 +3629,7 @@ export const I18N_COMPLETION_COPY = {
     "downloadBgm": "Скачать музыку",
     "downloadCurrentWav": "Скачать WAV",
     "downloadSource": "Скачать исходный аудиофайл",
-    "dragImageDuration": "Перетащите, чтобы настроить длительность изображения.",
+    "dragImageDuration": "Перетащите, чтобы изменить длительность клипа.",
     "dragPlayhead": "Перетащите курсор воспроизведения",
     "dropAsOverlay": "Добавить как картинку на картинке",
     "dropMusicHere": "Включи музыкальную дорожку",

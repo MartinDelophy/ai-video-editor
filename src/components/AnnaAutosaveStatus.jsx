@@ -39,13 +39,18 @@ export function AnnaAutosaveStatus({ session, language }) {
   const copy = getAnnaSessionCopy(language);
   const backupCopy = getAnnaBackupCopy(language);
   const storage = state.storage === "cloud" ? "cloud" : "local";
-  const backupStatus = storage === "cloud" ? null : state.backup === "saved" && !["saved", "idle"].includes(status) ? null : state.backup;
+  // An empty queue also reports "saved" before a new project has a snapshot.
+  // Keep real failures visible, but never call an unsaved project backed up.
+  const time = status === "saved" ? savedTime(state.savedAt) : "";
+  const hideBackup = storage === "cloud"
+    || (state.backup === "saved" && !time)
+    || (state.backup === "pending" && ["waiting", "checking", "idle"].includes(status));
+  const backupStatus = hideBackup ? null : state.backup;
   const statusCopy = storage === "cloud" ? copy.cloud : copy;
   const StatusIcon = STATUS_ICONS[status];
   const action = state.action || "";
   const actionBusy = Boolean(action);
   const busy = actionBusy || status === "checking" || status === "restoring" || status === "saving";
-  const time = status === "saved" ? savedTime(state.savedAt) : "";
   const errorReason = status === "error" && Object.hasOwn(statusCopy.errorReasons, state.errorCode)
     ? statusCopy.errorReasons[state.errorCode]
     : "";

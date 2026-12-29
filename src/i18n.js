@@ -2319,7 +2319,7 @@ export const UI_COPY = {
     visible: "可见性",
     lock: "锁定",
     dragPlayhead: "拖拽播放头",
-    dragImageDuration: "拖拽调整图片时长",
+    dragImageDuration: "拖拽调整画面片段时长",
     exportInProgress: "导出中",
     exportProgress: "导出进度",
     preparingExport: "准备导出",

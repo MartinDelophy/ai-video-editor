@@ -29,10 +29,13 @@ export async function createVideoFrameReader(segment, times, dimensions, signal)
     });
     const iterator = sink.canvasesAtTimestamps(times)[Symbol.asyncIterator]();
     return {
-      async next() {
+      async nextFrame() {
         if (signal.aborted) throw new DOMException("Aborted", "AbortError");
         const result = await iterator.next();
-        return result.done ? null : result.value?.canvas || null;
+        return result.done ? null : result.value || null;
+      },
+      async next() {
+        return (await this.nextFrame())?.canvas || null;
       },
       async dispose() {
         try {

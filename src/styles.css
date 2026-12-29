@@ -935,10 +935,6 @@ button:disabled {
 .plugin-catalog-heading > span { display: grid; place-items: center; flex: 0 0 34px; width: 34px; height: 34px; border: 1px solid rgba(67,235,220,.2); border-radius: 9px; color: #61eee0; background: rgba(67,235,220,.08); }
 .plugin-catalog-heading h2 { margin: 0 0 4px; color: #edf7f8; font-size: 15px; }
 .plugin-catalog-heading p { margin: 0; color: #7f8c96; font-size: 11px; line-height: 1.45; }
-.plugin-search { display: flex; align-items: center; gap: 8px; flex: 0 0 36px; min-height: 36px; border: 1px solid rgba(255,255,255,.08); border-radius: 8px; padding: 0 10px; color: #77848e; background: #191e25; }
-.plugin-search:focus-within { border-color: rgba(63,232,216,.48); box-shadow: 0 0 0 3px rgba(63,232,216,.06); }
-.plugin-search input { min-width: 0; width: 100%; border: 0; color: #e6eff2; outline: 0; background: transparent; font: inherit; }
-.plugin-search input::placeholder { color: #68737d; }
 .plugin-card-list { display: grid; align-content: start; gap: 8px; min-height: 0; overflow-y: auto; scrollbar-width: none; }
 .plugin-card-list::-webkit-scrollbar { display: none; }
 .plugin-card { position: relative; display: grid; grid-template-columns: 42px minmax(0,1fr); align-items: center; gap: 10px; min-height: 72px; border: 1px solid rgba(255,255,255,.07); border-radius: 10px; padding: 10px; color: #dce7ea; text-align: left; background: linear-gradient(140deg, rgba(255,255,255,.045), rgba(255,255,255,.015)); cursor: pointer; transition: border-color 150ms ease, background 150ms ease; }

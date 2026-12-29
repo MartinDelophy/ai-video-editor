@@ -1,5 +1,6 @@
 import {
   ArrowSquareOut,
+  CaretDown,
   Check,
   CheckCircle,
   Cloud,
@@ -7,6 +8,7 @@ import {
   FilmSlate,
   FilmStrip,
   FlowArrow,
+  FunnelSimple,
   ImageSquare,
   LinkSimple,
   MagnifyingGlass,
@@ -433,11 +435,19 @@ export function PluginCatalogPanel({ language, plugins, onOpenInspector, onOpenA
     <div className="tool-panel plugin-catalog-panel">
       <div className="plugin-catalog-heading"><span><PlugsConnected size={20} weight="duotone" /></span><div><h2>{copy.title}</h2><p>{copy.subtitle}</p></div></div>
       <div className="plugin-browser-tools">
-        <label className="plugin-search"><MagnifyingGlass size={16} /><input type="search" aria-label={copy.search} value={query} onChange={(event) => updateFilter(event.target.value, filter)} placeholder={copy.search} /></label>
-        <select value={filter} aria-label={copy.mode} onChange={(event) => updateFilter(query, event.target.value)}>
-          <option value="">{copy.allModes} ({GENERATION_PROVIDERS.length})</option>
-          {modes.map((id) => <option value={id} key={id}>{labels[id]} ({GENERATION_PROVIDERS.filter((item) => item.capabilities.includes(id)).length})</option>)}
-        </select>
+        <label className="plugin-search">
+          <MagnifyingGlass size={16} aria-hidden="true" />
+          <input type="search" aria-label={copy.search} placeholder={copy.search}
+            value={query} onChange={(event) => updateFilter(event.target.value, filter)} />
+        </label>
+        <label className="plugin-mode-filter">
+          <FunnelSimple size={16} aria-hidden="true" />
+          <select value={filter} aria-label={copy.mode} onChange={(event) => updateFilter(query, event.target.value)}>
+            <option value="">{copy.allModes} ({GENERATION_PROVIDERS.length})</option>
+            {modes.map((id) => <option value={id} key={id}>{labels[id]} ({GENERATION_PROVIDERS.filter((item) => item.capabilities.includes(id)).length})</option>)}
+          </select>
+          <CaretDown size={14} aria-hidden="true" />
+        </label>
       </div>
       <div className="plugin-card-list">
         {!filtered.length && <p className="workflow-note" role="status">{copy.noMatches}</p>}

@@ -163,8 +163,8 @@ export function getVideoTrackSampleCount(duration, maxFrames = VIDEO_TRACK_FRAME
   return Math.max(1, Math.min(maxFrames, Math.ceil(safeDuration / targetStep)));
 }
 
-export function seekVideoFrame(video, time, tolerance = 0.015, signal) {
-  const safeTime = Math.max(0, Math.min(time, Math.max(0, (video.duration || time) - 0.04)));
+export function seekVideoFrame(video, time, tolerance = 0.015, signal, { decodedOnly = false } = {}) {
+  const safeTime = Math.max(0, Math.min(time, Math.max(0, (video.duration || time) - (decodedOnly ? 0.001 : 0.04))));
   return new Promise((resolve, reject) => {
     throwIfExportAborted(signal);
     let animationId = 0;
@@ -183,6 +183,14 @@ export function seekVideoFrame(video, time, tolerance = 0.015, signal) {
       reject(createExportAbortError());
     };
     const resolvePresentedFrame = () => {
+      // A paused decoder may never present another screen frame after seeked.
+      // Canvas readers can copy the decoded pixels at HAVE_CURRENT_DATA.
+      // Playback sync and export still wait for the presented timestamp.
+      if (decodedOnly && !video.seeking && video.readyState >= 2) {
+        cleanup();
+        resolve(video.currentTime);
+        return;
+      }
       if (typeof video.requestVideoFrameCallback !== "function") {
         animationId = window.requestAnimationFrame(() => {
           cleanup();
@@ -423,7 +431,7 @@ export async function extractVideoTrackFrames(src, options = {}) {
     for (let index = 0; index < frameCount; index += 1) {
       if (signal?.aborted) throw signal.reason || new DOMException("Aborted", "AbortError");
       const time = sampleTimes[index];
-      await seekVideoFrame(video, time);
+      await seekVideoFrame(video, time, 0.015, signal, { decodedOnly: true });
       if (signal?.aborted) throw signal.reason || new DOMException("Aborted", "AbortError");
       context.drawImage(video, 0, 0, canvas.width, canvas.height);
       frames.push(createVideoTrackFrame(

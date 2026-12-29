@@ -11,10 +11,19 @@ import {
   normalizeRegion,
   trackingPlan,
 } from "./motionTracks.js";
-import { estimateRegion, regionPoints, regionSignature, signatureDelta } from "./regionFlow.js";
+import {
+  estimateRegion,
+  regionBounds,
+  regionPoints,
+  regionSignature,
+  signatureDelta,
+} from "./regionFlow.js";
 import { redactVisualSource, resolveRedactions } from "./trackedRedaction.js";
 import { getVisualSourceTime, updateVisualSegmentPlaybackRate } from "./visualEffects.js";
 import { splitVisualSegmentState } from "./timelineCutActions.js";
+import { createTimelineDurationActions } from "./timelineDurationActions.js";
+import { createProjectArchive, readProjectArchive } from "./projectArchive.js";
+import { requestPointFlow } from "./pointFlow.js";
 import { replaceVisualClipMedia } from "./visualReplacement.js";
 import { hasExportVisuals } from "./exportSettings.js";
 import { buildFfmpegRenderPlan } from "./projectRenderPlan.js";
@@ -96,8 +105,32 @@ test("re-boxing after a cut preserves earlier tracking and covers only the gap",
   assert.equal(motionGapTail(moving, 2.2, 3.8).at(-1).time, 3.8);
 });
 
-test("temporal masks survive speed changes, split, trim and project round trip", () => {
-  const sped = updateVisualSegmentPlaybackRate(JSON.parse(JSON.stringify(clip)), 2);
+test("temporal masks survive speed changes, split, trim and project round trip", async () => {
+  const archive = await createProjectArchive({
+    project: { visualSegments: [clip] },
+    visualSegments: [{ ...clip, blob: new Blob(["video"], { type: "video/mp4" }) }],
+  });
+  const { payload } = await readProjectArchive(archive);
+  const restored = payload.project.visualSegments[0];
+  assert.deepEqual(restored.motionTracks, clip.motionTracks);
+  assert.deepEqual(restored.redactions, clip.redactions);
+  let trimmed;
+  createTimelineDurationActions({
+    selectedTrack: "image",
+    trackLocks: {},
+    visualSegments: [restored],
+    imageSrc: "test.mp4",
+    currentVisualSegmentIndex: 0,
+    commitVisualSegments: (segments) => {
+      trimmed = segments[0];
+    },
+  })(-1);
+  assert.equal(trimmed.duration, 3);
+  assert.deepEqual(trimmed.motionTracks, clip.motionTracks);
+  assert.deepEqual(trimmed.redactions, clip.redactions);
+  near(resolveRedactions(trimmed, getVisualSourceTime(trimmed, 2.75))[0].x, 0.375);
+
+  const sped = updateVisualSegmentPlaybackRate(restored, 2);
   const [left, right] = splitVisualSegmentState(sped, 0.75, 1.25);
   near(resolveRedactions(left, getVisualSourceTime(left, 0.75))[0].x, 0.25);
   near(resolveRedactions(right, getVisualSourceTime(right, 0))[0].x, 0.25);
@@ -163,12 +196,75 @@ test("bidirectional flow consensus rejects outliers, weak tracks and cuts", () =
   near(signatureDelta(first, regionSignature(pixels.fill(255), 24, 24, box)), 1);
 });
 
+test("a rotating, scaling target keeps its corners covered without compounding the bounds", () => {
+  const width = 640,
+    height = 360;
+  const points = regionPoints(box, width, height);
+  const cx = (box.x + box.width / 2) * width,
+    cy = (box.y + box.height / 2) * height;
+  const angle = 0.3,
+    scale = 1.03;
+  const cos = Math.cos(angle),
+    sin = Math.sin(angle);
+  const next = points.slice();
+  for (let i = 0; i < points.length; i += 2) {
+    const x = points[i] - cx,
+      y = points[i + 1] - cy;
+    next[i] = cx + 6 + scale * (x * cos - y * sin);
+    next[i + 1] = cy - 4 + scale * (x * sin + y * cos);
+  }
+  const valid = new Uint8Array(49).fill(1);
+  const rotated = estimateRegion(box, width, height, points, { points: next, valid, meanError: 3 });
+  near(rotated.angle, angle);
+  const bounds = regionBounds(rotated, width, height);
+  near(bounds.width * width, scale * (box.width * width * cos + box.height * height * sin));
+  near(bounds.height * height, scale * (box.width * width * sin + box.height * height * cos));
+  near(bounds.x + bounds.width / 2, (cx + 6) / width);
+  const back = estimateRegion(rotated, width, height, next, { points, valid, meanError: 3 });
+  const original = regionBounds(back, width, height);
+  for (const key of Object.keys(box)) near(original[key], box[key]);
+});
+
 test("an overlay-only protected composition is eligible for export when visible", () => {
   const overlay = { ...clip, src: "test.mp4", start: 1 };
   assert.equal(hasExportVisuals("", [overlay], {}), true);
   assert.equal(hasExportVisuals("", [overlay], { overlay: false }), false);
   assert.equal(hasExportVisuals("", [{ ...overlay, hidden: true }], {}), false);
   assert.equal(hasExportVisuals("", [], {}), false);
+  assert.equal(hasExportVisuals("base.mp4", [], { image: false }), false);
+  assert.equal(hasExportVisuals("base.mp4", [overlay], { image: false }), true);
+  assert.equal(hasExportVisuals("base.mp4", [overlay], { image: false, overlay: false }), false);
+});
+
+test("a failed OpenCV startup can retry without reloading the editor", async () => {
+  const original = globalThis.Worker;
+  let attempts = 0,
+    terminated = 0;
+  globalThis.Worker = class {
+    constructor() {
+      attempts++;
+      queueMicrotask(() =>
+        this.onmessage({
+          data: attempts === 1 ? { type: "fatal", message: "offline" } : { type: "ready" },
+        }),
+      );
+    }
+    postMessage({ requestId }) {
+      this.onmessage({ data: { type: "result", requestId, accepted: 49 } });
+    }
+    terminate() {
+      terminated++;
+    }
+  };
+  try {
+    await assert.rejects(requestPointFlow("first", "init", {}), /offline/);
+    assert.equal(terminated, 1);
+    assert.equal((await requestPointFlow("retry", "init", {})).accepted, 49);
+    assert.equal(attempts, 2);
+  } finally {
+    if (original === undefined) delete globalThis.Worker;
+    else globalThis.Worker = original;
+  }
 });
 
 test("every supported UI language has the complete tracking vocabulary", () => {

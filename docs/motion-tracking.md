@@ -13,7 +13,7 @@ Choose **Smart → Smart redaction** with a video selected on the main or overla
 
 ## Reusing a track
 
-A clip stores independent `motionTracks` and `redactions` arrays. A redaction refers to a track by `trackId`. Every sample stores a source timestamp in seconds, a normalized top-left rectangle and a confidence value. Zero confidence marks a gap. A manual sample anchors corrections. A fixed track holds its single sample. Face landmarks are discarded.
+A clip stores independent `motionTracks` and `redactions` arrays. A redaction refers to a track by `trackId`. Observed samples store a source timestamp in seconds, a normalized top-left rectangle and a positive confidence value. A gap marker stores only `time` and `confidence: 0`. A manual sample anchors corrections. A fixed track holds a single sample. Tracks created from detected faces keep `detector: "face"` for subsequent corrections. Face landmarks are discarded.
 
 Consumers can sample the same path at clip-local time without invoking a detector or reading redaction settings.
 
@@ -29,7 +29,7 @@ if (box) {
 }
 ```
 
-`motionAtTime` returns null outside a tracked range or inside a gap. Consumers choose how to handle that result. The redaction renderer applies its masks before cropping, transforms, depth, transitions and overlay compositing. Split clips keep source coordinates and source time. Replacing the underlying asset clears the old tracks.
+`motionAtTime` returns null outside a moving track’s observed range or inside a gap. A fixed track returns its one valid sample at any finite source time. Consumers choose how to handle that result. The redaction renderer applies its masks before cropping, transforms, depth, transitions and overlay compositing. Split clips keep source coordinates and source time. Replacing the underlying asset clears the old tracks.
 
 ## Regression checks
 

@@ -140,7 +140,7 @@ async function prepareSequentialFrames(segment, options, range, targetWidth, tar
         && (!segment.animation?.in?.id || segment.animation.in.id === "none")
         && (!segment.animation?.out?.id || segment.animation.out.id === "none")
         && (!segment.mask?.type || segment.mask.type === "none")
-        && !segment.redactions?.length && !segment.smartFrame?.cropKeyframes?.length && !segment.cinematicDepth?.enabled && !segment.photoParallax?.enabled
+        && !segment.smartFrame?.cropKeyframes?.length && !segment.cinematicDepth?.enabled && !segment.photoParallax?.enabled
         && !hasSubjectEffect(segment.subjectEffect) && !segment.vision?.options?.removeBackground
         && (!segment.transition?.id || segment.transition.id === "none")
         && composeColorGradeFilter(options.filter || "none", resolveColorGrade([], 0, segment.colorGrade)) === "none";

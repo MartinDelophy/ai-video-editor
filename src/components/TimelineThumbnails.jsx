@@ -91,7 +91,7 @@ export const TimelineThumbnails = memo(function TimelineThumbnails({
       const canvas = liveCanvasRef.current;
       if (!canvas || previewVideo.seeking) return;
       const presented = playheadPresentedFrameRef.current;
-      if (presented?.redactions !== segment.redactions || presented?.video !== previewVideo || presented.canvas !== canvas || presented.sourceTime !== previewVideoMediaTime) {
+      if (presented?.redactions !== segment.redactions || presented?.motionTracks !== segment.motionTracks || presented?.video !== previewVideo || presented.canvas !== canvas || presented.sourceTime !== previewVideoMediaTime) {
         const height = 180;
         const width = Math.max(36, Math.min(360, Math.round(height * previewVideo.videoWidth / Math.max(1, previewVideo.videoHeight))));
         if (canvas.width !== width || canvas.height !== height) { canvas.width = width; canvas.height = height; }
@@ -99,14 +99,17 @@ export const TimelineThumbnails = memo(function TimelineThumbnails({
         if (!context) return;
         const picture = redactVisualSource(previewVideo, segment, previewVideoMediaTime, canvas);
         context.drawImage(picture, 0, 0, width, height);
-        playheadPresentedFrameRef.current = { redactions: segment.redactions, video: previewVideo, canvas, sourceTime: previewVideoMediaTime };
+        playheadPresentedFrameRef.current = { redactions: segment.redactions, motionTracks: segment.motionTracks, video: previewVideo, canvas, sourceTime: previewVideoMediaTime };
       }
       setPlayheadFrame((previous) => previous?.segmentId === segment.id
+        && previous.redactions === segment.redactions && previous.motionTracks === segment.motionTracks
         && previous.sourceTime === previewVideoMediaTime
         && Math.abs(previous.timelineTime - currentTime) <= PLAYHEAD_FRAME_SYNC_TOLERANCE_SECONDS
         ? previous
         : {
           segmentId: segment.id,
+          redactions: segment.redactions,
+          motionTracks: segment.motionTracks,
           timelineTime: currentTime,
           sourceTime: previewVideoMediaTime,
         });
@@ -148,6 +151,7 @@ export const TimelineThumbnails = memo(function TimelineThumbnails({
       Number(segment.trackFrameDuration) || Number(segment.sourceDuration) || Number(segment.duration) || 0,
     );
     const liveFrame = playheadFrame?.segmentId === segment.id
+      && playheadFrame.redactions === segment.redactions && playheadFrame.motionTracks === segment.motionTracks
       && Math.abs(playheadFrame.timelineTime - currentTime) <= PLAYHEAD_FRAME_SYNC_TOLERANCE_SECONDS
       && Math.abs(playheadFrame.sourceTime - expectedSourceTime) <= PLAYHEAD_FRAME_SYNC_TOLERANCE_SECONDS
       ? playheadFrame
@@ -181,7 +185,7 @@ export const TimelineThumbnails = memo(function TimelineThumbnails({
       {type === "video" ? <canvas ref={liveCanvasRef} aria-hidden="true" style={{
         position: "absolute", top: 0, left: `${Math.max(0, liveCellIndex) / Math.max(1, sampledFrames.length) * 100}%`,
         width: `${100 / Math.max(1, sampledFrames.length)}%`, height: "100%", objectFit: "cover",
-        visibility: liveCellIndex >= 0 && playheadPresentedFrameRef.current?.redactions === segment.redactions ? "visible" : "hidden", pointerEvents: "none",
+        visibility: liveCellIndex >= 0 ? "visible" : "hidden", pointerEvents: "none",
       }} /> : null}
     </div>
   );

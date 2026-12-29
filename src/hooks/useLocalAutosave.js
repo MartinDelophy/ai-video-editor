@@ -18,6 +18,7 @@ export function useLocalAutosave({ enabled, captureCompleteProject, prepareCompl
     const store = createLocalProjectStore();
     let cancelled = false;
     let timer = 0;
+    let restoring = true;
     let saving = false;
     let queued = false;
     let lastSignature = null;
@@ -50,7 +51,7 @@ export function useLocalAutosave({ enabled, captureCompleteProject, prepareCompl
       queued = false;
     };
     const requestSave = () => {
-      if (saving) { queued = true; return; }
+      if (restoring || saving) { queued = true; return; }
       if (timer) window.clearTimeout(timer);
       void tick();
     };
@@ -58,25 +59,33 @@ export function useLocalAutosave({ enabled, captureCompleteProject, prepareCompl
       if (document.visibilityState === "hidden") requestSave();
     };
 
+    saveNow.current = requestSave;
     (async () => {
       try {
         const saved = await store.load();
-        if (saved && !cancelled) {
+        if (saved && !cancelled && !queued) {
           void navigator.storage?.persist?.();
           const restored = await store.resolve(saved);
           const prepared = await latest.current.prepareCompleteProject(saved, LOCAL_PROJECT_ID, { restored });
           if (cancelled) return;
-          prepared.apply();
-          lastSignature = store.signature(prepared.captured);
-          latest.current.onRestored?.(saved);
+          // A user may already have edited a new project while the previous
+          // one's large media were loading. Never apply that stale snapshot.
+          if (!queued) {
+            prepared.apply();
+            lastSignature = store.signature(prepared.captured);
+            latest.current.onRestored?.(saved);
+          }
         }
       } catch (error) {
         latest.current.onError?.(error);
       }
       if (cancelled) return;
-      saveNow.current = requestSave;
+      restoring = false;
       document.addEventListener("visibilitychange", flush);
-      timer = window.setTimeout(tick, SAVE_INTERVAL_MS);
+      if (queued) {
+        queued = false;
+        requestSave();
+      } else timer = window.setTimeout(tick, SAVE_INTERVAL_MS);
     })();
 
     return () => {

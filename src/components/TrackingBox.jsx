@@ -67,8 +67,8 @@ export function TrackingBox({ t, disabled, box, faces, onChange, onFace }) {
       event.shiftKey
         ? {
             ...b,
-            width: Math.max(0.02, clamp(b.width + dx, 1 - b.x)),
-            height: Math.max(0.02, clamp(b.height + dy, 1 - b.y)),
+            width: dx ? Math.min(1 - b.x, Math.max(0.02, b.width + dx)) : b.width,
+            height: dy ? Math.min(1 - b.y, Math.max(0.02, b.height + dy)) : b.height,
           }
         : { ...b, x: clamp(b.x + dx, 1 - b.width), y: clamp(b.y + dy, 1 - b.height) },
     );

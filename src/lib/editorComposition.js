@@ -36,7 +36,8 @@ export async function prepareEditorComposition(d, { exportSettings, exportRange,
   const exportSourceAudioSegments = d.sourceAudioBlob
     ? d.sourceAudioLinked ? d.linkedSourceAudioSegments : [{ start: d.sourceAudioStart, duration: d.sourceAudioDuration, ...d.sourceAudioFades }]
     : embeddedVideoAudio.segments;
-  const exportedVisualSegments = d.renderedVisualSegments.map((segment) => {
+  const visibleBase = d.trackVisibility.image !== false && Boolean(d.imageSrc);
+  const exportedVisualSegments = !visibleBase ? [] : d.renderedVisualSegments.map((segment) => {
     const record = d.visionRecords[getVisionKey(segment)];
     const depth = d.depthRecords?.[getVisionKey(segment)];
     return {
@@ -87,8 +88,8 @@ export async function prepareEditorComposition(d, { exportSettings, exportRange,
   return {
     timelineMarkers: d.timelineMarkers,
     effectClips: d.trackVisibility.effects === false ? [] : d.effectClips,
-    imageSrc: d.imageSrc || TRANSPARENT_BASE,
-    visualType: d.imageSrc ? d.visualType : "image",
+    imageSrc: visibleBase ? d.imageSrc : TRANSPARENT_BASE,
+    visualType: visibleBase ? d.visualType : "image",
     visualSegments: exportedVisualSegments,
     audioBlob: null,
     voiceAudioSegments: [

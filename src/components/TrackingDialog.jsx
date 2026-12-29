@@ -166,9 +166,10 @@ export function TrackingDialog({ t, segment, start, end, initial, onSave, onClos
     return () => video.pause();
   }, []);
 
-  const select = (region, detected = false) => {
+  const select = (region, detected) => {
     setBox(region);
-    setFace(detected);
+    // Moving or resizing a detected region keeps detector verification on.
+    if (!region || detected !== undefined) setFace(Boolean(detected));
     setFaces([]);
     setError("");
   };
@@ -235,7 +236,7 @@ export function TrackingDialog({ t, segment, start, end, initial, onSave, onClos
           time: anchor,
           start,
           end,
-          face,
+          face: face || track?.detector === "face",
           signal,
           onProgress: setProgress,
         });
@@ -290,8 +291,8 @@ export function TrackingDialog({ t, segment, start, end, initial, onSave, onClos
                 muted
                 playsInline
                 preload="auto"
-                src={segment.src}
                 crossOrigin="anonymous"
+                src={segment.src}
                 onLoadedMetadata={({ currentTarget: video }) => {
                   setRatio(video.videoWidth / video.videoHeight);
                   video.currentTime = Math.min(video.duration - 0.001, initial.time);

@@ -7,38 +7,38 @@ const pending = new Map();
 function getWorker() {
   if (worker) return { worker, ready };
   worker = new Worker(new URL("../workers/face-flow.worker.js", import.meta.url));
+  const instance = worker;
   ready = new Promise((resolve, reject) => {
-    const timer = setTimeout(() => reject(new Error("FACE_FLOW_TIMEOUT")), 45000);
-    worker.onmessage = ({ data }) => {
+    const fail = (error) => {
+      clearTimeout(timer);
+      reject(error);
+      if (instance !== worker) return;
+      instance.terminate();
+      worker = null;
+      ready = null;
+      for (const request of pending.values()) {
+        request.cleanup();
+        request.reject(error);
+      }
+      pending.clear();
+    };
+    const timer = setTimeout(() => fail(new Error("FACE_FLOW_TIMEOUT")), 45000);
+    instance.onerror = (event) => fail(new Error(event.message || "FACE_FLOW_FAILED"));
+    instance.onmessage = ({ data }) => {
+      if (instance !== worker) return;
       if (data.type === "ready") {
         clearTimeout(timer);
-        worker.flowReady = true;
+        instance.flowReady = true;
         resolve();
         return;
       }
-      if (data.type === "fatal") {
-        clearTimeout(timer);
-        reject(new Error(data.message));
-        return;
-      }
+      if (data.type === "fatal") return fail(new Error(data.message));
       const request = pending.get(data.requestId);
       if (!request) return;
       pending.delete(data.requestId);
       request.cleanup();
       if (data.type === "error") request.reject(new Error(data.message));
       else request.resolve(data);
-    };
-    worker.onerror = (event) => {
-      clearTimeout(timer);
-      reject(new Error(event.message));
-      for (const request of pending.values()) {
-        request.cleanup();
-        request.reject(new Error("FACE_FLOW_FAILED"));
-      }
-      pending.clear();
-      worker?.terminate();
-      worker = null;
-      ready = null;
     };
   });
   return { worker, ready };
@@ -62,6 +62,7 @@ export async function requestPointFlow(sessionId, type, payload, signal) {
     }
   }
   if (signal?.aborted) throw new DOMException("Aborted", "AbortError");
+  if (runtime.worker !== worker) throw new Error("FACE_FLOW_FAILED");
   return new Promise((resolve, reject) => {
     const requestId = ++sequence;
     const cancel = () => {
@@ -81,7 +82,13 @@ export async function requestPointFlow(sessionId, type, payload, signal) {
     pending.set(requestId, { resolve, reject, cleanup });
     signal?.addEventListener("abort", cancel, { once: true });
     const transfer = Object.values(payload).filter((value) => value instanceof ArrayBuffer);
-    runtime.worker.postMessage({ sessionId, requestId, type, ...payload }, transfer);
+    try {
+      runtime.worker.postMessage({ sessionId, requestId, type, ...payload }, transfer);
+    } catch (error) {
+      pending.delete(requestId);
+      cleanup();
+      reject(error);
+    }
   });
 }
 if (import.meta.hot)

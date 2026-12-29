@@ -81,7 +81,7 @@ export function getCaptionOverrun(captions, timeline, visualDuration, enabled, f
 }
 
 export function hasExportVisuals(imageSrc, overlays, visibility) {
-  return Boolean(imageSrc || (visibility?.overlay !== false &&
+  return Boolean((imageSrc && visibility?.image !== false) || (visibility?.overlay !== false &&
     overlays?.some(clip => clip.src && !clip.hidden && clip.duration > 0)));
 }
 

@@ -1,7 +1,13 @@
 import { seekVideoFrame } from "./media.js";
 import { requestPointFlow } from "./pointFlow.js";
 import { motionGapTail, motionSample, normalizeRegion, trackingPlan } from "./motionTracks.js";
-import { estimateRegion, regionPoints, regionSignature, signatureDelta } from "./regionFlow.js";
+import {
+  estimateRegion,
+  regionBounds,
+  regionPoints,
+  regionSignature,
+  signatureDelta,
+} from "./regionFlow.js";
 
 export async function faceRegions(source, signal) {
   const { detectFaceRegions } = await import("./faceAttachmentAnalysis.js");
@@ -37,7 +43,7 @@ async function* readFrames(segment, video, times, context, signal) {
           }
         }
         if (!frame) {
-          await seekVideoFrame(video, decodeOrder[j], 0.001, signal);
+          await seekVideoFrame(video, decodeOrder[j], 0.001, signal, { decodedOnly: true });
           frame = video;
         }
         context.drawImage(frame, 0, 0, width, height);
@@ -150,13 +156,14 @@ export async function trackRegion({
           break;
         }
         box = next;
-        samples.push(motionSample(times[i++], next, next.confidence));
+        samples.push(motionSample(times[i++], regionBounds(next, width, height), next.confidence));
         onProgress?.(++count / total);
       }
     }
     signal.throwIfAborted();
     return {
       id: track?.id || crypto.randomUUID(),
+      ...(face ? { detector: "face" } : {}),
       samples: samples.sort((a, b) => a.time - b.time),
     };
   } finally {

@@ -5,6 +5,8 @@ export const GENERATION_CAPABILITIES = new Set([
   "image-to-image",
   "text-to-video",
   "image-to-video",
+  "reference-to-video",
+  "video-to-video",
   "workflow-image",
   "workflow-video",
 ]);

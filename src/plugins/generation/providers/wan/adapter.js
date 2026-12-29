@@ -1,4 +1,5 @@
-// Alibaba Cloud Model Studio: Wan video generation (Wan 3.0 / Wan 2.7).
+import { referenceInput } from "../../referenceVideo.js";
+// Alibaba Cloud Model Studio: Wan and HappyWan video generation.
 // API: POST /api/v1/services/aigc/video-generation/video-synthesis (async task),
 // then GET /api/v1/tasks/{task_id} until SUCCEEDED. Calls go through the
 // same-origin relay in scripts/wan-proxy.mjs, because the editor is
@@ -107,6 +108,36 @@ function clampDuration(value, spec) {
 
 // Builds the documented request body. Exported for tests.
 export async function buildWanTask(request, { blobToDataUrlImpl = blobToDataUrl } = {}) {
+  const url = referenceInput("wan", request);
+  if (url) {
+    if (request.model.startsWith("wan2.6-")) {
+      const sizes = request.resolution === "1080P"
+        ? { "16:9": "1920*1080", "9:16": "1080*1920", "1:1": "1440*1440", "4:3": "1632*1248", "3:4": "1248*1632" }
+        : { "16:9": "1280*720", "9:16": "720*1280", "1:1": "960*960", "4:3": "1088*832", "3:4": "832*1088" };
+      const prompt = request.prompt.trim();
+      return {
+        model: request.model,
+        input: { prompt: /character1\b/i.test(prompt) ? prompt : "character1 " + prompt, reference_urls: [url] },
+        parameters: {
+          size: sizes[request.ratio], duration: Number(request.duration), watermark: false,
+          ...(request.model.endsWith("-flash") ? { audio: request.audio !== false } : {}),
+        },
+      };
+    }
+    const parameters = {
+      resolution: request.resolution,
+      ratio: request.ratio,
+      duration: Number(request.duration),
+      watermark: false,
+    };
+    if (request.model !== "wan2.7-r2v") parameters.audio = request.audio !== false;
+    if (request.model.startsWith("happywan")) parameters.reference_task_type = "reference";
+    return {
+      model: request.model,
+      input: { prompt: request.prompt.trim().slice(0, MAX_PROMPT), media: [{ type: "reference_video", url }] },
+      parameters,
+    };
+  }
   const model = WAN_MODELS[request.model] ? request.model : WAN_DEFAULT_MODEL;
   const spec = WAN_MODELS[model];
   const prompt = String(request.prompt || "").trim().slice(0, MAX_PROMPT);
@@ -198,8 +229,9 @@ export function createWanAdapter({
 
   async function download(url, signal) {
     try {
-      const response = await fetchImpl(`${resultRelay}?url=${encodeURIComponent(url)}`, { signal });
-      if (!response.ok) throw wanError("wan_download_failed", `Could not download the generated video (${response.status}).`, { status: response.status });
+      // Keep the signed result out of access logs and never forward the API key.
+      const response = await fetchImpl(resultRelay, { signal, headers: { "X-Wan-Result": encodeURIComponent(url) }, cache: "no-store" });
+      if (!response.ok || response.headers?.get?.("content-type")?.includes("text/html")) throw wanError("wan_download_failed", `Could not download the generated video (${response.status}).`, { status: response.status });
       const blob = await response.blob();
       if (!blob.size) throw wanError("wan_download_failed", "Model Studio returned an empty video.");
       return blob.type ? blob : new Blob([blob], { type: "video/mp4" });
@@ -219,7 +251,7 @@ export function createWanAdapter({
       try {
         await requestJson(apiKey, `${base}/tasks/00000000-0000-0000-0000-000000000000`, { signal });
       } catch (error) {
-        if (error?.code !== "wan_request_failed") throw error;
+        if (error?.code !== "wan_request_failed" || error.status !== 404) throw error;
       }
       return { state: "connected", endpoint: base, apiKey, region, workspaceId };
     },

@@ -8,7 +8,7 @@ export const looplingManifest = defineGenerationProvider({
   version: "1.0.0",
   runtime: "browser-session",
   auth: "user-credential",
-  capabilities: ["text-to-video", "image-to-video"],
+  capabilities: ["text-to-video", "image-to-video", "reference-to-video"],
   outputTypes: ["video"],
   defaultEndpoint: "https://loopling.ai/v1",
   connectingState: "connecting",

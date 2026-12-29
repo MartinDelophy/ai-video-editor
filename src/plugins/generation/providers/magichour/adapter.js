@@ -1,3 +1,4 @@
+import { referenceInput, putSignedMedia, referenceError, videoExtension } from "../../referenceVideo.js";
 import { extensionForImageMime } from "../../host.js";
 import { retryRead } from "../shared/retry.js";
 
@@ -145,8 +146,9 @@ export function createMagicHourAdapter({
       }
       const prompt = String(request.prompt || "").trim();
       if (!prompt) throw magicHourError("magichour_prompt_required", "Describe what to generate first.");
-      const isVideo = request.mode === "text-to-video";
-      const model = MAGIC_HOUR_MODEL;
+      const reference = referenceInput("magichour", request, connection);
+      const isVideo = Boolean(reference) || request.mode === "text-to-video";
+      const model = reference ? request.model : MAGIC_HOUR_MODEL;
       const ratio = String(request.ratio || "16:9");
       const input = {
         model,
@@ -156,6 +158,22 @@ export function createMagicHourAdapter({
       };
 
       const deadline = Date.now() + maxPollMs;
+      if (reference) {
+        let path = reference;
+        if (reference instanceof Blob) {
+          const upload = await requestJson(apiKey, MAGIC_HOUR_API_BASE + "/files/upload-urls", {
+            method: "POST", body: { items: [{ type: "video", extension: videoExtension(reference) }] }, signal,
+          }, deadline);
+          const item = upload.items?.[0];
+          if (!item?.file_path) throw referenceError("uploadFailed");
+          await putSignedMedia(fetchImpl, item.upload_url, reference, signal);
+          path = item.file_path;
+        }
+        input.references = [{ name: "clip", file_path: path }];
+        input.style.prompt = /(^|\s)@clip\b/.test(prompt) ? prompt : "@clip " + prompt;
+        input.resolution = request.resolution;
+        signal?.throwIfAborted();
+      }
       const created = await requestJson(apiKey, `${MAGIC_HOUR_API_BASE}/${isVideo ? "text-to-video" : "ai-image-generator"}`, {
         method: "POST",
         body: input,

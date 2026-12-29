@@ -1,3 +1,4 @@
+import { referenceInput, mediaDataUrl } from "../../referenceVideo.js";
 import { extensionForImageMime } from "../../host.js";
 import { retryRead } from "../shared/retry.js";
 
@@ -137,11 +138,18 @@ export function createMartLLMAdapter({
       if (!apiKey) throw martLLMError("martllm_api_key_required", "Connect MartLLM with your API key first.");
       const prompt = String(request.prompt || "").trim();
       if (!prompt) throw martLLMError("martllm_prompt_required", "Describe what to generate first.");
-      const isVideo = request.mode === "text-to-video";
+      const reference = referenceInput("martllm", request, connection);
+      const isVideo = Boolean(reference) || request.mode === "text-to-video";
       const kind = isVideo ? "video" : "image";
       const ratio = String(request.ratio || "16:9");
       const input = { model: isVideo ? MARTLLM_VIDEO_MODEL : MARTLLM_IMAGE_MODEL, prompt };
-      if (RATIOS.has(ratio)) input.aspect_ratio = ratio;
+      if (reference) {
+        input.model = request.model;
+        input.reference_video_urls = [await mediaDataUrl(reference, signal)];
+        input.resolution = request.resolution;
+        input.aspect_ratio = ratio;
+        signal?.throwIfAborted();
+      } else if (RATIOS.has(ratio)) input.aspect_ratio = ratio;
 
       let generationId;
       let model;

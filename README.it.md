@@ -20,7 +20,7 @@ Questo strumento è destinato esclusivamente alla ricerca tecnica e all’appren
 
 ## Novità del progetto
 
-- **2026-12-29** — Collega HaryAI con la tua chiave API per generare video da un testo o da un’immagine. Studio Router consente di generare sia immagini sia video.
+- **2026-12-29** — Collega HaryAI con la tua chiave API per generare video da un testo o da un’immagine. Studio Router consente di generare sia immagini sia video. Otto plugin cloud accettano un [video di riferimento](docs/video-reference.md) per riprodurre i movimenti della telecamera o l’azione. Puter permette di modificare i video e ComfyUI di caricarli in un flusso di lavoro.
 - **2026-12-28** — Il flusso ottico rende più fluidi i battiti delle palpebre e i movimenti delle labbra dell’avatar. Se WebGPU si interrompe, l’editor riprova in automatico. In modalità «Alta qualità» puoi riprendere dopo aver ricaricato la pagina usando gli stessi file e le stesse impostazioni nello stesso browser.
   - Tre nuovi effetti seguono i movimenti del viso — Farfalle di vetro, Corona lunare e Visiera cyber.
   - Con loopling puoi generare video da testi o immagini. I sottotitoli WebVTT importati mostrano correttamente le virgolette e i caratteri codificati con riferimenti numerici.

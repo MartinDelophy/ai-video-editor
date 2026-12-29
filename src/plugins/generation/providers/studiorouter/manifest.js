@@ -8,7 +8,7 @@ export const studioRouterManifest = defineGenerationProvider({
   version: "1.0.0",
   runtime: "browser-session",
   auth: "user-credential",
-  capabilities: ["text-to-image", "text-to-video", "image-to-video"],
+  capabilities: ["text-to-image", "text-to-video", "image-to-video", "reference-to-video"],
   outputTypes: ["image", "video"],
   defaultEndpoint: "https://api.studiorouter.com/v1",
   connectingState: "connecting",

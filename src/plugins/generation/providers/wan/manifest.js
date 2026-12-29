@@ -8,7 +8,7 @@ export const wanManifest = defineGenerationProvider({
   version: "1.0.0",
   runtime: "browser-session",
   auth: "user-credential",
-  capabilities: ["text-to-video", "image-to-video"],
+  capabilities: ["text-to-video", "image-to-video", "reference-to-video"],
   outputTypes: ["video"],
   defaultEndpoint: "/api/wan/ap-southeast-1/-/api/v1",
   connectingState: "connecting",

@@ -1,3 +1,4 @@
+import { referenceInput, referenceError } from "../../referenceVideo.js";
 import { retryRead } from "../shared/retry.js";
 
 export const LOOPLING_API_BASE = "https://loopling.ai/v1";
@@ -35,15 +36,22 @@ function looplingError(code, message, { status, unclear = false, retryAfterMs = 
 
 function modelsOnSale(list) {
   return (Array.isArray(list?.data) ? list.data : [])
-    .filter((model) => model.type === "video" && model.available && model.constraints)
+    .filter((model) => model.type === "video" && model.available && Array.isArray(model.constraints?.resolutions) && model.constraints.duration_seconds)
     .map(({ id, label, availability, constraints }) => ({
       id,
       label: label || id,
       resolutions: constraints.resolutions.filter((item) => availability?.resolutions?.[item] !== false),
-      ratios: constraints.aspect_ratios.filter((item) => item !== "adaptive"),
+      ratios: (constraints.aspect_ratios || []).filter((item) => item !== "adaptive"),
       minDuration: constraints.duration_seconds.min,
       maxDuration: constraints.duration_seconds.max,
       firstFrame: constraints.frames !== false,
+      ...(constraints.references?.videos > 0 ? {
+        referenceVideo: {
+          min: constraints.reference_seconds?.video?.min ?? 2,
+          perOutputSecond: constraints.reference_video_seconds?.per_output_second,
+          max: constraints.reference_seconds?.video?.max ?? constraints.reference_video_seconds?.max_total ?? (id.startsWith("seedance-2.0") ? 15 : 30),
+        },
+      } : {}),
     }))
     .filter((model) => model.resolutions.length);
 }
@@ -180,7 +188,19 @@ export function createLooplingAdapter({
         // Tells loopling which app sent the request. Nothing about the user.
         metadata: { client: "ai-video-editor" },
       };
-      if (request.mode === "image-to-video") {
+      const video = referenceInput("loopling", request, connection);
+      if (video) {
+        let url = video;
+        if (video instanceof Blob) {
+          const form = new FormData();
+          form.append("file", video);
+          const file = await requestJson(apiKey, "/files", { method: "POST", form, signal });
+          if (!file.id) throw referenceError("uploadFailed");
+          url = file.id;
+        }
+        body.reference_video_urls = [url];
+        signal?.throwIfAborted();
+      } else if (request.mode === "image-to-video") {
         const form = new FormData();
         form.append("file", request.image);
         const file = await requestJson(apiKey, "/files", { method: "POST", form, signal });

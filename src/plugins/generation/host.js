@@ -94,7 +94,7 @@ export function extensionForImageMime(mime) {
 
 export async function commitGenerationOutputs(outputs, {
   imageUrlRefs,
-  notify,
+  onSaved,
   setSelectedLibraryAssetId,
   setUserAssets,
 }) {
@@ -151,6 +151,6 @@ export async function commitGenerationOutputs(outputs, {
   setUserAssets((items) => [...assets.slice().reverse(), ...items]);
   const selectedId = assets.at(-1)?.id || "";
   if (selectedId) setSelectedLibraryAssetId(selectedId);
-  notify?.("生成结果已加入 My assets");
+  onSaved?.();
   return { assetIds: assets.map((asset) => asset.id), selectedAssetId: selectedId };
 }

@@ -1,3 +1,4 @@
+import { referenceInput, mediaDataUrl } from "../../referenceVideo.js";
 import { retryRead } from "../shared/retry.js";
 
 export const HARYAI_API_BASE = "https://api.haryai.com";
@@ -34,7 +35,11 @@ function haryaiError(code, message, { status, unclear = false } = {}) {
   return error;
 }
 
-// Only the models that take the ModelArk video format, which this adapter sends.
+const DASH_SUBMIT = "/api/v1/services/aigc/video-generation/video-synthesis";
+const DASH_TASKS = "/api/v1/tasks";
+
+// Keep the existing ModelArk text and first-frame selectors separate from
+// the two DashScope reference models available to this particular key.
 function videoModels(list) {
   const values = (options) => (Array.isArray(options) ? options.map((option) => String(option.value)) : []);
   return (Array.isArray(list?.data) ? list.data : [])
@@ -72,7 +77,8 @@ export function createHaryAIAdapter({
     try {
       response = await fetchImpl(`${HARYAI_API_BASE}${path}`, {
         method,
-        headers: { Authorization: `Bearer ${apiKey}`, ...(body ? { "Content-Type": "application/json" } : {}) },
+        headers: { Authorization: `Bearer ${apiKey}`, ...(body ? { "Content-Type": "application/json" } : {}),
+          ...(path === DASH_SUBMIT ? { "X-DashScope-Async": "enable" } : {}) },
         ...(body ? { body } : {}),
         signal,
       });
@@ -94,10 +100,11 @@ export function createHaryAIAdapter({
   // Sent once: the API has no idempotency key, so a repeat could be a second paid clip.
   // It takes no signal: a cancelled submit may still have started a clip, so its task ID
   // is waited for and kept, and the same request picks that clip up.
-  async function submit(apiKey, body) {
+  async function submit(apiKey, body, dash) {
     let id;
     try {
-      ({ id } = await requestJson(apiKey, TASKS_PATH, { method: "POST", body }));
+      const response = await requestJson(apiKey, dash ? DASH_SUBMIT : TASKS_PATH, { method: "POST", body });
+      id = dash ? response.output?.task_id : response.id;
     } catch (error) {
       if (!error.unclear) throw error;
     }
@@ -105,11 +112,17 @@ export function createHaryAIAdapter({
     return id;
   }
 
-  async function waitForEnd(apiKey, taskId, { signal, onState }) {
+  async function waitForEnd(apiKey, taskId, { signal, onState, dash }) {
     const startedAt = Date.now();
     for (;;) {
       try {
-        const task = await requestJson(apiKey, `${TASKS_PATH}/${encodeURIComponent(taskId)}`, { signal });
+        const task = await requestJson(apiKey, (dash ? DASH_TASKS : TASKS_PATH) + "/" + encodeURIComponent(taskId), { signal });
+        if (dash) {
+          const output = task.output;
+          if (output?.task_status === "SUCCEEDED") return { status: "succeeded", content: output };
+          if (["CANCELED", "FAILED", "UNKNOWN"].includes(output?.task_status)) return { status: "failed", error: output };
+          task.status = output?.task_status === "PENDING" ? "queued" : "running";
+        }
         if (task.status === "succeeded" || task.status === "failed") return task;
         onState?.(task.status === "queued" ? "queued" : "running");
       } catch (error) {
@@ -144,8 +157,12 @@ export function createHaryAIAdapter({
       const apiKey = String(config?.apiKey || "").trim();
       if (!apiKey) throw haryaiError("haryai_api_key_required", "Enter your HaryAI API key to connect.");
       // Needs a valid key, and lists what this key may use.
-      const models = videoModels(await requestJson(apiKey, "/v1/models", { signal }));
-      return { state: "connected", endpoint: HARYAI_API_BASE, apiKey, models };
+      const catalog = await requestJson(apiKey, "/v1/models", { signal });
+      const models = videoModels(catalog);
+      const dashModels = (Array.isArray(catalog.data) ? catalog.data : [])
+        .filter(item => item.kind === "video" && ["happywan", "wan3.0-video"].includes(item.id))
+        .map(item => item.id);
+      return { state: "connected", endpoint: HARYAI_API_BASE, apiKey, models, dashModels };
     },
 
     async disconnect() {
@@ -158,10 +175,22 @@ export function createHaryAIAdapter({
       const prompt = String(request.prompt || "").trim();
       const content = [{ type: "text", text: prompt }];
       const fromImage = request.mode === "image-to-video";
-      if (fromImage) {
+      const video = referenceInput("haryai", request, connection);
+      const dash = Boolean(video && connection.dashModels?.includes(request.model));
+      const source = video && await mediaDataUrl(video, signal);
+      if (video && !dash) {
+        content.push({ type: "video_url", video_url: { url: source }, role: "reference_video" });
+      } else if (fromImage) {
         content.push({ type: "image_url", image_url: { url: await toDataUrl(request.image) }, role: "first_frame" });
       }
-      const body = JSON.stringify({
+      const body = JSON.stringify(dash ? {
+        model: request.model,
+        input: { prompt, media: [{ type: "reference_video", url: source }] },
+        parameters: {
+          ratio: request.ratio, resolution: request.resolution, duration: Number(request.duration),
+          ...(request.model === "happywan" ? { reference_task_type: "reference" } : {}),
+        },
+      } : {
         model: request.model,
         content,
         resolution: request.resolution,
@@ -173,10 +202,10 @@ export function createHaryAIAdapter({
       signal?.throwIfAborted();
       // The key is part of the job, so another account never picks up this clip.
       const job = `${apiKey} ${body}`;
-      const taskId = unsaved.get(job) || await submit(apiKey, body);
+      const taskId = unsaved.get(job) || await submit(apiKey, body, dash);
       unsaved.set(job, taskId);
       signal?.throwIfAborted();
-      const task = await waitForEnd(apiKey, taskId, { signal, onState });
+      const task = await waitForEnd(apiKey, taskId, { signal, onState, dash });
       if (task.status === "failed") {
         unsaved.delete(job);
         throw haryaiError("haryai_generation_failed", String(task.error?.message || task.status).slice(0, 300));

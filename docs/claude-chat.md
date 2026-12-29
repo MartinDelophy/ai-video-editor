@@ -18,7 +18,7 @@ Claude can also create new shots. Connect a generation plugin in **Plugins** fir
 - `studio_generation_status` lists the connected plugins and their options; `studio_generate_media` makes one clip or image per call (`src/lib/chatGenerationTools.js`).
 - Every generation costs money on your provider account, so each call shows an approval card (Generate / Skip). The auto-apply switch never covers generation.
 - New clips go to My assets; Claude checks them with `timeline_asset_view` and places them with `timeline_edit_preview` (`asset.insert`), which you review as usual.
-- Wan requests go through a same-origin relay (`scripts/wan-proxy.mjs`) that only forwards to Alibaba Cloud hosts. It runs in `npm run dev`, `npm run preview` and `npm run chat:serve`; a static host without it cannot use Wan.
+- Wan requests go through a same-origin relay (`scripts/wan-proxy.mjs`) that only forwards to Alibaba Cloud hosts. It runs in `npm run dev`, `npm run preview` and `npm run chat:serve`. Netlify uses the equivalent [edge relay](video-reference.md#hosting-wan). Video references are selected in the Plugins panel.
 
 ## Run locally
 

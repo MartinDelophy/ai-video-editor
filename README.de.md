@@ -32,7 +32,7 @@ Für sämtliche rechtlichen Folgen eines Verstoßes gegen diese Anforderungen is
 
 ## Projektneuigkeiten
 
-- **2026-12-29** — Verbinde HaryAI mit deinem eigenen API-Schlüssel, um aus Text oder einem Bild Videos zu erstellen. Mit Studio Router kannst du Bilder und Videos erzeugen.
+- **2026-12-29** — Verbinde HaryAI mit deinem eigenen API-Schlüssel, um aus Text oder einem Bild Videos zu erstellen. Mit Studio Router kannst du Bilder und Videos erzeugen. Acht Cloud-Plugins übernehmen Kameraführung oder Bewegungen aus einem [Referenzvideo](docs/video-reference.md). Puter kann Clips bearbeiten und ComfyUI kann sie in einen Workflow laden.
 - **2026-12-28** — Optischer Fluss sorgt bei sprechenden Avataren für flüssigere Blinzel- und Lippenbewegungen. Nach einem WebGPU-Ausfall versucht der Editor es automatisch erneut. Im Modus „Hohe Qualität“ lässt sich das Rendern nach einem Neuladen im selben Browser mit denselben Medien und Einstellungen fortsetzen.
   - Drei neue Effekte folgen den Gesichtsbewegungen — Glasfalter, Mondkrone und Cybervisier.
   - Mit loopling lassen sich Videos aus Text oder Bildern erstellen. Beim Import von WebVTT-Untertiteln werden Anführungszeichen und numerische Zeichenreferenzen korrekt dargestellt.

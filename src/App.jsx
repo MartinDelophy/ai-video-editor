@@ -100,6 +100,7 @@ import { useAiMusicGeneration } from "./hooks/useAiMusicGeneration.js";
 import { useMiganRepair } from "./hooks/useMiganRepair.js";
 import { useDetailRestoration } from "./hooks/useDetailRestoration.js";
 import { useSmartDenoise } from "./hooks/useSmartDenoise.js";
+import { getPluginCopy } from "./components/GenerationPlugins.jsx";
 import { useGenerationPlugins } from "./hooks/useGenerationPlugins.js";
 import { getVisualAssetPayload, getVisualSegmentTimeline, getVisualSegmentIndexAtTime, getImageThumbnailCount, getVisualSegmentsTotal, normalizeTimedSegmentIds, packTimedSegmentsIntoLanes } from "./lib/timeline.js";
 import { moveVisualKeyframe, getVisualSourceTime, normalizeVisualTransform, removeVisualPropertyKeyframe, updateVisualSegmentPlaybackRate, upsertVisualKeyframe, upsertVisualPropertyKeyframe } from "./lib/visualEffects.js";
@@ -676,10 +677,17 @@ export function App({ hostSession = null }) {
   const { builtInAssets, filteredVoices, libraryType, libraryQuery, setLibraryQuery,
     selectLibraryType, libraryStatus, libraryError, libraryProvider, assetDownloadStates, prefetchLibraryAsset } = useEditorCatalog(voiceFilter, activeLanguage);
   const generationPlugins = useGenerationPlugins({
+    userAssets,
     imageUrlRefs,
-    notify,
-    setActiveTool,
-    setMediaTab,
+    onSaved: () => notify(getPluginCopy(activeLanguage).resultSaved),
+    onOpenAssets: () => {
+      setActiveTool("media");
+      setMediaTab("mine");
+      if (isCompactViewport) {
+        showToolInspector();
+        changeMobilePanel("tools");
+      }
+    },
     setSelectedLibraryAssetId,
     setUserAssets,
   });

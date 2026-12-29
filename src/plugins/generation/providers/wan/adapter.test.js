@@ -43,9 +43,13 @@ test("connect treats an unknown-task answer as a valid key and InvalidApiKey as 
   await assert.rejects(() => bad.connect({ config: { apiKey: "sk-bad" } }), (error) => error.code === "wan_unauthorized");
 });
 
+test("connect accepts a not-found answer for the made-up task id", async () => {
+  const adapter = createWanAdapter({ fetchImpl: async () => jsonResponse({ code: "NotFound", message: "Not found" }, 404) });
+  assert.equal((await adapter.connect({ config: { apiKey: "sk" } })).state, "connected");
+});
+
 test("connect refuses any answer that is not the documented unknown-task lookup", async () => {
   const answers = [
-    ["a not-found error", jsonResponse({ code: "NotFound", message: "Not found" }, 404)],
     ["a server error", jsonResponse({ code: "InternalError", message: "boom" }, 500)],
     ["a bad request", jsonResponse({ code: "InvalidParameter", message: "workspace" }, 400)],
     ["another task status", jsonResponse({ request_id: "r", output: { task_id: PROBE_ID, task_status: "SUCCEEDED" } })],
@@ -108,7 +112,7 @@ test("generate submits asynchronously, polls, and downloads through the result r
           ? jsonResponse({ output: { task_id: "task-1", task_status: "RUNNING" } })
           : jsonResponse({ output: { task_id: "task-1", task_status: "SUCCEEDED", video_url: "https://dashscope-result-sgp.oss-ap-southeast-1.aliyuncs.com/v.mp4?Expires=1" }, usage: { served_model: "wan3.0-video", output_video_duration: 5 } });
       }
-      if (url.startsWith("/api/wan-result?url=")) return jsonResponse({});
+      if (url === "/api/wan-result") return jsonResponse({});
       throw new Error(`Unexpected request: ${url}`);
     },
   });
@@ -122,8 +126,9 @@ test("generate submits asynchronously, polls, and downloads through the result r
   assert.equal(calls[0][1].headers["X-DashScope-Async"], "enable");
   assert.equal(JSON.parse(calls[0][1].body).model, "wan3.0-video");
   assert.equal(polls, 2);
-  assert.equal(calls.at(-1)[0], `/api/wan-result?url=${encodeURIComponent("https://dashscope-result-sgp.oss-ap-southeast-1.aliyuncs.com/v.mp4?Expires=1")}`);
-  assert.equal(calls.at(-1)[1].headers, undefined, "the key is never sent with the result download");
+  assert.equal(calls.at(-1)[0], "/api/wan-result");
+  assert.deepEqual(calls.at(-1)[1].headers, { "X-Wan-Result": encodeURIComponent("https://dashscope-result-sgp.oss-ap-southeast-1.aliyuncs.com/v.mp4?Expires=1") });
+  assert.equal(calls.at(-1)[1].headers.Authorization, undefined, "the key is never sent with the result download");
   assert.equal(outputs[0].type, "video");
   assert.equal(outputs[0].durationSeconds, 5);
   assert.equal(outputs[0].provenance.generationId, "task-1");
@@ -158,7 +163,7 @@ function stoppableAdapter() {
       calls.push([url, options]);
       if (url.endsWith("video-synthesis")) { submitted(); return jsonResponse({ output: { task_id: "t9", task_status: "PENDING" } }); }
       if (url.endsWith("/tasks/t9")) return jsonResponse({ output: { task_id: "t9", task_status: "SUCCEEDED", video_url: "https://x.aliyuncs.com/v.mp4" } });
-      if (url.startsWith("/api/wan-result?url=")) return jsonResponse({});
+      if (url === "/api/wan-result") return jsonResponse({});
       throw new Error(`Unexpected request: ${url}`);
     },
   });

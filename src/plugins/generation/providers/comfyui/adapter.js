@@ -1,3 +1,4 @@
+import { referenceError, referenceProblem, referenceModels, videoExtension } from "../../referenceVideo.js";
 import { inspectImageBlob, inspectVideoBlob } from "../../host.js";
 import { fetchLocalJson, normalizeLoopbackEndpoint, sleep } from "../shared/loopback.js";
 
@@ -14,12 +15,45 @@ function applyWorkflowVariables(value, variables) {
   return value.replace(/\{\{(prompt|negative_prompt|seed)\}\}/g, (_, key) => String(variables[key]));
 }
 
-function parseWorkflow(template, variables) {
+function parseWorkflow(template) {
   let parsed;
   try { parsed = JSON.parse(template); } catch { throw new Error("工作流 JSON 无法解析。请从 ComfyUI 导出 API Format 工作流后再粘贴。"); }
   const workflow = parsed?.prompt && typeof parsed.prompt === "object" ? parsed.prompt : parsed;
   if (!workflow || Array.isArray(workflow) || typeof workflow !== "object") throw new Error("工作流必须是 ComfyUI API Format 的对象。");
-  return applyWorkflowVariables(workflow, variables);
+  return workflow;
+}
+
+// Only substitute a file input in a LoadVideo node. The prompt is user text,
+// never a reason to upload a clip or change a workflow.
+export function workflowVideoInputs(workflow) {
+  return Object.values(workflow).flatMap(node => {
+    const field = node?.class_type === "LoadVideo" ? "file" : node?.class_type === "VHS_LoadVideo" ? "video" : null;
+    return field && node.inputs?.[field] === "{{video}}" ? [{ inputs: node.inputs, field }] : [];
+  });
+}
+
+export function workflowTakesVideo(template) {
+  try { return workflowVideoInputs(parseWorkflow(template)).length > 0; }
+  catch { return false; }
+}
+
+async function bindVideo(endpoint, inputs, file, signal) {
+  const problem = referenceProblem(referenceModels("comfyui")[0], file);
+  if (problem) throw referenceError(problem);
+  const form = new FormData();
+  form.append("image", file, "reference-" + crypto.randomUUID() + "." + videoExtension(file));
+  form.append("type", "input");
+  let uploaded;
+  try {
+    uploaded = await fetchLocalJson(endpoint + "/upload/image", { method: "POST", body: form, signal });
+  } catch (error) {
+    if (error?.name === "AbortError" || signal?.aborted) throw error;
+    throw referenceError("uploadFailed");
+  }
+  if (!uploaded?.name || /[/\\]/.test(uploaded.name) || uploaded.subfolder || (uploaded.type && uploaded.type !== "input")) {
+    throw referenceError("uploadFailed");
+  }
+  for (const binding of inputs) binding.inputs[binding.field] = uploaded.name;
 }
 
 function collectOutputs(historyItem) {
@@ -35,6 +69,7 @@ function collectOutputs(historyItem) {
 }
 
 export function createComfyUIAdapter() {
+  let uploading = false;
   return {
     async connect({ config }) {
       const endpoint = normalizeLoopbackEndpoint(config.endpoint, 8188);
@@ -43,23 +78,32 @@ export function createComfyUIAdapter() {
     },
 
     async cancel({ connection }) {
-      if (connection?.endpoint) await fetch(`${connection.endpoint}/interrupt`, { method: "POST" }).catch(() => {});
+      if (!uploading && connection?.endpoint) await fetch(`${connection.endpoint}/interrupt`, { method: "POST" }).catch(() => {});
     },
 
     async generate({ request, connection, signal, onState }) {
       const endpoint = connection.endpoint;
       const prompt = String(request.prompt || "").trim();
       const resolvedSeed = Number(request.seed) === -1 ? Math.floor(Math.random() * 2_147_483_647) : Number(request.seed);
-      const workflow = parseWorkflow(request.workflowTemplate, {
+      const workflow = parseWorkflow(request.workflowTemplate);
+      const variables = {
         prompt,
         negative_prompt: String(request.negativePrompt || "").trim(),
         seed: Number.isFinite(resolvedSeed) ? resolvedSeed : 0,
-      });
+      };
+      const inputs = workflowVideoInputs(workflow);
+      if (request.referenceVideo && !inputs.length) throw referenceError("unsupported");
+      if (inputs.length) {
+        uploading = true;
+        try { await bindVideo(endpoint, inputs, request.referenceVideo, signal); }
+        finally { uploading = false; }
+        signal?.throwIfAborted();
+      }
       onState?.("queued");
       const queued = await fetchLocalJson(`${endpoint}/prompt`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ prompt: workflow, client_id: crypto.randomUUID() }),
+        body: JSON.stringify({ prompt: applyWorkflowVariables(workflow, variables), client_id: crypto.randomUUID() }),
         signal,
       });
       if (!queued?.prompt_id) throw new Error("ComfyUI 没有返回 prompt_id。");

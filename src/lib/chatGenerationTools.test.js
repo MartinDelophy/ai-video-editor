@@ -103,6 +103,7 @@ test("disconnected plugins, unsupported modes and missing first frames are refus
   const [, offline] = createGenerationTools(studio({ connected: false }).get);
   assert.equal((await offline.execute({ providerId: "wan", prompt: "x", purpose: "y" }, { requestApproval })).error.code, "NOT_CONNECTED");
   const [, generate] = createGenerationTools(studio().get);
+  assert.equal((await generate.execute({ providerId: "wan", mode: "reference-to-video", prompt: "x", purpose: "y" }, { requestApproval })).error.code, "UNSUPPORTED_MODE");
   assert.equal((await generate.execute({ providerId: "wan", mode: "text-to-image", prompt: "x", purpose: "y" }, { requestApproval })).error.code, "UNSUPPORTED_MODE");
   assert.equal((await generate.execute({ providerId: "wan", mode: "image-to-video", firstFrameAssetId: "nope", prompt: "x", purpose: "y" }, { requestApproval })).error.code, "ASSET_NOT_FOUND");
   assert.equal(asked, 0);

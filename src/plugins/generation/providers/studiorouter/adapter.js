@@ -1,9 +1,10 @@
+import { REFERENCE_MODE, referenceInput, publicVideoUrl, referenceError } from "../../referenceVideo.js";
 import { extensionForImageMime } from "../../host.js";
 import { retryRead } from "../shared/retry.js";
 
 export const STUDIO_ROUTER_API_BASE = "https://api.studiorouter.com/v1";
 
-const API_MODES = { "text-to-image": "text_to_image", "text-to-video": "text", "image-to-video": "first_frame" };
+const API_MODES = { "text-to-image": "text_to_image", "text-to-video": "text", "image-to-video": "first_frame", [REFERENCE_MODE]: "reference" };
 const PENDING_STATUSES = new Set(["queued", "running"]);
 const MAX_TRIES = 3;
 const MAX_RETRY_AFTER_MS = 60_000;
@@ -55,7 +56,9 @@ function usableModels(list) {
     defaultResolution: model.defaults?.resolution,
     modes: Object.fromEntries(Object.entries(API_MODES).flatMap(([mode, apiMode]) => {
       const found = model.modes?.find((item) => item.mode === apiMode);
+      if (mode === REFERENCE_MODE && !(found?.controls?.max_reference_videos > 0)) return [];
       return found ? [[mode, {
+        ...(mode === REFERENCE_MODE ? { minSeconds: found.controls.min_input_video_seconds, maxSeconds: found.controls.max_input_video_seconds } : {}),
         resolutions: found.resolutions || [],
         ratios: found.aspect_ratios || [],
         minDuration: found.duration?.min,
@@ -220,6 +223,8 @@ export function createStudioRouterAdapter({
       const prompt = String(request.prompt || "").trim();
       const isVideo = request.mode !== "text-to-image";
       const image = request.mode === "image-to-video" ? request.image : null;
+      const reference = referenceInput("studiorouter", request, connection);
+      const media = reference || image;
       const options = { resolution: request.resolution };
       // A model that lists no lengths gets its default one.
       if (isVideo && request.duration) options.duration = Number(request.duration);
@@ -229,24 +234,27 @@ export function createStudioRouterAdapter({
 
       const run = { cancelAsked: false, canceled: false, submission: null };
       activeRun = run;
-      const settings = JSON.stringify([body, image && await contentHash(image)]);
+      const settings = JSON.stringify([body, media instanceof Blob ? await contentHash(media) : media]);
       const pending = unresolved.get(settings) || { idempotencyKey: crypto.randomUUID() };
       unresolved.set(settings, pending);
       let job;
       let blob;
       try {
-        if (image && !pending.id) {
-          pending.imageUrl ??= (await requestJson(apiKey, "/files", {
+        if (media && !pending.id) {
+          pending.mediaUrl ??= typeof media === "string" ? media : (await requestJson(apiKey, "/files", {
             method: "POST",
-            headers: { "Content-Type": image.type },
-            body: image,
+            headers: { "Content-Type": media.type },
+            body: media,
             signal,
           })).url;
-          // Without its picture the request would be a different, paid clip.
-          if (!pending.imageUrl) throw studioRouterError("studiorouter_network_error", "Studio Router did not confirm the picture. Try again.");
-          body.inputs = { image: pending.imageUrl };
+          if (reference && !publicVideoUrl(pending.mediaUrl)) {
+            delete pending.mediaUrl;
+            throw referenceError("uploadFailed");
+          }
+          if (!pending.mediaUrl) throw studioRouterError("studiorouter_network_error", "Studio Router did not confirm the picture. Try again.");
+          body.inputs = reference ? { reference_videos: [pending.mediaUrl] } : { image: pending.mediaUrl };
         }
-        if (run.canceled) throw abortError();
+        if (run.canceled || signal?.aborted) throw abortError();
         run.submission = pending.id ? Promise.resolve(pending.id) : submit(apiKey, body, pending, signal);
         pending.id = await run.submission;
         pending.unclear = false;

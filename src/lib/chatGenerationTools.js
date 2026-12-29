@@ -88,9 +88,12 @@ export function createGenerationTools(getStudio) {
       if (plugins.connections[provider.id]?.state !== "connected") {
         return { ok: false, error: { code: "NOT_CONNECTED", message: `${provider.displayName} is not connected. Ask the user to connect it in the Plugins panel.` } };
       }
-      const mode = MODES.includes(input.mode) ? input.mode : "text-to-video";
+      if (input.mode && !MODES.includes(input.mode)) {
+        return { ok: false, error: { code: "UNSUPPORTED_MODE", message: "This generation mode is unavailable in chat." } };
+      }
+      const mode = input.mode || "text-to-video";
       if (!provider.capabilities.includes(mode)) {
-        return { ok: false, error: { code: "UNSUPPORTED_MODE", message: `${provider.displayName} supports: ${provider.capabilities.join(", ")}.` } };
+        return { ok: false, error: { code: "UNSUPPORTED_MODE", message: `${provider.displayName} supports: ${provider.capabilities.filter((item) => MODES.includes(item)).join(", ")}.` } };
       }
       if (["queued", "running"].includes(plugins.job?.state)) {
         return { ok: false, error: { code: "BUSY", message: "Another generation is running. Wait for it to finish." } };

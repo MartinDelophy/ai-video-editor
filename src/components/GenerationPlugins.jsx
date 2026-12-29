@@ -24,6 +24,10 @@ import { useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import { GENERATION_PROVIDERS } from "../plugins/generation/registry.js";
 import { preparePuterAdapter } from "../plugins/generation/adapters.js";
+import { GenerationModes, ReferenceForm, VideoSource } from "./ReferenceVideo.jsx";
+import { workflowTakesVideo } from "../plugins/generation/providers/comfyui/adapter.js";
+import { EDIT_MODE, REFERENCE_MODE, referenceModels, referenceProblem } from "../plugins/generation/referenceVideo.js";
+import { REFERENCE_COPY, WAN_COPY } from "../plugins/generation/referenceCopy.js";
 import { WAN_DEFAULT_MODEL, WAN_DEFAULT_REGION, WAN_MODELS, WAN_REGION_IDS } from "../plugins/generation/providers/wan/adapter.js";
 
 const COPY = {
@@ -100,19 +104,19 @@ const IMAGINE_COPY = {
 };
 
 const ATLAS_COPY = {
-  zh: { atlasDescription: "用自己的 API Key 生成图像与视频", atlasApiKey: "Atlas Cloud API Key", atlasConnect: "连接 Atlas Cloud", atlasNote: "图像使用 atlasart-2.0，视频使用 seedance-v1-pro-fast。Key 只保存在本次会话内存中，仅发送到 api.atlas.art。", atlasNetworkError: "无法连接 Atlas Cloud，请检查网络后重试。", atlasAuthError: "Atlas Cloud 拒绝了此 API Key，请检查后重试。", atlasRateLimited: "Atlas Cloud 正在限流，请稍等后重试。", atlasRequestFailed: "Atlas Cloud 未能完成请求，请重试。", atlasDownloadFailed: "结果已生成但下载失败，请重试。" },
-  en: { atlasDescription: "Generate images and video with your own API key", atlasApiKey: "Atlas Cloud API key", atlasConnect: "Connect Atlas Cloud", atlasNote: "Images use atlasart-2.0 and video uses seedance-v1-pro-fast. Your key stays in memory for this session and is sent only to api.atlas.art.", atlasNetworkError: "Could not reach Atlas Cloud. Check your connection and try again.", atlasAuthError: "Atlas Cloud rejected this API key. Check the key and try again.", atlasRateLimited: "Atlas Cloud is rate limiting requests. Wait a moment and try again.", atlasRequestFailed: "Atlas Cloud could not complete the request. Try again.", atlasDownloadFailed: "The result was generated but could not be downloaded. Try again." },
-  ja: { atlasDescription: "自分の API キーで画像と動画を生成", atlasApiKey: "Atlas Cloud API キー", atlasConnect: "Atlas Cloud に接続", atlasNote: "画像は atlasart-2.0、動画は seedance-v1-pro-fast を使用します。キーはこのセッションのメモリ内だけに保持され、api.atlas.art にのみ送信されます。", atlasNetworkError: "Atlas Cloud に接続できませんでした。接続を確認して再試行してください。", atlasAuthError: "Atlas Cloud がこの API キーを拒否しました。キーを確認して再試行してください。", atlasRateLimited: "Atlas Cloud がリクエストを制限しています。少し待って再試行してください。", atlasRequestFailed: "Atlas Cloud がリクエストを完了できませんでした。再試行してください。", atlasDownloadFailed: "結果は生成されましたがダウンロードできませんでした。再試行してください。" },
-  ko: { atlasDescription: "내 API 키로 이미지와 비디오 생성", atlasApiKey: "Atlas Cloud API 키", atlasConnect: "Atlas Cloud 연결", atlasNote: "이미지는 atlasart-2.0, 비디오는 seedance-v1-pro-fast을 사용합니다. 키는 이 세션 메모리에만 보관되며 api.atlas.art로만 전송됩니다.", atlasNetworkError: "Atlas Cloud에 연결할 수 없습니다. 연결을 확인하고 다시 시도하세요.", atlasAuthError: "Atlas Cloud가 이 API 키를 거부했습니다. 키를 확인하고 다시 시도하세요.", atlasRateLimited: "Atlas Cloud가 요청을 제한하고 있습니다. 잠시 기다렸다가 다시 시도하세요.", atlasRequestFailed: "Atlas Cloud가 요청을 완료하지 못했습니다. 다시 시도하세요.", atlasDownloadFailed: "결과는 생성되었지만 다운로드하지 못했습니다. 다시 시도하세요." },
-  es: { atlasDescription: "Genera imágenes y vídeo con tu propia clave API", atlasApiKey: "Clave API de Atlas Cloud", atlasConnect: "Conectar Atlas Cloud", atlasNote: "Las imágenes usan atlasart-2.0 y el vídeo seedance-v1-pro-fast. Tu clave queda en memoria durante esta sesión y solo se envía a api.atlas.art.", atlasNetworkError: "No se pudo conectar con Atlas Cloud. Revisa tu conexión e inténtalo de nuevo.", atlasAuthError: "Atlas Cloud rechazó esta clave API. Revisa la clave e inténtalo de nuevo.", atlasRateLimited: "Atlas Cloud está limitando las solicitudes. Espera un momento e inténtalo de nuevo.", atlasRequestFailed: "Atlas Cloud no pudo completar la solicitud. Inténtalo de nuevo.", atlasDownloadFailed: "El resultado se generó pero no se pudo descargar. Inténtalo de nuevo." },
-  fr: { atlasDescription: "Générez images et vidéos avec votre clé API", atlasApiKey: "Clé API Atlas Cloud", atlasConnect: "Connecter Atlas Cloud", atlasNote: "Images avec atlasart-2.0, vidéo avec seedance-v1-pro-fast. Votre clé reste en mémoire pour cette session et n’est envoyée qu’à api.atlas.art.", atlasNetworkError: "Impossible de joindre Atlas Cloud. Vérifiez votre connexion et réessayez.", atlasAuthError: "Atlas Cloud a rejeté cette clé API. Vérifiez la clé et réessayez.", atlasRateLimited: "Atlas Cloud limite les requêtes. Attendez un moment et réessayez.", atlasRequestFailed: "Atlas Cloud n’a pas pu terminer la requête. Réessayez.", atlasDownloadFailed: "Le résultat a été généré mais n’a pas pu être téléchargé. Réessayez." },
-  de: { atlasDescription: "Bilder und Video mit eigenem API-Schlüssel erzeugen", atlasApiKey: "Atlas Cloud-API-Schlüssel", atlasConnect: "Atlas Cloud verbinden", atlasNote: "Bilder nutzen atlasart-2.0, Video seedance-v1-pro-fast. Der Schlüssel bleibt nur im Sitzungsspeicher und geht nur an api.atlas.art.", atlasNetworkError: "Atlas Cloud war nicht erreichbar. Verbindung prüfen und erneut versuchen.", atlasAuthError: "Atlas Cloud hat diesen API-Schlüssel abgelehnt. Schlüssel prüfen und erneut versuchen.", atlasRateLimited: "Atlas Cloud begrenzt Anfragen. Kurz warten und erneut versuchen.", atlasRequestFailed: "Atlas Cloud konnte die Anfrage nicht abschließen. Erneut versuchen.", atlasDownloadFailed: "Das Ergebnis wurde erzeugt, konnte aber nicht heruntergeladen werden. Erneut versuchen." },
-  pt: { atlasDescription: "Gere imagens e vídeo com sua própria chave de API", atlasApiKey: "Chave de API do Atlas Cloud", atlasConnect: "Conectar Atlas Cloud", atlasNote: "Imagens usam atlasart-2.0 e vídeo usa seedance-v1-pro-fast. Sua chave fica na memória desta sessão e só é enviada para api.atlas.art.", atlasNetworkError: "Não foi possível conectar ao Atlas Cloud. Verifique sua conexão e tente novamente.", atlasAuthError: "O Atlas Cloud rejeitou esta chave de API. Verifique a chave e tente novamente.", atlasRateLimited: "O Atlas Cloud está limitando as solicitações. Aguarde um momento e tente novamente.", atlasRequestFailed: "O Atlas Cloud não conseguiu concluir a solicitação. Tente novamente.", atlasDownloadFailed: "O resultado foi gerado, mas não pôde ser baixado. Tente novamente." },
-  th: { atlasDescription: "สร้างภาพและวิดีโอด้วย API Key ของคุณ", atlasApiKey: "Atlas Cloud API Key", atlasConnect: "เชื่อมต่อ Atlas Cloud", atlasNote: "ภาพใช้ atlasart-2.0 วิดีโอใช้ seedance-v1-pro-fast คีย์อยู่ในหน่วยความจำของเซสชันนี้เท่านั้นและส่งไปยัง api.atlas.art เท่านั้น", atlasNetworkError: "เชื่อมต่อ Atlas Cloud ไม่ได้ โปรดตรวจสอบการเชื่อมต่อแล้วลองอีกครั้ง", atlasAuthError: "Atlas Cloud ปฏิเสธ API Key นี้ โปรดตรวจสอบคีย์แล้วลองอีกครั้ง", atlasRateLimited: "Atlas Cloud กำลังจำกัดคำขอ โปรดรอสักครู่แล้วลองอีกครั้ง", atlasRequestFailed: "Atlas Cloud ทำคำขอไม่สำเร็จ โปรดลองอีกครั้ง", atlasDownloadFailed: "สร้างผลลัพธ์แล้วแต่ดาวน์โหลดไม่ได้ โปรดลองอีกครั้ง" },
-  vi: { atlasDescription: "Tạo ảnh và video bằng API key của bạn", atlasApiKey: "API key Atlas Cloud", atlasConnect: "Kết nối Atlas Cloud", atlasNote: "Ảnh dùng atlasart-2.0, video dùng seedance-v1-pro-fast. Key chỉ nằm trong bộ nhớ phiên này và chỉ gửi tới api.atlas.art.", atlasNetworkError: "Không thể kết nối tới Atlas Cloud. Kiểm tra kết nối và thử lại.", atlasAuthError: "Atlas Cloud đã từ chối API key này. Kiểm tra key và thử lại.", atlasRateLimited: "Atlas Cloud đang giới hạn yêu cầu. Đợi một lát rồi thử lại.", atlasRequestFailed: "Atlas Cloud không thể hoàn thành yêu cầu. Thử lại.", atlasDownloadFailed: "Kết quả đã được tạo nhưng không tải xuống được. Thử lại." },
-  ru: { atlasDescription: "Генерация изображений и видео по вашему API-ключу", atlasApiKey: "API-ключ Atlas Cloud", atlasConnect: "Подключить Atlas Cloud", atlasNote: "Изображения: atlasart-2.0, видео: seedance-v1-pro-fast. Ключ хранится только в памяти сессии и отправляется только на api.atlas.art.", atlasNetworkError: "Не удалось подключиться к Atlas Cloud. Проверьте соединение и попробуйте снова.", atlasAuthError: "Atlas Cloud отклонил этот API-ключ. Проверьте ключ и попробуйте снова.", atlasRateLimited: "Atlas Cloud ограничивает запросы. Подождите немного и попробуйте снова.", atlasRequestFailed: "Atlas Cloud не смог завершить запрос. Попробуйте снова.", atlasDownloadFailed: "Результат создан, но его не удалось скачать. Попробуйте снова." },
-  it: { atlasDescription: "Genera immagini e video con la tua chiave API", atlasApiKey: "Chiave API Atlas Cloud", atlasConnect: "Connetti Atlas Cloud", atlasNote: "Immagini con atlasart-2.0, video con seedance-v1-pro-fast. La chiave resta in memoria per questa sessione e viene inviata solo a api.atlas.art.", atlasNetworkError: "Impossibile raggiungere Atlas Cloud. Controlla la connessione e riprova.", atlasAuthError: "Atlas Cloud ha rifiutato questa chiave API. Controlla la chiave e riprova.", atlasRateLimited: "Atlas Cloud sta limitando le richieste. Attendi un momento e riprova.", atlasRequestFailed: "Atlas Cloud non è riuscito a completare la richiesta. Riprova.", atlasDownloadFailed: "Il risultato è stato generato ma non è stato possibile scaricarlo. Riprova." },
-  id: { atlasDescription: "Buat gambar dan video dengan kunci API Anda", atlasApiKey: "Kunci API Atlas Cloud", atlasConnect: "Hubungkan Atlas Cloud", atlasNote: "Gambar memakai atlasart-2.0 dan video memakai seedance-v1-pro-fast. Kunci hanya disimpan di memori sesi ini dan hanya dikirim ke api.atlas.art.", atlasNetworkError: "Tidak dapat terhubung ke Atlas Cloud. Periksa koneksi Anda dan coba lagi.", atlasAuthError: "Atlas Cloud menolak kunci API ini. Periksa kunci dan coba lagi.", atlasRateLimited: "Atlas Cloud sedang membatasi permintaan. Tunggu sebentar dan coba lagi.", atlasRequestFailed: "Atlas Cloud tidak dapat menyelesaikan permintaan. Coba lagi.", atlasDownloadFailed: "Hasil telah dibuat tetapi tidak dapat diunduh. Coba lagi." },
+  zh: { atlasDescription: "用自己的 API Key 生成图像与视频", atlasApiKey: "Atlas Cloud API Key", atlasConnect: "连接 Atlas Cloud", atlasNote: "图像使用 FLUX Schnell，视频使用 seedance-v1-pro-fast。Key 只保存在本次会话内存中，仅发送到 api.atlascloud.ai。", atlasNetworkError: "无法连接 Atlas Cloud，请检查网络后重试。", atlasAuthError: "Atlas Cloud 拒绝了此 API Key，请检查后重试。", atlasRateLimited: "Atlas Cloud 正在限流，请稍等后重试。", atlasRequestFailed: "Atlas Cloud 未能完成请求，请重试。", atlasDownloadFailed: "结果已生成但下载失败，请重试。" },
+  en: { atlasDescription: "Generate images and video with your own API key", atlasApiKey: "Atlas Cloud API key", atlasConnect: "Connect Atlas Cloud", atlasNote: "Images use FLUX Schnell and video uses seedance-v1-pro-fast. Your key stays in memory for this session and is sent only to api.atlascloud.ai.", atlasNetworkError: "Could not reach Atlas Cloud. Check your connection and try again.", atlasAuthError: "Atlas Cloud rejected this API key. Check the key and try again.", atlasRateLimited: "Atlas Cloud is rate limiting requests. Wait a moment and try again.", atlasRequestFailed: "Atlas Cloud could not complete the request. Try again.", atlasDownloadFailed: "The result was generated but could not be downloaded. Try again." },
+  ja: { atlasDescription: "自分の API キーで画像と動画を生成", atlasApiKey: "Atlas Cloud API キー", atlasConnect: "Atlas Cloud に接続", atlasNote: "画像は FLUX Schnell、動画は seedance-v1-pro-fast を使用します。キーはこのセッションのメモリ内だけに保持され、api.atlascloud.ai にのみ送信されます。", atlasNetworkError: "Atlas Cloud に接続できませんでした。接続を確認して再試行してください。", atlasAuthError: "Atlas Cloud がこの API キーを拒否しました。キーを確認して再試行してください。", atlasRateLimited: "Atlas Cloud がリクエストを制限しています。少し待って再試行してください。", atlasRequestFailed: "Atlas Cloud がリクエストを完了できませんでした。再試行してください。", atlasDownloadFailed: "結果は生成されましたがダウンロードできませんでした。再試行してください。" },
+  ko: { atlasDescription: "내 API 키로 이미지와 비디오 생성", atlasApiKey: "Atlas Cloud API 키", atlasConnect: "Atlas Cloud 연결", atlasNote: "이미지는 FLUX Schnell, 비디오는 seedance-v1-pro-fast을 사용합니다. 키는 이 세션 메모리에만 보관되며 api.atlascloud.ai로만 전송됩니다.", atlasNetworkError: "Atlas Cloud에 연결할 수 없습니다. 연결을 확인하고 다시 시도하세요.", atlasAuthError: "Atlas Cloud가 이 API 키를 거부했습니다. 키를 확인하고 다시 시도하세요.", atlasRateLimited: "Atlas Cloud가 요청을 제한하고 있습니다. 잠시 기다렸다가 다시 시도하세요.", atlasRequestFailed: "Atlas Cloud가 요청을 완료하지 못했습니다. 다시 시도하세요.", atlasDownloadFailed: "결과는 생성되었지만 다운로드하지 못했습니다. 다시 시도하세요." },
+  es: { atlasDescription: "Genera imágenes y vídeo con tu propia clave API", atlasApiKey: "Clave API de Atlas Cloud", atlasConnect: "Conectar Atlas Cloud", atlasNote: "Las imágenes usan FLUX Schnell y el vídeo seedance-v1-pro-fast. Tu clave queda en memoria durante esta sesión y solo se envía a api.atlascloud.ai.", atlasNetworkError: "No se pudo conectar con Atlas Cloud. Revisa tu conexión e inténtalo de nuevo.", atlasAuthError: "Atlas Cloud rechazó esta clave API. Revisa la clave e inténtalo de nuevo.", atlasRateLimited: "Atlas Cloud está limitando las solicitudes. Espera un momento e inténtalo de nuevo.", atlasRequestFailed: "Atlas Cloud no pudo completar la solicitud. Inténtalo de nuevo.", atlasDownloadFailed: "El resultado se generó pero no se pudo descargar. Inténtalo de nuevo." },
+  fr: { atlasDescription: "Générez images et vidéos avec votre clé API", atlasApiKey: "Clé API Atlas Cloud", atlasConnect: "Connecter Atlas Cloud", atlasNote: "Images avec FLUX Schnell, vidéo avec seedance-v1-pro-fast. Votre clé reste en mémoire pour cette session et n’est envoyée qu’à api.atlascloud.ai.", atlasNetworkError: "Impossible de joindre Atlas Cloud. Vérifiez votre connexion et réessayez.", atlasAuthError: "Atlas Cloud a rejeté cette clé API. Vérifiez la clé et réessayez.", atlasRateLimited: "Atlas Cloud limite les requêtes. Attendez un moment et réessayez.", atlasRequestFailed: "Atlas Cloud n’a pas pu terminer la requête. Réessayez.", atlasDownloadFailed: "Le résultat a été généré mais n’a pas pu être téléchargé. Réessayez." },
+  de: { atlasDescription: "Bilder und Video mit eigenem API-Schlüssel erzeugen", atlasApiKey: "Atlas Cloud-API-Schlüssel", atlasConnect: "Atlas Cloud verbinden", atlasNote: "Bilder nutzen FLUX Schnell, Video seedance-v1-pro-fast. Der Schlüssel bleibt nur im Sitzungsspeicher und geht nur an api.atlascloud.ai.", atlasNetworkError: "Atlas Cloud war nicht erreichbar. Verbindung prüfen und erneut versuchen.", atlasAuthError: "Atlas Cloud hat diesen API-Schlüssel abgelehnt. Schlüssel prüfen und erneut versuchen.", atlasRateLimited: "Atlas Cloud begrenzt Anfragen. Kurz warten und erneut versuchen.", atlasRequestFailed: "Atlas Cloud konnte die Anfrage nicht abschließen. Erneut versuchen.", atlasDownloadFailed: "Das Ergebnis wurde erzeugt, konnte aber nicht heruntergeladen werden. Erneut versuchen." },
+  pt: { atlasDescription: "Gere imagens e vídeo com sua própria chave de API", atlasApiKey: "Chave de API do Atlas Cloud", atlasConnect: "Conectar Atlas Cloud", atlasNote: "Imagens usam FLUX Schnell e vídeo usa seedance-v1-pro-fast. Sua chave fica na memória desta sessão e só é enviada para api.atlascloud.ai.", atlasNetworkError: "Não foi possível conectar ao Atlas Cloud. Verifique sua conexão e tente novamente.", atlasAuthError: "O Atlas Cloud rejeitou esta chave de API. Verifique a chave e tente novamente.", atlasRateLimited: "O Atlas Cloud está limitando as solicitações. Aguarde um momento e tente novamente.", atlasRequestFailed: "O Atlas Cloud não conseguiu concluir a solicitação. Tente novamente.", atlasDownloadFailed: "O resultado foi gerado, mas não pôde ser baixado. Tente novamente." },
+  th: { atlasDescription: "สร้างภาพและวิดีโอด้วย API Key ของคุณ", atlasApiKey: "Atlas Cloud API Key", atlasConnect: "เชื่อมต่อ Atlas Cloud", atlasNote: "ภาพใช้ FLUX Schnell วิดีโอใช้ seedance-v1-pro-fast คีย์อยู่ในหน่วยความจำของเซสชันนี้เท่านั้นและส่งไปยัง api.atlascloud.ai เท่านั้น", atlasNetworkError: "เชื่อมต่อ Atlas Cloud ไม่ได้ โปรดตรวจสอบการเชื่อมต่อแล้วลองอีกครั้ง", atlasAuthError: "Atlas Cloud ปฏิเสธ API Key นี้ โปรดตรวจสอบคีย์แล้วลองอีกครั้ง", atlasRateLimited: "Atlas Cloud กำลังจำกัดคำขอ โปรดรอสักครู่แล้วลองอีกครั้ง", atlasRequestFailed: "Atlas Cloud ทำคำขอไม่สำเร็จ โปรดลองอีกครั้ง", atlasDownloadFailed: "สร้างผลลัพธ์แล้วแต่ดาวน์โหลดไม่ได้ โปรดลองอีกครั้ง" },
+  vi: { atlasDescription: "Tạo ảnh và video bằng API key của bạn", atlasApiKey: "API key Atlas Cloud", atlasConnect: "Kết nối Atlas Cloud", atlasNote: "Ảnh dùng FLUX Schnell, video dùng seedance-v1-pro-fast. Key chỉ nằm trong bộ nhớ phiên này và chỉ gửi tới api.atlascloud.ai.", atlasNetworkError: "Không thể kết nối tới Atlas Cloud. Kiểm tra kết nối và thử lại.", atlasAuthError: "Atlas Cloud đã từ chối API key này. Kiểm tra key và thử lại.", atlasRateLimited: "Atlas Cloud đang giới hạn yêu cầu. Đợi một lát rồi thử lại.", atlasRequestFailed: "Atlas Cloud không thể hoàn thành yêu cầu. Thử lại.", atlasDownloadFailed: "Kết quả đã được tạo nhưng không tải xuống được. Thử lại." },
+  ru: { atlasDescription: "Генерация изображений и видео по вашему API-ключу", atlasApiKey: "API-ключ Atlas Cloud", atlasConnect: "Подключить Atlas Cloud", atlasNote: "Изображения: FLUX Schnell, видео: seedance-v1-pro-fast. Ключ хранится только в памяти сессии и отправляется только на api.atlascloud.ai.", atlasNetworkError: "Не удалось подключиться к Atlas Cloud. Проверьте соединение и попробуйте снова.", atlasAuthError: "Atlas Cloud отклонил этот API-ключ. Проверьте ключ и попробуйте снова.", atlasRateLimited: "Atlas Cloud ограничивает запросы. Подождите немного и попробуйте снова.", atlasRequestFailed: "Atlas Cloud не смог завершить запрос. Попробуйте снова.", atlasDownloadFailed: "Результат создан, но его не удалось скачать. Попробуйте снова." },
+  it: { atlasDescription: "Genera immagini e video con la tua chiave API", atlasApiKey: "Chiave API Atlas Cloud", atlasConnect: "Connetti Atlas Cloud", atlasNote: "Immagini con FLUX Schnell, video con seedance-v1-pro-fast. La chiave resta in memoria per questa sessione e viene inviata solo a api.atlascloud.ai.", atlasNetworkError: "Impossibile raggiungere Atlas Cloud. Controlla la connessione e riprova.", atlasAuthError: "Atlas Cloud ha rifiutato questa chiave API. Controlla la chiave e riprova.", atlasRateLimited: "Atlas Cloud sta limitando le richieste. Attendi un momento e riprova.", atlasRequestFailed: "Atlas Cloud non è riuscito a completare la richiesta. Riprova.", atlasDownloadFailed: "Il risultato è stato generato ma non è stato possibile scaricarlo. Riprova." },
+  id: { atlasDescription: "Buat gambar dan video dengan kunci API Anda", atlasApiKey: "Kunci API Atlas Cloud", atlasConnect: "Hubungkan Atlas Cloud", atlasNote: "Gambar memakai FLUX Schnell dan video memakai seedance-v1-pro-fast. Kunci hanya disimpan di memori sesi ini dan hanya dikirim ke api.atlascloud.ai.", atlasNetworkError: "Tidak dapat terhubung ke Atlas Cloud. Periksa koneksi Anda dan coba lagi.", atlasAuthError: "Atlas Cloud menolak kunci API ini. Periksa kunci dan coba lagi.", atlasRateLimited: "Atlas Cloud sedang membatasi permintaan. Tunggu sebentar dan coba lagi.", atlasRequestFailed: "Atlas Cloud tidak dapat menyelesaikan permintaan. Coba lagi.", atlasDownloadFailed: "Hasil telah dibuat tetapi tidak dapat diunduh. Coba lagi." },
 };
 
 const MAGIC_HOUR_COPY = {
@@ -195,15 +199,9 @@ const HARYAI_COPY = {
   id: { haryaiDescription: "Buat video dengan kunci API Anda", haryaiApiKey: "Kunci API HaryAI", haryaiConnect: "Hubungkan HaryAI", haryaiGetKey: "Dapatkan kunci API", haryaiNote: "Daftar model berasal dari HaryAI. Kunci hanya disimpan di memori selama sesi ini dan hanya dikirim ke api.haryai.com.", haryaiImageVideo: "Gambar ke video", haryaiFirstFrame: "Bingkai pertama", haryaiResolution: "Resolusi", haryaiNetworkError: "Tidak dapat menghubungi HaryAI. Periksa koneksi lalu coba lagi.", haryaiAuthError: "HaryAI menolak kunci API ini. Periksa kunci lalu coba lagi.", haryaiRefused: "HaryAI tidak menerima permintaan ini", haryaiFailed: "HaryAI tidak dapat membuat video ini", haryaiSubmitUnclear: "HaryAI belum mengonfirmasi apakah video ini sudah dimulai. Periksa dasbor HaryAI sebelum membuat lagi agar tidak membayar dua kali.", haryaiUnresolved: "HaryAI belum mengonfirmasi hasilnya dan video mungkin masih dibuat. Biarkan halaman ini terbuka lalu buat lagi dengan pengaturan yang sama untuk mengambilnya. Ini tidak memulai video kedua.", haryaiDownloadFailed: "Video sudah siap, tetapi tidak dapat diunduh. Biarkan halaman ini terbuka lalu buat lagi dengan pengaturan yang sama untuk mengunduhnya. Ini tidak memulai video kedua." },
 };
 
-// Wan copy: English and Chinese; other languages fall back to English.
-const WAN_COPY = {
-  zh: { wanDescription: "阿里云百炼 Wan 3.0 / 2.7 文生视频与图生视频", wanApiKey: "百炼 API Key", wanRegion: "地域", wanWorkspace: "Workspace ID（可选）", wanConnect: "连接 Wan", wanGetKey: "获取 API Key", wanNote: "费用由你的阿里云账户支付。Key 只保存在本次会话内存中，经本机编辑器转发到 aliyuncs.com，不会发往其他地址。结果视频链接 24 小时后失效，生成后会立即存入 My assets。", wanResolution: "分辨率", wanAudio: "生成声音", wanNetworkError: "无法连接阿里云百炼，请用 npm run dev、npm run preview 或 npm run chat:serve 启动编辑器。", wanRelayMissing: "Wan 转发服务未运行。请用 npm run dev、npm run preview 或 npm run chat:serve 启动编辑器。", wanAuthError: "百炼拒绝了此 API Key，或 Key 不属于所选地域。", wanConnectUnverified: "百炼未能确认此 Key 可在所选地域和 Workspace 中使用。请检查地域和 Workspace ID 后重试。",wanWorkspaceError: "所选地域需要填写 Workspace ID（如 ws-xxxx）。", wanRateLimited: "百炼正在限流，请稍等后重试。", wanCredits: "阿里云账户余额或免费额度不足。", wanRequestFailed: "Wan 未能完成请求，请重试。", wanDownloadFailed: "视频已生成但下载失败，请重试。" },
-  en: { wanDescription: "Alibaba Cloud Model Studio: Wan 3.0 / 2.7 text-to-video and image-to-video", wanApiKey: "Model Studio API key", wanRegion: "Region", wanWorkspace: "Workspace ID (optional)", wanConnect: "Connect Wan", wanGetKey: "Get an API key", wanNote: "Your Alibaba Cloud account pays for each video. The key stays in this session's memory and is relayed by this editor only to aliyuncs.com. Result links expire after 24 hours, so each video is saved to My assets right away.", wanResolution: "Resolution", wanAudio: "Generate sound", wanNetworkError: "Could not reach Alibaba Cloud Model Studio. Start the editor with npm run dev, npm run preview or npm run chat:serve.", wanRelayMissing: "The Wan relay is not running. Start the editor with npm run dev, npm run preview or npm run chat:serve.", wanAuthError: "Model Studio rejected this API key, or the key belongs to another region.", wanConnectUnverified: "Model Studio did not confirm this key for the chosen region and workspace. Check the region and workspace ID, then try again.",wanWorkspaceError: "This region needs the workspace ID (like ws-xxxx).", wanRateLimited: "Model Studio is rate limiting requests. Wait a moment and try again.", wanCredits: "This Alibaba Cloud account has no balance or free quota left for this model.", wanRequestFailed: "Wan could not complete the request. Try again.", wanDownloadFailed: "The video was generated but could not be downloaded. Try again." },
-};
-
 function getCopy(language) {
   const key = String(language || "en").toLowerCase();
-  return { ...(COPY[key] || COPY.en), ...(AUTH_RECOVERY_COPY[key] || AUTH_RECOVERY_COPY.en), ...(LOCAL_COPY[key] || LOCAL_COPY.en), ...(IMAGINE_COPY[key] || IMAGINE_COPY.en), ...(ATLAS_COPY[key] || ATLAS_COPY.en), ...(MAGIC_HOUR_COPY[key] || MAGIC_HOUR_COPY.en), ...(MARTLLM_COPY[key] || MARTLLM_COPY.en), ...(LOOPLING_COPY[key] || LOOPLING_COPY.en), ...(STUDIO_ROUTER_COPY[key] || STUDIO_ROUTER_COPY.en), ...(HARYAI_COPY[key] || HARYAI_COPY.en), ...(WAN_COPY[key] || WAN_COPY.en) };
+  return { ref: REFERENCE_COPY[key] || REFERENCE_COPY.en, ...(COPY[key] || COPY.en), ...(AUTH_RECOVERY_COPY[key] || AUTH_RECOVERY_COPY.en), ...(LOCAL_COPY[key] || LOCAL_COPY.en), ...(IMAGINE_COPY[key] || IMAGINE_COPY.en), ...(ATLAS_COPY[key] || ATLAS_COPY.en), ...(MAGIC_HOUR_COPY[key] || MAGIC_HOUR_COPY.en), ...(MARTLLM_COPY[key] || MARTLLM_COPY.en), ...(LOOPLING_COPY[key] || LOOPLING_COPY.en), ...(STUDIO_ROUTER_COPY[key] || STUDIO_ROUTER_COPY.en), ...(HARYAI_COPY[key] || HARYAI_COPY.en), ...(WAN_COPY[key] || WAN_COPY.en) };
 }
 
 function getWanError(copy, code, fallback) {
@@ -347,7 +345,7 @@ function AuthDialog({ copy, busy, error, onCancel, onContinue }) {
   );
 }
 
-function JobStatus({ copy, plugins, errorMessage }) {
+function JobStatus({ copy, plugins, errorMessage, stoppedLabel }) {
   if (!(["queued", "running", "complete", "cancelled", "error"].includes(plugins.job.state))) return null;
   const complete = plugins.job.state === "complete";
   const cancelled = plugins.job.state === "cancelled";
@@ -355,8 +353,8 @@ function JobStatus({ copy, plugins, errorMessage }) {
   const progress = Number.isFinite(plugins.job.progress) ? plugins.job.progress : null;
   return (
     <div className={`plugin-job ${complete ? "is-complete" : ""} ${cancelled ? "is-cancelled" : ""} ${error ? "is-error" : ""}`}>
-      <div><span>{complete ? <CheckCircle size={17} weight="fill" /> : error || cancelled ? <X size={17} /> : <SpinnerGap className="spin" size={17} />}{complete ? copy.resultSaved : cancelled ? copy.cancelJob : error ? copy.jobError : copy.generating}</span><strong>{progress === null || error || cancelled ? "" : `${progress}%`}</strong></div>
-      {!error && !cancelled ? <i className={progress === null ? "is-indeterminate" : ""}><span style={progress === null ? undefined : { width: `${progress}%` }} /></i> : error ? <p>{errorMessage || plugins.job.message}</p> : null}
+      <div><span>{complete ? <CheckCircle size={17} weight="fill" /> : error || cancelled ? <X size={17} /> : <SpinnerGap className="spin" size={17} />}{complete ? copy.resultSaved : cancelled ? (stoppedLabel || copy.cancelJob) : error ? copy.jobError : copy.generating}</span><strong>{progress === null || error || cancelled ? "" : `${progress}%`}</strong></div>
+      {!error && !cancelled ? <i className={progress === null ? "is-indeterminate" : ""}><span style={progress === null ? undefined : { width: `${progress}%` }} /></i> : error ? <p>{(String(plugins.job.errorCode || "").startsWith("reference_") && copy.ref[plugins.job.errorCode.slice(10)]) || errorMessage || plugins.job.message}</p> : null}
       {complete ? <button type="button" onClick={plugins.openGeneratedAsset}>{copy.openAssets}<ArrowSquareOut size={15} /></button> : null}
     </div>
   );
@@ -377,7 +375,9 @@ export function PluginCatalogPanel({ language, plugins, onOpenInspector }) {
           return (
             <button key={plugin.id} type="button" className={`plugin-card is-${plugin.tone} ${selected ? "is-selected" : ""}`} onClick={() => { plugins.setSelectedPluginId(plugin.id); onOpenInspector?.(); }}>
               <span className={`plugin-brand-mark is-${plugin.tone}`}><plugin.Icon size={21} weight="duotone" /></span>
-              <span className="plugin-card-copy"><strong>{plugin.displayName}</strong><em>{plugin.descriptionKey ? copy[plugin.descriptionKey] : copy.capability}</em><small>{plugin.badges.map((item) => <i key={item}>{item}</i>)}</small></span>
+              <span className="plugin-card-copy"><strong>{plugin.displayName}</strong><em>{plugin.descriptionKey ? copy[plugin.descriptionKey] : copy.capability}</em><small>{plugin.badges.map((item) => <i key={item}>{item}</i>)}
+                {plugin.capabilities.includes(REFERENCE_MODE) && <i title={copy.ref.mode}>R2V</i>}
+                {plugin.capabilities.includes(EDIT_MODE) && <i title={copy.ref.edit}>V2V</i>}</small></span>
               <span className={`plugin-state ${connected ? "is-connected" : "is-available"}`}>{connected ? <CheckCircle size={13} weight="fill" /> : null}{connected ? copy.connected : copy.available}</span>
             </button>
           );
@@ -385,6 +385,27 @@ export function PluginCatalogPanel({ language, plugins, onOpenInspector }) {
       </div>
       <div className="plugin-catalog-footnote"><PlugsConnected size={16} /><span>{GENERATION_PROVIDERS.map((plugin) => plugin.displayName).join(" · ")}</span></div>
     </div>
+  );
+}
+
+const providerErrors = {
+  imagineart: getImagineArtError, atlascloud: getAtlasCloudError, magichour: getMagicHourError,
+  martllm: getMartLLMError, loopling: getLooplingError, studiorouter: getStudioRouterError,
+  haryai: getHaryAIError, wan: getWanError,
+};
+
+function GenerationBody({ copy, plugins, mode, setMode, modes, prompt, setPrompt, children }) {
+  const id = plugins.selectedPluginId;
+  const isReference = mode === REFERENCE_MODE || mode === EDIT_MODE;
+  const errorMessage = providerErrors[id]?.(copy, String(plugins.job.errorCode || ""), copy.ref.failed) || copy.ref.failed;
+  return (
+    <>
+      <GenerationModes {...{ copy, plugins, mode, setMode, modes }} />
+      {isReference ? (
+        <ReferenceForm {...{ copy, plugins, mode, prompt, setPrompt }}
+          status={plugins.job.providerId === id ? <JobStatus {...{ copy, plugins, errorMessage }} stoppedLabel={id === "studiorouter" ? copy.cancelJob : copy.ref.stopped} /> : null} />
+      ) : children}
+    </>
   );
 }
 
@@ -420,13 +441,14 @@ function PuterInspector({ copy, plugins }) {
   return (
     <div className="plugin-generator">
       <div className="plugin-connected-banner"><span><CheckCircle size={18} weight="fill" /><strong>Puter.js</strong>{connection.user?.username ? <em>@{connection.user.username}</em> : null}</span><button type="button" onClick={plugins.disconnectPuter}>{copy.disconnect}</button></div>
-      <label className="plugin-field"><span>{copy.mode}</span><div className="plugin-mode-tabs"><button type="button" className={mode === "text-to-video" ? "is-active" : ""} onClick={() => setMode("text-to-video")}>{copy.textVideo}</button><button type="button" className={mode === "text-to-image" ? "is-active" : ""} onClick={() => setMode("text-to-image")}>{copy.textImage}</button></div></label>
-      <label className="plugin-field"><span>{copy.prompt}</span><textarea value={prompt} onChange={(event) => setPrompt(event.target.value)} placeholder={copy.placeholder} maxLength={800} /><small>{prompt.length}/800</small></label>
-      {mode === "text-to-video" ? <div className="plugin-field-row"><label className="plugin-field"><span>{copy.ratio}</span><select value={ratio} onChange={(event) => setRatio(event.target.value)}><option>16:9</option><option>9:16</option></select></label><label className="plugin-field"><span>{copy.duration}</span><select value={duration} onChange={(event) => setDuration(event.target.value)}><option value="4">4s</option><option value="8">8s</option></select></label></div> : null}
-      <label className="plugin-field"><span>{copy.model}</span>{mode === "text-to-video" ? <select value={videoModel} onChange={(event) => setVideoModel(event.target.value)}><option value="sora-2">OpenAI · Sora 2</option><option value="veo-3.0-fast-generate-001">Google · Veo 3 Fast</option></select> : <select value={imageModel} onChange={(event) => setImageModel(event.target.value)}><option value="gpt-image-1-mini">OpenAI · GPT Image</option><option value="grok-imagine-image">xAI · Grok Imagine</option></select>}</label>
-      <JobStatus copy={copy} plugins={plugins} />
-      <button type="button" className="plugin-button primary wide generation" disabled={!prompt.trim() || running} onClick={() => plugins.generateWithPuter({ mode, prompt, ratio, duration: Number(duration), model })}>{running ? <SpinnerGap className="spin" size={18} /> : <MagicWand size={18} weight="fill" />}{running ? copy.generating : copy.generate}</button>
-      <p className="plugin-prototype-note">{copy.puterNote}</p>
+      <GenerationBody {...{ copy, plugins, mode, setMode, prompt, setPrompt }} modes={[["text-to-video", copy.textVideo], ["text-to-image", copy.textImage]]}>
+        <label className="plugin-field"><span>{copy.prompt}</span><textarea value={prompt} onChange={(event) => setPrompt(event.target.value)} placeholder={copy.placeholder} maxLength={800} /><small>{prompt.length}/800</small></label>
+        {mode === "text-to-video" ? <div className="plugin-field-row"><label className="plugin-field"><span>{copy.ratio}</span><select value={ratio} onChange={(event) => setRatio(event.target.value)}><option>16:9</option><option>9:16</option></select></label><label className="plugin-field"><span>{copy.duration}</span><select value={duration} onChange={(event) => setDuration(event.target.value)}><option value="4">4s</option><option value="8">8s</option></select></label></div> : null}
+        <label className="plugin-field"><span>{copy.model}</span>{mode === "text-to-video" ? <select value={videoModel} onChange={(event) => setVideoModel(event.target.value)}><option value="sora-2">OpenAI · Sora 2</option><option value="veo-3.0-fast-generate-001">Google · Veo 3 Fast</option></select> : <select value={imageModel} onChange={(event) => setImageModel(event.target.value)}><option value="gpt-image-1-mini">OpenAI · GPT Image</option><option value="grok-imagine-image">xAI · Grok Imagine</option></select>}</label>
+        <JobStatus copy={copy} plugins={plugins} />
+        <button type="button" className="plugin-button primary wide generation" disabled={!prompt.trim() || running} onClick={() => plugins.generateWithPuter({ mode, prompt, ratio, duration: Number(duration), model })}>{running ? <SpinnerGap className="spin" size={18} /> : <MagicWand size={18} weight="fill" />}{running ? copy.generating : copy.generate}</button>
+        <p className="plugin-prototype-note">{copy.puterNote}</p>
+      </GenerationBody>
     </div>
   );
 }
@@ -480,17 +502,24 @@ function ComfyUIInspector({ copy, plugins }) {
   const [negativePrompt, setNegativePrompt] = useState("");
   const [seed, setSeed] = useState("-1");
   const connection = plugins.connections.comfyui;
+  const [clip, setClip] = useState(null);
+  const usesVideo = useMemo(() => workflowTakesVideo(workflowTemplate), [workflowTemplate]);
+  const model = referenceModels("comfyui")[0];
+  const invalid = usesVideo && (!clip?.info || referenceProblem(model, clip.source, clip.info));
   if (connection.state !== "connected") {
     return <LocalConnectionView copy={copy} name="ComfyUI" tone="mint" Icon={PlugsConnected} connection={connection} endpoint={endpoint} setEndpoint={setEndpoint} defaultEndpoint="http://127.0.0.1:8188" onConnect={plugins.connectComfyUI} description={copy.comfyDescription} capabilities={[{ icon: PlugsConnected, label: copy.cardWorkflow }, { icon: ImageSquare, label: "T2I" }, { icon: VideoCamera, label: "T2V" }]} />;
   }
   return (
     <div className="plugin-generator">
-      <LocalConnectedBanner copy={copy} name="ComfyUI" endpoint={connection.endpoint} onDisconnect={() => plugins.disconnectLocal("comfyui")} />
+      <LocalConnectedBanner copy={copy} name="ComfyUI" endpoint={connection.endpoint} onDisconnect={() => { setClip(null); plugins.disconnectLocal("comfyui"); }} />
       <label className="plugin-field"><span>{copy.prompt}</span><textarea value={prompt} onChange={(event) => setPrompt(event.target.value)} placeholder={copy.placeholder} maxLength={1600} /><small>{prompt.length}/1600</small></label>
       <label className="plugin-field"><span>{copy.negativePrompt}</span><input value={negativePrompt} onChange={(event) => setNegativePrompt(event.target.value)} placeholder={copy.negativePlaceholder} /></label>
       <label className="plugin-field"><span>{copy.seed}</span><input type="number" value={seed} onChange={(event) => setSeed(event.target.value)} /></label>
       <label className="plugin-field plugin-workflow-field"><span>{copy.comfyWorkflow}</span><textarea value={workflowTemplate} onChange={(event) => setWorkflowTemplate(event.target.value)} placeholder={copy.workflowPlaceholder} spellCheck={false} /><p>{copy.comfyWorkflowHelp}</p></label>
-      <LocalJobActions copy={copy} plugins={plugins} disabled={!workflowTemplate.trim()} onGenerate={() => plugins.generateWithComfyUI({ workflowTemplate, prompt, negativePrompt, seed })} />
+      <p className="plugin-prototype-note">{copy.ref.workflowHint}</p>
+      {usesVideo && <VideoSource {...{ copy, plugins, model, clip, setClip }} disabled={["queued", "running"].includes(plugins.job.state)} />}
+      <LocalJobActions copy={copy} plugins={plugins} disabled={!workflowTemplate.trim() || !!invalid}
+        onGenerate={() => plugins.generateWithComfyUI({ workflowTemplate, prompt, negativePrompt, seed, referenceVideo: usesVideo ? clip.source : undefined })} />
       <p className="plugin-prototype-note">{copy.comfyNote}</p>
     </div>
   );
@@ -557,12 +586,13 @@ function ImagineArtInspector({ copy, plugins }) {
   return (
     <div className="plugin-generator">
       <div className="plugin-connected-banner"><span><CheckCircle size={18} weight="fill" /><strong>ImagineArt</strong></span><button type="button" onClick={() => { setApiKey(""); plugins.disconnectImagineArt(); }}>{copy.disconnect}</button></div>
-      <label className="plugin-field"><span>{copy.mode}</span><div className="plugin-mode-tabs"><button type="button" className={mode === "text-to-image" ? "is-active" : ""} onClick={() => setMode("text-to-image")}>{copy.textImage}</button><button type="button" className={mode === "text-to-video" ? "is-active" : ""} onClick={() => setMode("text-to-video")}>{copy.textVideo}</button></div></label>
-      <label className="plugin-field"><span>{copy.prompt}</span><textarea value={prompt} onChange={(event) => setPrompt(event.target.value)} placeholder={copy.placeholder} maxLength={2000} /><small>{prompt.length}/2000</small></label>
-      <div className="plugin-field-row"><label className="plugin-field"><span>{copy.ratio}</span><select value={ratio} onChange={(event) => setRatio(event.target.value)}><option>16:9</option><option>9:16</option><option>1:1</option><option>4:3</option><option>3:4</option></select></label>{mode === "text-to-video" ? <label className="plugin-field"><span>{copy.duration}</span><select value={duration} onChange={(event) => setDuration(event.target.value)}><option value="5">5s</option><option value="10">10s</option></select></label> : null}</div>
-      {plugins.job.providerId === "imagineart" ? <JobStatus copy={copy} plugins={plugins} errorMessage={getImagineArtError(copy, plugins.job.errorCode, plugins.job.message)} /> : null}
-      <button type="button" className="plugin-button primary wide generation" disabled={!prompt.trim() || running} onClick={() => plugins.generateWithImagineArt({ mode, prompt, ratio, duration: Number(duration) })}>{running ? <SpinnerGap className="spin" size={18} /> : <Sparkle size={18} weight="fill" />}{running ? copy.generating : copy.generate}</button>
-      <p className="plugin-prototype-note">{copy.imagineNote}</p>
+      <GenerationBody {...{ copy, plugins, mode, setMode, prompt, setPrompt }} modes={[["text-to-image", copy.textImage], ["text-to-video", copy.textVideo]]}>
+        <label className="plugin-field"><span>{copy.prompt}</span><textarea value={prompt} onChange={(event) => setPrompt(event.target.value)} placeholder={copy.placeholder} maxLength={2000} /><small>{prompt.length}/2000</small></label>
+        <div className="plugin-field-row"><label className="plugin-field"><span>{copy.ratio}</span><select value={ratio} onChange={(event) => setRatio(event.target.value)}><option>16:9</option><option>9:16</option><option>1:1</option><option>4:3</option><option>3:4</option></select></label>{mode === "text-to-video" ? <label className="plugin-field"><span>{copy.duration}</span><select value={duration} onChange={(event) => setDuration(event.target.value)}><option value="5">5s</option><option value="10">10s</option></select></label> : null}</div>
+        {plugins.job.providerId === "imagineart" ? <JobStatus copy={copy} plugins={plugins} errorMessage={getImagineArtError(copy, plugins.job.errorCode, plugins.job.message)} /> : null}
+        <button type="button" className="plugin-button primary wide generation" disabled={!prompt.trim() || running} onClick={() => plugins.generateWithImagineArt({ mode, prompt, ratio, duration: Number(duration) })}>{running ? <SpinnerGap className="spin" size={18} /> : <Sparkle size={18} weight="fill" />}{running ? copy.generating : copy.generate}</button>
+        <p className="plugin-prototype-note">{copy.imagineNote}</p>
+      </GenerationBody>
     </div>
   );
 }
@@ -592,12 +622,13 @@ function AtlasCloudInspector({ copy, plugins }) {
   return (
     <div className="plugin-generator">
       <div className="plugin-connected-banner"><span><CheckCircle size={18} weight="fill" /><strong>Atlas Cloud</strong></span><button type="button" onClick={() => { setApiKey(""); plugins.disconnectAtlasCloud(); }}>{copy.disconnect}</button></div>
-      <label className="plugin-field"><span>{copy.mode}</span><div className="plugin-mode-tabs"><button type="button" className={mode === "text-to-image" ? "is-active" : ""} onClick={() => setMode("text-to-image")}>{copy.textImage}</button><button type="button" className={mode === "text-to-video" ? "is-active" : ""} onClick={() => setMode("text-to-video")}>{copy.textVideo}</button></div></label>
-      <label className="plugin-field"><span>{copy.prompt}</span><textarea value={prompt} onChange={(event) => setPrompt(event.target.value)} placeholder={copy.placeholder} maxLength={2000} /><small>{prompt.length}/2000</small></label>
-      <div className="plugin-field-row"><label className="plugin-field"><span>{copy.ratio}</span><select value={ratio} onChange={(event) => setRatio(event.target.value)}><option>16:9</option><option>9:16</option><option>1:1</option><option>4:3</option><option>3:4</option></select></label>{mode === "text-to-video" ? <label className="plugin-field"><span>{copy.duration}</span><select value={duration} onChange={(event) => setDuration(event.target.value)}><option value="5">5s</option><option value="10">10s</option></select></label> : null}</div>
-      {plugins.job.providerId === "atlascloud" ? <JobStatus copy={copy} plugins={plugins} errorMessage={getAtlasCloudError(copy, plugins.job.errorCode, plugins.job.message)} /> : null}
-      <button type="button" className="plugin-button primary wide generation" disabled={!prompt.trim() || running} onClick={() => plugins.generateWithAtlasCloud({ mode, prompt, ratio, duration: Number(duration) })}>{running ? <SpinnerGap className="spin" size={18} /> : <Cloud size={18} weight="fill" />}{running ? copy.generating : copy.generate}</button>
-      <p className="plugin-prototype-note">{copy.atlasNote}</p>
+      <GenerationBody {...{ copy, plugins, mode, setMode, prompt, setPrompt }} modes={[["text-to-image", copy.textImage], ["text-to-video", copy.textVideo]]}>
+        <label className="plugin-field"><span>{copy.prompt}</span><textarea value={prompt} onChange={(event) => setPrompt(event.target.value)} placeholder={copy.placeholder} maxLength={2000} /><small>{prompt.length}/2000</small></label>
+        <div className="plugin-field-row"><label className="plugin-field"><span>{copy.ratio}</span><select value={ratio} onChange={(event) => setRatio(event.target.value)}><option>16:9</option><option>9:16</option><option>1:1</option><option>4:3</option><option>3:4</option></select></label>{mode === "text-to-video" ? <label className="plugin-field"><span>{copy.duration}</span><select value={duration} onChange={(event) => setDuration(event.target.value)}><option value="5">5s</option><option value="10">10s</option></select></label> : null}</div>
+        {plugins.job.providerId === "atlascloud" ? <JobStatus copy={copy} plugins={plugins} errorMessage={getAtlasCloudError(copy, plugins.job.errorCode, plugins.job.message)} /> : null}
+        <button type="button" className="plugin-button primary wide generation" disabled={!prompt.trim() || running} onClick={() => plugins.generateWithAtlasCloud({ mode, prompt, ratio, duration: Number(duration) })}>{running ? <SpinnerGap className="spin" size={18} /> : <Cloud size={18} weight="fill" />}{running ? copy.generating : copy.generate}</button>
+        <p className="plugin-prototype-note">{copy.atlasNote}</p>
+      </GenerationBody>
     </div>
   );
 }
@@ -628,12 +659,13 @@ function MagicHourInspector({ copy, plugins }) {
   return (
     <div className="plugin-generator">
       <div className="plugin-connected-banner"><span><CheckCircle size={18} weight="fill" /><strong>Magic Hour</strong></span><button type="button" onClick={() => { setApiKey(""); plugins.disconnectMagicHour(); }}>{copy.disconnect}</button></div>
-      <label className="plugin-field"><span>{copy.mode}</span><div className="plugin-mode-tabs"><button type="button" className={mode === "text-to-image" ? "is-active" : ""} onClick={() => setMode("text-to-image")}>{copy.textImage}</button><button type="button" className={mode === "text-to-video" ? "is-active" : ""} onClick={() => setMode("text-to-video")}>{copy.textVideo}</button></div></label>
-      <label className="plugin-field"><span>{copy.prompt}</span><textarea value={prompt} onChange={(event) => setPrompt(event.target.value)} placeholder={copy.placeholder} maxLength={2000} /><small>{prompt.length}/2000</small></label>
-      <div className="plugin-field-row"><label className="plugin-field"><span>{copy.ratio}</span><select value={ratio} onChange={(event) => setRatio(event.target.value)}><option>16:9</option><option>9:16</option><option>1:1</option></select></label>{mode === "text-to-video" ? <label className="plugin-field"><span>{copy.duration}</span><select value={duration} onChange={(event) => setDuration(event.target.value)}><option value="5">5s</option><option value="10">10s</option></select></label> : null}</div>
-      {plugins.job.providerId === "magichour" ? <JobStatus copy={copy} plugins={plugins} errorMessage={getMagicHourError(copy, plugins.job.errorCode, plugins.job.message)} /> : null}
-      <button type="button" className="plugin-button primary wide generation" disabled={!prompt.trim() || running} onClick={() => plugins.generateWithMagicHour({ mode, prompt, ratio, duration: Number(duration) })}>{running ? <SpinnerGap className="spin" size={18} /> : <FilmSlate size={18} weight="fill" />}{running ? copy.generating : copy.generate}</button>
-      <p className="plugin-prototype-note">{copy.magicHourNote}</p>
+      <GenerationBody {...{ copy, plugins, mode, setMode, prompt, setPrompt }} modes={[["text-to-image", copy.textImage], ["text-to-video", copy.textVideo]]}>
+        <label className="plugin-field"><span>{copy.prompt}</span><textarea value={prompt} onChange={(event) => setPrompt(event.target.value)} placeholder={copy.placeholder} maxLength={2000} /><small>{prompt.length}/2000</small></label>
+        <div className="plugin-field-row"><label className="plugin-field"><span>{copy.ratio}</span><select value={ratio} onChange={(event) => setRatio(event.target.value)}><option>16:9</option><option>9:16</option><option>1:1</option></select></label>{mode === "text-to-video" ? <label className="plugin-field"><span>{copy.duration}</span><select value={duration} onChange={(event) => setDuration(event.target.value)}><option value="5">5s</option><option value="10">10s</option></select></label> : null}</div>
+        {plugins.job.providerId === "magichour" ? <JobStatus copy={copy} plugins={plugins} errorMessage={getMagicHourError(copy, plugins.job.errorCode, plugins.job.message)} /> : null}
+        <button type="button" className="plugin-button primary wide generation" disabled={!prompt.trim() || running} onClick={() => plugins.generateWithMagicHour({ mode, prompt, ratio, duration: Number(duration) })}>{running ? <SpinnerGap className="spin" size={18} /> : <FilmSlate size={18} weight="fill" />}{running ? copy.generating : copy.generate}</button>
+        <p className="plugin-prototype-note">{copy.magicHourNote}</p>
+      </GenerationBody>
     </div>
   );
 }
@@ -664,12 +696,13 @@ function MartLLMInspector({ copy, plugins }) {
   return (
     <div className="plugin-generator">
       <div className="plugin-connected-banner"><span><CheckCircle size={18} weight="fill" /><strong>MartLLM</strong></span><button type="button" onClick={() => { setApiKey(""); plugins.disconnectMartLLM(); }}>{copy.disconnect}</button></div>
-      <label className="plugin-field"><span>{copy.mode}</span><div className="plugin-mode-tabs"><button type="button" className={mode === "text-to-image" ? "is-active" : ""} onClick={() => setMode("text-to-image")}>{copy.textImage}</button><button type="button" className={mode === "text-to-video" ? "is-active" : ""} onClick={() => setMode("text-to-video")}>{copy.textVideo}</button></div></label>
-      <label className="plugin-field"><span>{copy.prompt}</span><textarea value={prompt} onChange={(event) => setPrompt(event.target.value)} placeholder={copy.placeholder} maxLength={2000} /><small>{prompt.length}/2000</small></label>
-      <div className="plugin-field-row"><label className="plugin-field"><span>{copy.ratio}</span><select value={ratio} onChange={(event) => setRatio(event.target.value)}><option>16:9</option><option>9:16</option><option>1:1</option><option>4:3</option><option>3:4</option></select></label>{mode === "text-to-video" ? <label className="plugin-field"><span>{copy.duration}</span><select value={duration} onChange={(event) => setDuration(event.target.value)}><option value="5">5s</option><option value="10">10s</option></select></label> : null}</div>
-      {plugins.job.providerId === "martllm" ? <JobStatus copy={copy} plugins={plugins} errorMessage={getMartLLMError(copy, plugins.job.errorCode, plugins.job.message)} /> : null}
-      <button type="button" className="plugin-button primary wide generation" disabled={!prompt.trim() || running} onClick={() => plugins.generateWithMartLLM({ mode, prompt, ratio, duration: Number(duration) })}>{running ? <SpinnerGap className="spin" size={18} /> : <Storefront size={18} weight="fill" />}{running ? copy.generating : copy.generate}</button>
-      <p className="plugin-prototype-note">{copy.martllmNote}</p>
+      <GenerationBody {...{ copy, plugins, mode, setMode, prompt, setPrompt }} modes={[["text-to-image", copy.textImage], ["text-to-video", copy.textVideo]]}>
+        <label className="plugin-field"><span>{copy.prompt}</span><textarea value={prompt} onChange={(event) => setPrompt(event.target.value)} placeholder={copy.placeholder} maxLength={2000} /><small>{prompt.length}/2000</small></label>
+        <div className="plugin-field-row"><label className="plugin-field"><span>{copy.ratio}</span><select value={ratio} onChange={(event) => setRatio(event.target.value)}><option>16:9</option><option>9:16</option><option>1:1</option><option>4:3</option><option>3:4</option></select></label>{mode === "text-to-video" ? <label className="plugin-field"><span>{copy.duration}</span><select value={duration} onChange={(event) => setDuration(event.target.value)}><option value="5">5s</option><option value="10">10s</option></select></label> : null}</div>
+        {plugins.job.providerId === "martllm" ? <JobStatus copy={copy} plugins={plugins} errorMessage={getMartLLMError(copy, plugins.job.errorCode, plugins.job.message)} /> : null}
+        <button type="button" className="plugin-button primary wide generation" disabled={!prompt.trim() || running} onClick={() => plugins.generateWithMartLLM({ mode, prompt, ratio, duration: Number(duration) })}>{running ? <SpinnerGap className="spin" size={18} /> : <Storefront size={18} weight="fill" />}{running ? copy.generating : copy.generate}</button>
+        <p className="plugin-prototype-note">{copy.martllmNote}</p>
+      </GenerationBody>
     </div>
   );
 }
@@ -713,14 +746,15 @@ function LooplingInspector({ copy, plugins }) {
   return (
     <div className="plugin-generator">
       <div className="plugin-connected-banner"><span><CheckCircle size={18} weight="fill" /><strong>loopling</strong></span><button type="button" onClick={() => { setApiKey(""); plugins.disconnectLoopling(); }}>{copy.disconnect}</button></div>
-      <label className="plugin-field"><span>{copy.mode}</span><div className="plugin-mode-tabs"><button type="button" className={fromImage ? "" : "is-active"} onClick={() => setMode("text-to-video")}>{copy.textVideo}</button><button type="button" className={fromImage ? "is-active" : ""} onClick={() => setMode("image-to-video")}>{copy.looplingImageVideo}</button></div></label>
-      <label className="plugin-field"><span>{copy.prompt}</span><textarea value={prompt} onChange={(event) => setPrompt(event.target.value)} placeholder={copy.placeholder} maxLength={2000} /><small>{prompt.length}/2000</small></label>
-      {fromImage ? <label className="plugin-field plugin-file-field"><span>{copy.looplingFirstFrame}</span><input type="file" accept="image/*" onChange={(event) => setImage(event.target.files?.[0] || null)} /><em>{image?.name || copy.chooseImage}</em></label> : null}
-      <div className="plugin-field-row"><label className="plugin-field"><span>{copy.model}</span><select value={settings.model} onChange={(event) => setModelId(event.target.value)}>{models.map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}</select></label><label className="plugin-field"><span>{copy.looplingResolution}</span><select value={settings.resolution} onChange={(event) => setResolution(event.target.value)}>{model?.resolutions.map((item) => <option key={item}>{item}</option>)}</select></label></div>
-      <div className="plugin-field-row"><label className="plugin-field"><span>{copy.ratio}</span><select value={settings.ratio} onChange={(event) => setRatio(event.target.value)}>{model?.ratios.map((item) => <option key={item}>{item}</option>)}</select></label><label className="plugin-field"><span>{copy.duration}</span><select value={settings.duration} onChange={(event) => setDuration(event.target.value)}>{durations.map((item) => <option key={item} value={item}>{item}s</option>)}</select></label></div>
-      {ownJob ? <JobStatus copy={copy} plugins={plugins} errorMessage={getLooplingError(copy, plugins.job.errorCode, plugins.job.message)} /> : null}
-      <button type="button" className="plugin-button primary wide generation" disabled={!prompt.trim() || !model || (fromImage && !image) || running} onClick={() => plugins.generateWithLoopling({ mode, prompt, image, ...settings })}>{running && ownJob ? <SpinnerGap className="spin" size={18} /> : <FilmReel size={18} weight="fill" />}{running && ownJob ? copy.generating : copy.generate}</button>
-      <p className="plugin-prototype-note">{copy.looplingNote}</p>
+      <GenerationBody {...{ copy, plugins, mode, setMode, prompt, setPrompt }} modes={[["text-to-video", copy.textVideo], ["image-to-video", copy.looplingImageVideo]]}>
+        <label className="plugin-field"><span>{copy.prompt}</span><textarea value={prompt} onChange={(event) => setPrompt(event.target.value)} placeholder={copy.placeholder} maxLength={2000} /><small>{prompt.length}/2000</small></label>
+        {fromImage ? <label className="plugin-field plugin-file-field"><span>{copy.looplingFirstFrame}</span><input type="file" accept="image/*" onChange={(event) => setImage(event.target.files?.[0] || null)} /><em>{image?.name || copy.chooseImage}</em></label> : null}
+        <div className="plugin-field-row"><label className="plugin-field"><span>{copy.model}</span><select value={settings.model} onChange={(event) => setModelId(event.target.value)}>{models.map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}</select></label><label className="plugin-field"><span>{copy.looplingResolution}</span><select value={settings.resolution} onChange={(event) => setResolution(event.target.value)}>{model?.resolutions.map((item) => <option key={item}>{item}</option>)}</select></label></div>
+        <div className="plugin-field-row"><label className="plugin-field"><span>{copy.ratio}</span><select value={settings.ratio} onChange={(event) => setRatio(event.target.value)}>{model?.ratios.map((item) => <option key={item}>{item}</option>)}</select></label><label className="plugin-field"><span>{copy.duration}</span><select value={settings.duration} onChange={(event) => setDuration(event.target.value)}>{durations.map((item) => <option key={item} value={item}>{item}s</option>)}</select></label></div>
+        {ownJob ? <JobStatus copy={copy} plugins={plugins} errorMessage={getLooplingError(copy, plugins.job.errorCode, plugins.job.message)} /> : null}
+        <button type="button" className="plugin-button primary wide generation" disabled={!prompt.trim() || !model || (fromImage && !image) || running} onClick={() => plugins.generateWithLoopling({ mode, prompt, image, ...settings })}>{running && ownJob ? <SpinnerGap className="spin" size={18} /> : <FilmReel size={18} weight="fill" />}{running && ownJob ? copy.generating : copy.generate}</button>
+        <p className="plugin-prototype-note">{copy.looplingNote}</p>
+      </GenerationBody>
     </div>
   );
 }
@@ -781,18 +815,19 @@ function StudioRouterInspector({ copy, plugins }) {
   return (
     <div className="plugin-generator">
       <div className="plugin-connected-banner"><span><CheckCircle size={18} weight="fill" /><strong>Studio Router</strong></span><button type="button" onClick={() => { setApiKey(""); plugins.disconnectStudioRouter(); }}>{copy.disconnect}</button></div>
-      <label className="plugin-field"><span>{copy.mode}</span><div className="plugin-mode-tabs" style={{ gridTemplateColumns: "repeat(3, 1fr)" }}>{[["text-to-image", copy.textImage], ["text-to-video", copy.textVideo], ["image-to-video", copy.studioRouterImageVideo]].map(([value, label]) => <button key={value} type="button" className={mode === value ? "is-active" : ""} onClick={() => setMode(value)}>{label}</button>)}</div></label>
-      <label className="plugin-field"><span>{copy.prompt}</span><textarea value={prompt} onChange={(event) => setPrompt(event.target.value)} placeholder={copy.placeholder} maxLength={2000} /><small>{prompt.length}/2000</small></label>
-      {fromImage ? <label className="plugin-field plugin-file-field"><span>{copy.studioRouterFirstFrame}</span><input type="file" accept="image/*" onChange={(event) => setImage(event.target.files?.[0] || null)} /><em>{image?.name || copy.chooseImage}</em></label> : null}
-      <div className="plugin-field-row"><label className="plugin-field"><span>{copy.model}</span><select value={settings.model} onChange={(event) => (isVideo ? setVideoModel : setImageModel)(event.target.value)}>{models.map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}</select></label><label className="plugin-field"><span>{copy.studioRouterResolution}</span><select value={settings.resolution} onChange={(event) => setResolution(event.target.value)}>{resolutions.map((item) => <option key={item}>{item}</option>)}</select></label></div>
-      <div className="plugin-field-row">{fromImage ? null : <label className="plugin-field"><span>{copy.ratio}</span><select value={settings.ratio} onChange={(event) => setRatio(event.target.value)}>{ratios.map((item) => <option key={item}>{item}</option>)}</select></label>}{durations.length ? <label className="plugin-field"><span>{copy.duration}</span><select value={settings.duration} onChange={(event) => setDuration(event.target.value)}>{durations.map((item) => <option key={item} value={item}>{item}s</option>)}</select></label> : null}</div>
-      {ownJob ? <JobStatus copy={copy} plugins={plugins} errorMessage={getStudioRouterError(copy, plugins.job.errorCode, plugins.job.message)} /> : null}
-      {running && ownJob && cancelNote ? <div className="plugin-secure-note" style={{ marginTop: 0 }}><span>{cancelNote}</span></div> : null}
-      <div className="plugin-generation-actions">
-        <button type="button" className="plugin-button primary wide generation" disabled={!prompt.trim() || !model || (fromImage && !image) || running} onClick={generate}>{running && ownJob ? <SpinnerGap className="spin" size={18} /> : <FlowArrow size={18} weight="bold" />}{running && ownJob ? copy.generating : copy.generate}</button>
-        {running && ownJob && cancelState !== "late" ? <button type="button" className="plugin-button secondary wide" disabled={cancelState === "asking"} onClick={cancel}>{copy.cancelJob}</button> : null}
-      </div>
-      <p className="plugin-prototype-note">{copy.studioRouterNote}</p>
+      <GenerationBody {...{ copy, plugins, mode, setMode, prompt, setPrompt }} modes={[["text-to-image", copy.textImage], ["text-to-video", copy.textVideo], ["image-to-video", copy.studioRouterImageVideo]]}>
+        <label className="plugin-field"><span>{copy.prompt}</span><textarea value={prompt} onChange={(event) => setPrompt(event.target.value)} placeholder={copy.placeholder} maxLength={2000} /><small>{prompt.length}/2000</small></label>
+        {fromImage ? <label className="plugin-field plugin-file-field"><span>{copy.studioRouterFirstFrame}</span><input type="file" accept="image/*" onChange={(event) => setImage(event.target.files?.[0] || null)} /><em>{image?.name || copy.chooseImage}</em></label> : null}
+        <div className="plugin-field-row"><label className="plugin-field"><span>{copy.model}</span><select value={settings.model} onChange={(event) => (isVideo ? setVideoModel : setImageModel)(event.target.value)}>{models.map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}</select></label><label className="plugin-field"><span>{copy.studioRouterResolution}</span><select value={settings.resolution} onChange={(event) => setResolution(event.target.value)}>{resolutions.map((item) => <option key={item}>{item}</option>)}</select></label></div>
+        <div className="plugin-field-row">{fromImage ? null : <label className="plugin-field"><span>{copy.ratio}</span><select value={settings.ratio} onChange={(event) => setRatio(event.target.value)}>{ratios.map((item) => <option key={item}>{item}</option>)}</select></label>}{durations.length ? <label className="plugin-field"><span>{copy.duration}</span><select value={settings.duration} onChange={(event) => setDuration(event.target.value)}>{durations.map((item) => <option key={item} value={item}>{item}s</option>)}</select></label> : null}</div>
+        {ownJob ? <JobStatus copy={copy} plugins={plugins} errorMessage={getStudioRouterError(copy, plugins.job.errorCode, plugins.job.message)} /> : null}
+        {running && ownJob && cancelNote ? <div className="plugin-secure-note" style={{ marginTop: 0 }}><span>{cancelNote}</span></div> : null}
+        <div className="plugin-generation-actions">
+          <button type="button" className="plugin-button primary wide generation" disabled={!prompt.trim() || !model || (fromImage && !image) || running} onClick={generate}>{running && ownJob ? <SpinnerGap className="spin" size={18} /> : <FlowArrow size={18} weight="bold" />}{running && ownJob ? copy.generating : copy.generate}</button>
+          {running && ownJob && cancelState !== "late" ? <button type="button" className="plugin-button secondary wide" disabled={cancelState === "asking"} onClick={cancel}>{copy.cancelJob}</button> : null}
+        </div>
+        <p className="plugin-prototype-note">{copy.studioRouterNote}</p>
+      </GenerationBody>
     </div>
   );
 }
@@ -835,23 +870,24 @@ function HaryAIInspector({ copy, plugins }) {
   return (
     <div className="plugin-generator">
       <div className="plugin-connected-banner"><span><CheckCircle size={18} weight="fill" /><strong>HaryAI</strong></span><button type="button" onClick={() => { setApiKey(""); plugins.disconnectHaryAI(); }}>{copy.disconnect}</button></div>
-      <label className="plugin-field"><span>{copy.mode}</span><div className="plugin-mode-tabs"><button type="button" className={fromImage ? "" : "is-active"} onClick={() => setMode("text-to-video")}>{copy.textVideo}</button><button type="button" className={fromImage ? "is-active" : ""} onClick={() => setMode("image-to-video")}>{copy.haryaiImageVideo}</button></div></label>
-      <label className="plugin-field"><span>{copy.prompt}</span><textarea value={prompt} onChange={(event) => setPrompt(event.target.value)} placeholder={copy.placeholder} maxLength={2000} /><small>{prompt.length}/2000</small></label>
-      {fromImage ? <label className="plugin-field plugin-file-field"><span>{copy.haryaiFirstFrame}</span><input type="file" accept="image/*" onChange={(event) => setImage(event.target.files?.[0] || null)} /><em>{image?.name || copy.chooseImage}</em></label> : null}
-      <div className="plugin-field-row"><label className="plugin-field"><span>{copy.model}</span><select value={settings.model} onChange={(event) => setModelId(event.target.value)}>{models.map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}</select></label><label className="plugin-field"><span>{copy.haryaiResolution}</span><select value={settings.resolution} onChange={(event) => setResolution(event.target.value)}>{model?.resolutions.map((item) => <option key={item}>{item}</option>)}</select></label></div>
-      <div className="plugin-field-row">{fromImage ? null : <label className="plugin-field"><span>{copy.ratio}</span><select value={settings.ratio} onChange={(event) => setRatio(event.target.value)}>{HARYAI_RATIOS.map((item) => <option key={item}>{item}</option>)}</select></label>}<label className="plugin-field"><span>{copy.duration}</span><select value={settings.duration} onChange={(event) => setDuration(event.target.value)}>{model?.durations.map((item) => <option key={item} value={item}>{item}s</option>)}</select></label></div>
-      {ownJob ? <JobStatus copy={copy} plugins={plugins} errorMessage={getHaryAIError(copy, plugins.job.errorCode, plugins.job.message)} /> : null}
-      <button type="button" className="plugin-button primary wide generation" disabled={!prompt.trim() || !model || (fromImage && !image) || running} onClick={() => plugins.generateWithHaryAI({ mode, prompt, image, ...settings })}>{running && ownJob ? <SpinnerGap className="spin" size={18} /> : <FilmStrip size={18} weight="fill" />}{running && ownJob ? copy.generating : copy.generate}</button>
-      <p className="plugin-prototype-note">{copy.haryaiNote}</p>
+      <GenerationBody {...{ copy, plugins, mode, setMode, prompt, setPrompt }} modes={[["text-to-video", copy.textVideo], ["image-to-video", copy.haryaiImageVideo]]}>
+        <label className="plugin-field"><span>{copy.prompt}</span><textarea value={prompt} onChange={(event) => setPrompt(event.target.value)} placeholder={copy.placeholder} maxLength={2000} /><small>{prompt.length}/2000</small></label>
+        {fromImage ? <label className="plugin-field plugin-file-field"><span>{copy.haryaiFirstFrame}</span><input type="file" accept="image/*" onChange={(event) => setImage(event.target.files?.[0] || null)} /><em>{image?.name || copy.chooseImage}</em></label> : null}
+        <div className="plugin-field-row"><label className="plugin-field"><span>{copy.model}</span><select value={settings.model} onChange={(event) => setModelId(event.target.value)}>{models.map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}</select></label><label className="plugin-field"><span>{copy.haryaiResolution}</span><select value={settings.resolution} onChange={(event) => setResolution(event.target.value)}>{model?.resolutions.map((item) => <option key={item}>{item}</option>)}</select></label></div>
+        <div className="plugin-field-row">{fromImage ? null : <label className="plugin-field"><span>{copy.ratio}</span><select value={settings.ratio} onChange={(event) => setRatio(event.target.value)}>{HARYAI_RATIOS.map((item) => <option key={item}>{item}</option>)}</select></label>}<label className="plugin-field"><span>{copy.duration}</span><select value={settings.duration} onChange={(event) => setDuration(event.target.value)}>{model?.durations.map((item) => <option key={item} value={item}>{item}s</option>)}</select></label></div>
+        {ownJob ? <JobStatus copy={copy} plugins={plugins} errorMessage={getHaryAIError(copy, plugins.job.errorCode, plugins.job.message)} /> : null}
+        <button type="button" className="plugin-button primary wide generation" disabled={!prompt.trim() || !model || (fromImage && !image) || running} onClick={() => plugins.generateWithHaryAI({ mode, prompt, image, ...settings })}>{running && ownJob ? <SpinnerGap className="spin" size={18} /> : <FilmStrip size={18} weight="fill" />}{running && ownJob ? copy.generating : copy.generate}</button>
+        <p className="plugin-prototype-note">{copy.haryaiNote}</p>
+      </GenerationBody>
     </div>
   );
 }
 
-const WAN_REGION_LABELS = { "ap-southeast-1": "Singapore", "us-east-1": "US (Virginia)", "cn-beijing": "Beijing", "cn-hongkong": "Hong Kong", "ap-northeast-1": "Japan", "eu-central-1": "Germany" };
-
 function WanInspector({ copy, plugins }) {
+  const [mode, setMode] = useState("text-to-video");
   const [apiKey, setApiKey] = useState("");
   const [region, setRegion] = useState(WAN_DEFAULT_REGION);
+  const regionName = id => copy.wanRegions[WAN_REGION_IDS.indexOf(id)] || id;
   const [workspaceId, setWorkspaceId] = useState("");
   const [model, setModel] = useState(WAN_DEFAULT_MODEL);
   const [prompt, setPrompt] = useState("");
@@ -871,7 +907,7 @@ function WanInspector({ copy, plugins }) {
         <div className="plugin-capability-grid"><span><VideoCamera size={17} /> T2V</span><span><ImageSquare size={17} /> I2V</span><span><UserCircle size={17} /> {copy.userPays}</span></div>
         <label className="plugin-field plugin-local-endpoint"><span>{copy.wanApiKey}</span><input type="password" value={apiKey} onChange={(event) => setApiKey(event.target.value)} autoComplete="off" spellCheck={false} /></label>
         <div className="plugin-field-row">
-          <label className="plugin-field"><span>{copy.wanRegion}</span><select value={region} onChange={(event) => setRegion(event.target.value)}>{WAN_REGION_IDS.map((id) => <option key={id} value={id}>{WAN_REGION_LABELS[id] || id}</option>)}</select></label>
+          <label className="plugin-field"><span>{copy.wanRegion}</span><select value={region} onChange={(event) => setRegion(event.target.value)}>{WAN_REGION_IDS.map((id) => <option key={id} value={id}>{regionName(id)}</option>)}</select></label>
           <label className="plugin-field"><span>{copy.wanWorkspace}</span><input value={workspaceId} onChange={(event) => setWorkspaceId(event.target.value)} placeholder="ws-…" autoComplete="off" spellCheck={false} /></label>
         </div>
         <button type="button" className="plugin-button primary wide" disabled={busy || !apiKey.trim()} onClick={() => plugins.connectWan({ apiKey, region, workspaceId }).catch(() => {})}>{busy ? <SpinnerGap className="spin" size={17} /> : <LinkSimple size={17} />}{copy.wanConnect}</button>
@@ -884,18 +920,20 @@ function WanInspector({ copy, plugins }) {
   const durations = [...new Set([2, 5, 10, 15, 20, 30].filter((value) => value >= spec.minDuration && value <= spec.maxDuration))];
   return (
     <div className="plugin-generator">
-      <div className="plugin-connected-banner"><span><CheckCircle size={18} weight="fill" /><strong>Wan · {WAN_REGION_LABELS[connection.region] || connection.region}</strong></span><button type="button" onClick={() => { setApiKey(""); plugins.disconnectWan(); }}>{copy.disconnect}</button></div>
-      <label className="plugin-field"><span>{copy.model}</span><select value={model} onChange={(event) => { const next = event.target.value; setModel(next); if (!WAN_MODELS[next].ratios.includes(ratio)) setRatio("16:9"); if (!WAN_MODELS[next].resolutions.includes(resolution)) setResolution("720P"); if (Number(duration) > WAN_MODELS[next].maxDuration) setDuration("5"); }}>{Object.entries(WAN_MODELS).map(([id, item]) => <option key={id} value={id}>{item.label}</option>)}</select></label>
-      <label className="plugin-field"><span>{copy.prompt}</span><textarea value={prompt} onChange={(event) => setPrompt(event.target.value)} placeholder={copy.placeholder} maxLength={5000} /><small>{prompt.length}/5000</small></label>
-      <div className="plugin-field-row">
-        <label className="plugin-field"><span>{copy.ratio}</span><select value={ratio} onChange={(event) => setRatio(event.target.value)}>{spec.ratios.filter((item) => item !== "adaptive").map((item) => <option key={item}>{item}</option>)}</select></label>
-        <label className="plugin-field"><span>{copy.wanResolution}</span><select value={resolution} onChange={(event) => setResolution(event.target.value)}>{spec.resolutions.map((item) => <option key={item}>{item}</option>)}</select></label>
-        <label className="plugin-field"><span>{copy.duration}</span><select value={duration} onChange={(event) => setDuration(event.target.value)}>{durations.map((value) => <option key={value} value={String(value)}>{value}s</option>)}</select></label>
-      </div>
-      {spec.imageToVideo ? <label className="plugin-field" style={{ flexDirection: "row", alignItems: "center", gap: 8 }}><input type="checkbox" checked={audio} onChange={(event) => setAudio(event.target.checked)} /><span>{copy.wanAudio}</span></label> : null}
-      {plugins.job.providerId === "wan" ? <JobStatus copy={copy} plugins={plugins} errorMessage={getWanError(copy, plugins.job.errorCode, plugins.job.message)} /> : null}
-      <button type="button" className="plugin-button primary wide generation" disabled={!prompt.trim() || running} onClick={() => plugins.generateWithWan({ model, prompt, ratio, resolution, duration: Number(duration), audio })}>{running ? <SpinnerGap className="spin" size={18} /> : <FilmReel size={18} weight="fill" />}{running ? copy.generating : copy.generate}</button>
-      <p className="plugin-prototype-note">{copy.wanNote}</p>
+      <div className="plugin-connected-banner"><span><CheckCircle size={18} weight="fill" /><strong>Wan · {regionName(connection.region)}</strong></span><button type="button" onClick={() => { setApiKey(""); plugins.disconnectWan(); }}>{copy.disconnect}</button></div>
+      <GenerationBody {...{ copy, plugins, mode, setMode, prompt, setPrompt }} modes={[["text-to-video", copy.textVideo]]}>
+        <label className="plugin-field"><span>{copy.model}</span><select value={model} onChange={(event) => { const next = event.target.value; setModel(next); if (!WAN_MODELS[next].ratios.includes(ratio)) setRatio("16:9"); if (!WAN_MODELS[next].resolutions.includes(resolution)) setResolution("720P"); if (Number(duration) > WAN_MODELS[next].maxDuration) setDuration("5"); }}>{Object.entries(WAN_MODELS).map(([id, item]) => <option key={id} value={id}>{item.label}</option>)}</select></label>
+        <label className="plugin-field"><span>{copy.prompt}</span><textarea value={prompt} onChange={(event) => setPrompt(event.target.value)} placeholder={copy.placeholder} maxLength={5000} /><small>{prompt.length}/5000</small></label>
+        <div className="plugin-field-row">
+          <label className="plugin-field"><span>{copy.ratio}</span><select value={ratio} onChange={(event) => setRatio(event.target.value)}>{spec.ratios.filter((item) => item !== "adaptive").map((item) => <option key={item}>{item}</option>)}</select></label>
+          <label className="plugin-field"><span>{copy.wanResolution}</span><select value={resolution} onChange={(event) => setResolution(event.target.value)}>{spec.resolutions.map((item) => <option key={item}>{item}</option>)}</select></label>
+          <label className="plugin-field"><span>{copy.duration}</span><select value={duration} onChange={(event) => setDuration(event.target.value)}>{durations.map((value) => <option key={value} value={String(value)}>{value}s</option>)}</select></label>
+        </div>
+        {spec.imageToVideo ? <label className="plugin-reference-audio"><input type="checkbox" checked={audio} onChange={(event) => setAudio(event.target.checked)} /><span>{copy.wanAudio}</span></label> : null}
+        {plugins.job.providerId === "wan" ? <JobStatus copy={copy} plugins={plugins} errorMessage={getWanError(copy, plugins.job.errorCode, plugins.job.message)} /> : null}
+        <button type="button" className="plugin-button primary wide generation" disabled={!prompt.trim() || running} onClick={() => plugins.generateWithWan({ model, prompt, ratio, resolution, duration: Number(duration), audio })}>{running ? <SpinnerGap className="spin" size={18} /> : <FilmReel size={18} weight="fill" />}{running ? copy.generating : copy.generate}</button>
+        <p className="plugin-prototype-note">{copy.wanNote}</p>
+      </GenerationBody>
     </div>
   );
 }

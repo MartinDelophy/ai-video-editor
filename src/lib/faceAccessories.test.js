@@ -5,6 +5,8 @@ import { faceEffectCopy } from "../i18nFaceEffects.js";
 import { createEffectClip, normalizeEffectClips } from "./timelineEffects.js";
 import { resolveEffectParameters } from "./effectKeyframes.js";
 import { FACE_EFFECT_IDS, isFaceEffect } from "./faceEffectKinds.js";
+import { drawFaceAttachment, resolveFaceAttachmentPose } from "./faceAttachments.js";
+import { heartBlushMounts, rabbitEarMounts } from "./faceNoveltyEffects.js";
 import { crownMount } from "./moonCrownEffect.js";
 import { visorProjection } from "./cyberVisorEffect.js";
 
@@ -102,4 +104,38 @@ test("visor lens has no folds at extreme head angles and size keyframes", () => 
       }
     }
   }
+});
+
+test("new face effects are tracked, restorable and localized", () => {
+  for (const kind of ["rabbit-ears", "angel-halo", "heart-blush"]) {
+    const clip = createEffectClip(kind, 1);
+    assert.ok(isFaceEffect(clip));
+    const [restored] = normalizeEffectClips(JSON.parse(JSON.stringify([clip])));
+    assert.equal(restored.effect, kind);
+    assert.equal(restored.color, clip.color);
+    for (const { id } of APP_LANGUAGES) assert.ok(faceEffectCopy(id)[kind]?.trim(), `${id} ${kind}`);
+  }
+});
+
+test("rabbit ears and heart blush mirror their mounts and fade the far side", () => {
+  const ears = rabbitEarMounts(0, 1);
+  assert.equal(ears[0].x, -ears[1].x);
+  assert.equal(ears[0].height, ears[1].height);
+  assert.equal(ears[0].opacity, ears[1].opacity);
+  const turnedEars = rabbitEarMounts(0.8, 1);
+  assert.ok(turnedEars[0].opacity < turnedEars[1].opacity);
+  const cheeks = heartBlushMounts(-0.8, 1);
+  assert.ok(cheeks[1].opacity < cheeks[0].opacity);
+  assert.equal(cheeks[0].x, -cheeks[1].x);
+});
+
+test("new face effects draw only when a usable face exists", () => {
+  for (const kind of ["rabbit-ears", "angel-halo", "heart-blush"]) {
+    assert.doesNotThrow(() => drawFaceAttachment(null, null, kind));
+  }
+  assert.equal(resolveFaceAttachmentPose(null, 640, 480), null);
+  assert.equal(
+    resolveFaceAttachmentPose({ score: 0.69, five: Array.from({ length: 5 }, () => ({ x: 0.5, y: 0.5 })) }, 640, 480),
+    null,
+  );
 });

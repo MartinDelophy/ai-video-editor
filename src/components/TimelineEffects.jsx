@@ -73,6 +73,15 @@ const EFFECT_PREVIEW_IMAGES = Object.freeze({
   "beat-strip": "/assets/effects/vfx/glitch.webp",
   "memory-vortex": "/assets/effects/vfx/glow.webp",
   ...Object.fromEntries(FACE_EFFECT_IDS.map((id) => [id, `/assets/effects/vfx/${id}-base.webp`])),
+  "rabbit-ears": "/assets/effects/vfx/cat-face-base.webp",
+  "angel-halo": "/assets/effects/vfx/cat-face-base.webp",
+  "heart-blush": "/assets/effects/vfx/cat-face-base.webp",
+});
+
+const FACE_EFFECT_COVER_IMAGES = Object.freeze({
+  "rabbit-ears": "/assets/effects/vfx/rabbit-ears-cover.svg",
+  "angel-halo": "/assets/effects/vfx/angel-halo-cover.svg",
+  "heart-blush": "/assets/effects/vfx/heart-blush-cover.svg",
 });
 
 const FACE_OPTIONS = {
@@ -173,7 +182,7 @@ function TimelineEffectCard({ effect, label, onAdd, selected }) {
         {isFaceEffect({ effect }) ? (
           <img
             className={`face-effect-cover ${previewing && previewReady ? "is-live-preview" : ""}`}
-            src={`/assets/effects/vfx/${effect}-cover.webp`}
+            src={FACE_EFFECT_COVER_IMAGES[effect] || `/assets/effects/vfx/${effect}-cover.webp`}
             alt=""
           />
         ) : null}

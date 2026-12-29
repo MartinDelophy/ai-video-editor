@@ -60,7 +60,7 @@ export function createEffectClip(effect, start, duration = getDefaultEffectDurat
       start,
       duration,
       id: crypto.randomUUID(),
-      intensity: ["cat-ears", "devil-horns"].includes(effect) ? (0.86 - 0.7) / 0.6 : 0.5,
+      intensity: ["cat-ears", "devil-horns", "rabbit-ears"].includes(effect) ? (0.86 - 0.7) / 0.6 : 0.5,
       ...(effect === "seven-slat-reveal" ? { color: "#f3fbff", intensity: 0.9 }
       : effect === "film-orbit" ? { color: "#f463ca", intensity: 0.88 }
       : effect === "beat-strip" ? { color: "#83e8af", intensity: 0.72 }

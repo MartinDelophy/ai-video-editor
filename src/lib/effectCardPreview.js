@@ -72,6 +72,9 @@ const PORTRAIT_FACES = {
   "glass-butterfly": BUTTERFLY_COVER,
   "moon-crown": CROWN_COVER,
   "cyber-visor": VISOR_COVER,
+  "rabbit-ears": CAT_FACE_COVER,
+  "angel-halo": CAT_FACE_COVER,
+  "heart-blush": CAT_FACE_COVER,
 };
 export function drawEffectCardPreview(canvas, image, clip, { live = false, time = 0 } = {}) {
   const context = canvas.getContext("2d");

@@ -44,3 +44,8 @@ High-resolution source PNGs are retained in the generation workspace outside the
 - `moon-crown-base.webp` and `cyber-visor-base.webp` are original OpenAI ImageGen portraits of adults, encoded at 640×480 with WebP quality 87. Neither source contains a headpiece or eyewear.
 - `moon-crown-cover.webp` and `cyber-visor-cover.webp` were rendered by the editor with the default controls at time zero and encoded at WebP quality 91. Live cards use landmarks measured on their respective base portraits.
 - The animated gold crescent, jewels, curved lens and reflections are original canvas drawings in `src/lib/moonCrownEffect.js` and `src/lib/cyberVisorEffect.js`. They use the existing local face tracker and require no additional models or textures.
+
+## Rabbit ears, angel halo and heart blush — 2026-12-29
+
+- `rabbit-ears-cover.svg`, `angel-halo-cover.svg` and `heart-blush-cover.svg` are original SVG card covers. Each reuses the existing local neutral portrait as its background and adds the matching effect with original vector paths; no private or external runtime asset is included.
+- The three effects are original canvas drawings in `src/lib/faceNoveltyEffects.js`. They reuse the existing five-point face pose, head-angle projection, saved keyframes and export compositor, so no model or paid service is added.

@@ -12,7 +12,7 @@ export function useTimelineAiProcessor({ imageUrlRefs, voiceBusy = false }) {
   useEffect(() => () => { audio.current?.close(); audio.current = null; }, []);
   // Called synchronously by ChatCut's Send activation, before the LLM request.
   const prepare = () => {
-    if (!supportsFileSpeech()) return;
+    if (isAnnaEdition || !supportsFileSpeech()) return;
     const context = audio.current?.state !== "closed" && audio.current || new (window.AudioContext || window.webkitAudioContext)();
     audio.current = context;
     void context.resume().catch(() => {});

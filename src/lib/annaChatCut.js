@@ -1,3 +1,4 @@
+import { requestsSingleSpeechClip, reviewMode, speechIntent, SPEECH_REVIEW_TOOL } from "./speechIntent.js";
 import { CHATCUT_FRAME_TOOL } from "./chatCutMedia.js";
 import { requestAnnaChatCompletion } from "./annaRuntime.js";
 
@@ -9,7 +10,7 @@ export const CHATCUT_TOOLS = new Set([
   "timeline_voice_catalog", "timeline_project_inspect", "timeline_track_inspect", "timeline_clip_inspect",
   "timeline_transcript_inspect", "timeline_assets_inspect", "timeline_markers_inspect", "timeline_edit_preview",
 ]);
-export async function runAnnaChatCut({ instruction, generationCommand = null, referencedAssets = [], history = [], tools, execute, image, captureFrame, inspectMedia, language, signal, onStage, onAssets, onActivity, autoApply = false, voice = false, complete = requestAnnaChatCompletion }) {
+export async function runAnnaChatCut({ instruction, speechReview = false, generationCommand = null, referencedAssets = [], history = [], tools, execute, image, captureFrame, inspectMedia, language, signal, onStage, onAssets, onActivity, autoApply = false, voice = false, complete = requestAnnaChatCompletion }) {
   const trace = async (name, args, action) => {
     const id = crypto.randomUUID();
     const startedAt = Date.now();
@@ -29,9 +30,13 @@ export async function runAnnaChatCut({ instruction, generationCommand = null, re
   execute = (name, args, options) => trace(name, args, () => originalExecute(name, args, options));
   const check = () => { if (signal?.aborted) throw new DOMException("Cancelled", "AbortError"); };
   check();
+  const canReview = speechReview && !generationCommand;
+  const direct = canReview && speechIntent(instruction);
+  if (direct) return { speechMode: direct, assetIds: [] };
   const initial = await execute("timeline_project_inspect", {}, { signal });
   if (!initial?.ok) throw new Error(initial?.error?.message || "Editor unavailable");
   const catalog = tools.filter(tool => CHATCUT_TOOLS.has(tool.name) && !(generationCommand === "image" && tool.name === "timeline_animation_generate") && !(generationCommand === "remotion" && tool.name === "timeline_image_generate")).map(({ name, description, inputSchema }) => ({ name, description, inputSchema }));
+  if (canReview) catalog.push(SPEECH_REVIEW_TOOL);
   if (inspectMedia) catalog.push(CHATCUT_FRAME_TOOL);
   const currentFrameTool = { name: "timeline_current_frame", description: "Read the current source-media frame at the playhead when visual evidence is needed. Excludes effects, captions and overlays.", inputSchema: { type: "object", properties: {}, additionalProperties: false } };
   if (captureFrame) catalog.push(currentFrameTool);
@@ -44,6 +49,13 @@ export async function runAnnaChatCut({ instruction, generationCommand = null, re
     onStage?.("thinking");
     const reply = await complete({ messages, catalog, language, signal, voice });
     check();
+    if (canReview && reply.type === "tool" && reply.name === SPEECH_REVIEW_TOOL.name) {
+      return { speechMode: reviewMode(reply.arguments), assetIds };
+    }
+    if (canReview && reply.type === "tool" && reply.name === "timeline_ai_process"
+      && ["captions", "pauses"].includes(reply.arguments?.kind) && !requestsSingleSpeechClip(instruction)) {
+      return { speechMode: reviewMode({ kind: reply.arguments.kind }), assetIds };
+    }
     if (reply.type === "message" && typeof reply.text === "string" && reply.text.length <= 6000) return { text: reply.text, assetIds };
     if (generationCommand === "image" && reply.name === "timeline_animation_generate" || generationCommand === "remotion" && reply.name === "timeline_image_generate") throw new Error("Generation command mismatch");
     if (reply.type !== "tool" || !(CHATCUT_TOOLS.has(reply.name) || (inspectMedia && reply.name === CHATCUT_FRAME_TOOL.name) || (captureFrame && reply.name === currentFrameTool.name)) || !reply.arguments || typeof reply.arguments !== "object" || Array.isArray(reply.arguments)) throw new Error("Invalid model response");
@@ -81,7 +93,7 @@ export async function runAnnaChatCut({ instruction, generationCommand = null, re
     }
     const result = await execute(reply.name, args, { signal });
     check();
-    if (reply.name === "timeline_ai_process" && result.ok && ["audio-processing", "narration"].includes(args.kind)) {
+    if (reply.name === "timeline_ai_process" && result.ok && ["audio-processing", "narration", "pauses"].includes(args.kind)) {
       auditionResults.add(result.resultId);
       for (const operation of result.operations || []) if (operation.assetId) auditionAssets.add(operation.assetId);
     }

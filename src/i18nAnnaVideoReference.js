@@ -1,6 +1,6 @@
 const rows = {
- zh: ["创作描述","添加素材","引用素材","图片参考","视频取帧","更换帧","移除素材","当前使用所选帧作为生成参考。","预览","跟随素材","时长","模型默认","未找到可用的图片或视频","素材读取失败，请重新选择","搜索素材","选择参考帧"],
- en: ["Creative brief","Add media","Referenced media","Reference image","Video frame","Change frame","Remove media","Only the selected frame is used as a reference.","Preview","Match reference","Duration","Model default","No images or videos found","Could not read media; select it again","Search media","Choose reference frame"],
+ zh: ["创作描述","添加素材","引用素材","图片参考","视频取帧","更换帧","移除素材","生成视频只使用选中的一帧作为首帧。","预览","跟随素材","时长","模型默认","未找到可用的图片或视频","素材读取失败，请重新选择","搜索素材","选择参考帧"],
+ en: ["Creative brief","Add media","Referenced media","Reference image","Video frame","Change frame","Remove media","Only the selected frame is used as the first frame.","Preview","Match reference","Duration","Model default","No images or videos found","Could not read media; select it again","Search media","Choose reference frame"],
  ja: ["制作内容","素材を追加","参照素材","参照画像","動画フレーム","フレーム変更","素材を削除","選択したフレームのみを参照します。","プレビュー","素材に合わせる","長さ","モデル既定","画像・動画がありません","素材を読み込めません。再選択してください","素材を検索","参照フレームを選択"],
  ko: ["제작 설명","미디어 추가","참조 미디어","참조 이미지","동영상 프레임","프레임 변경","미디어 제거","선택한 프레임만 참조합니다.","미리보기","참조에 맞춤","길이","모델 기본값","이미지나 동영상이 없습니다","미디어를 다시 선택하세요","미디어 검색","참조 프레임 선택"],
  es: ["Descripción creativa","Añadir medios","Medios de referencia","Imagen de referencia","Fotograma","Cambiar fotograma","Quitar medio","Solo se utiliza el fotograma seleccionado como referencia.","Vista previa","Según referencia","Duración","Predeterminado","No hay imágenes ni vídeos","No se pudo leer; selecciona de nuevo","Buscar medios","Elegir fotograma"],

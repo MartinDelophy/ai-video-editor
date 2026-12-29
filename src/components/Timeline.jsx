@@ -1,3 +1,4 @@
+import { visualTrackLayout } from "../lib/visualTrackLayout.js";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import {
@@ -12,6 +13,7 @@ import {
   CaretDown,
   CopySimple,
   Crop,
+  CrosshairSimple,
   CircleNotch,
   ClosedCaptioning,
   Eye,
@@ -1059,13 +1061,15 @@ export function Timeline({
     getTimelineClipLockKey(track, id),
   );
   const sourceAudioLaneDropActive = Number.isInteger(sourceAudioDragTargetLane) && sourceAudioDragTargetLane >= 0;
+  const audioDropLane = assetDropTargetTrack === "audio" ? assetDropPosition?.audioLane : undefined;
   const showVoiceTrack = audioSegments.length > 0 || draggedAssetType === "audio" || sourceAudioLaneDropActive;
   const audioLanes = useMemo(() => {
     if (!showVoiceTrack) return [];
     const lanes = audioSegments.length ? packedAudioLanes.map((lane) => [...lane]) : [[]];
-    while (sourceAudioLaneDropActive && lanes.length <= sourceAudioDragTargetLane) lanes.push([]);
+    const previewLane = Math.max(sourceAudioLaneDropActive ? sourceAudioDragTargetLane : -1, audioDropLane ?? -1);
+    while (lanes.length <= previewLane) lanes.push([]);
     return lanes;
-  }, [audioSegments.length, packedAudioLanes, showVoiceTrack, sourceAudioDragTargetLane, sourceAudioLaneDropActive]);
+  }, [audioSegments.length, packedAudioLanes, showVoiceTrack, sourceAudioDragTargetLane, sourceAudioLaneDropActive, audioDropLane]);
   const stickerLanes = useMemo(
     () => packTimedSegmentsIntoLanes(stickerSegments, { preferredLaneKey: "lane" }),
     [stickerSegments],
@@ -1193,7 +1197,11 @@ export function Timeline({
     setSelectedTrack(track);
     setActiveTool(trackTool(track));
   };
+  // The default 10 s ruler is an editing surface, not playable media.
+  // Markers can still be visited before footage is imported.
+  const emptyTimeline = !(playbackDuration > 0 || timelineMarkers.length);
   const handlePlayheadPointerDown = (event) => {
+    if (emptyTimeline) return;
     if (window.matchMedia?.("(max-width: 760px)").matches) {
       event.preventDefault();
       event.stopPropagation();
@@ -1202,7 +1210,7 @@ export function Timeline({
     startTimelineSeek(event);
   };
   const handleTimelineSurfacePointerDown = (event) => {
-    if (window.matchMedia?.("(max-width: 760px)").matches) return;
+    if (emptyTimeline || window.matchMedia?.("(max-width: 760px)").matches) return;
     if (startTimelineMarqueeSelection(event)) return;
     clearTimelineClipFocus();
     startTimelineSeek(event);
@@ -1387,7 +1395,7 @@ export function Timeline({
   const rulerViewportSyncRef = useRef(null);
   const rulerViewportRef = useRef(null);
   const rulerCanvasRef = useRef(null);
-  const { playheadRef, rulerPlayheadRef, suspendPlayheadFollow } = useTimelinePlayhead({
+  const { playheadRef, rulerPlayheadRef, suspendPlayheadFollow, returnToPlayhead, showReturnToPlayhead } = useTimelinePlayhead({
     currentTime, currentTimeRef, isPlaying, timelineDuration, playbackDuration,
     visualPlaybackStartTimeRef, visualPlaybackStartedAtRef, trackScrollRef, rulerCanvasRef,
   });
@@ -1403,7 +1411,7 @@ export function Timeline({
   const mobilePinchReleaseFrameRef = useRef(0);
   const mobilePinchPendingDistanceRef = useRef(0);
   const mobileTimelineStateRef = useRef(null);
-  mobileTimelineStateRef.current = { currentTime, isPlaying, seekTo, timelineDuration };
+  mobileTimelineStateRef.current = { currentTime, isPlaying, seekTo, timelineDuration, emptyTimeline };
   useEffect(() => {
     const startTrimScaleLock = (event) => {
       const pixelsPerSecond = Number(event.detail?.pixelsPerSecond) || 0;
@@ -1450,6 +1458,7 @@ export function Timeline({
         || performance.now() < trimScrollSeekGuardUntilRef.current
         || !window.matchMedia?.("(max-width: 760px)").matches
         || state?.isPlaying
+        || state?.emptyTimeline
         || state?.timelineDuration <= 0
       ) {
         return;
@@ -1826,6 +1835,13 @@ export function Timeline({
   const mainAssetInsertWidth = timelineDuration > 0
     ? Math.max(0.01, Math.min(100, (mainAssetInsertDuration / timelineDuration) * 100))
     : 0;
+  const insertIndex = overlayPromotionTarget?.insertIndex ?? mainAssetInsertIndex;
+  const insertDuration = overlayPromotionTarget
+    ? visualOverlaySegments.find(item => item.id === overlayPromotionTarget.segmentId)?.duration || 0.5
+    : mainAssetInsertDuration;
+  const visualLayout = useMemo(() => visualTrackLayout(
+    renderedVisualTimeline, timelineDuration, rulerViewport, insertIndex, insertDuration,
+  ), [renderedVisualTimeline, timelineDuration, rulerViewport, insertIndex, insertDuration]);
   const overlayAssetDropDuration = Math.max(
     0.1,
     Math.min(
@@ -2429,6 +2445,22 @@ export function Timeline({
         </div>
       );
     }
+    if ((track === "audio" || track === "music") && assetDropTargetTrack === track) {
+      if ((track === "audio" && laneIndex !== audioDropLane) || timelineDuration <= 0) return null;
+      const left = assetDropPosition.startTime / timelineDuration * 100;
+      const width = assetDropPosition.duration / timelineDuration * 100;
+      return (
+        <>
+          <i className="asset-drop-position-marker" style={{ "--drop-x": `${left}%` }} />
+          {width > 0 ? (
+            <div className="asset-drop-slot is-timed-audio" style={{ "--drop-x": `${left}%`, width: `${width}%` }}>
+              <strong>{assetDragPreview?.name ?? t("assetAudio")}</strong>
+            </div>
+          ) : null}
+        </>
+      );
+    }
+    if (track === "audio" || track === "music") return null;
     const dropPercent = assetDropPosition?.track === track ? assetDropPosition.percent : 50;
     return assetDropTargetTrack === track ? <>
       {track !== "image" ? <i className="asset-drop-position-marker" style={{ "--drop-x": `${dropPercent}%` }} /> : null}
@@ -2822,8 +2854,9 @@ export function Timeline({
 
   return (
     <section
+      data-empty-timeline={emptyTimeline || undefined}
       tabIndex={-1}
-      className={`timeline ${markerController.railExpanded ? "has-marker-rail" : "has-compact-markers"} is-selection-mode-${timelineSelectionMode} ${timelineRangeDrag?.dragging ? "is-range-dragging" : ""}`}
+      className={`timeline ${typeof navigator !== "undefined" && /Win/i.test(navigator.platform || navigator.userAgent) ? "is-windows" : ""} ${markerController.railExpanded ? "has-marker-rail" : "has-compact-markers"} is-selection-mode-${timelineSelectionMode} ${timelineRangeDrag?.dragging ? "is-range-dragging" : ""}`}
       style={{ "--range-drag-x": `${timelineRangeDrag?.dragging ? timelineRangeDrag.delta / Math.max(0.001, timelineDuration) * Math.max(1, rulerViewport.contentWidth) : 0}px` }}
       onClickCapture={(event) => {
         if (!timelineRangeDragClickGuardRef.current) return;
@@ -3016,18 +3049,18 @@ export function Timeline({
           </IconButton>
         </div>
         <div className="timeline-segment-tools">
-          <button className="timeline-play-button" type="button" disabled={!canPreview} onClick={(event) => { handlePlayToggle(); releasePointerActivatedFocus(event); }}>
+          <button className="timeline-play-button" type="button" aria-label={isPlaying ? t("pause") : t("play")} disabled={!canPreview} onClick={(event) => { handlePlayToggle(); releasePointerActivatedFocus(event); }}>
             {isPlaying ? <Pause size={17} weight="fill" /> : <Play size={17} weight="fill" />}
             <span>{isPlaying ? t("pause") : t("play")}</span>
             <kbd>Space</kbd>
           </button>
-          <button type="button" onClick={handleAddSegment}>
+          <button type="button" aria-label={t("addClip")} title={t("addClip")} onClick={handleAddSegment}>
             <PlusCircle size={17} />
-            {t("addSegment")}
+            <span>{t("addSegment")}</span>
           </button>
-          <button type="button" onClick={handleRemoveSegment}>
+          <button type="button" aria-label={t("deleteClip")} title={t("deleteClip")} onClick={handleRemoveSegment}>
             <MinusCircle size={17} />
-            {t("removeSegment")}
+            <span>{t("removeSegment")}</span>
           </button>
           <IconButton label={t("shortenSegment")} tooltip releaseFocusOnPointer onClick={() => adjustSelectedSegmentWeight(-0.5)}>
             <ArrowsInLineHorizontal size={18} />
@@ -3035,6 +3068,11 @@ export function Timeline({
           <IconButton label={t("lengthenSegment")} tooltip releaseFocusOnPointer onClick={() => adjustSelectedSegmentWeight(0.5)}>
             <ArrowsOutLineHorizontal size={18} />
           </IconButton>
+          {showReturnToPlayhead && (
+            <button type="button" className="timeline-return-playhead" aria-label={t("returnToPlayhead")} title={t("returnToPlayhead")} onClick={returnToPlayhead}>
+              <CrosshairSimple size={17} /><span>{t("returnToPlayhead")}</span>
+            </button>
+          )}
         </div>
         <div className="timeline-icon-group">
           <IconButton label={t("zoomOut")} shortcut="−" tooltip releaseFocusOnPointer onClick={() => adjustTimelineZoom((zoom) => zoom / TIMELINE_BUTTON_ZOOM_RATIO)}>
@@ -3175,9 +3213,10 @@ export function Timeline({
               ref={playheadRef}
               className="playhead"
               role="slider"
+              aria-disabled={emptyTimeline}
               aria-label={t("dragPlayhead")}
               aria-valuemin={0}
-              aria-valuemax={Math.round(timelineDuration)}
+              aria-valuemax={emptyTimeline ? 0 : Math.round(timelineDuration)}
               aria-valuenow={Math.round(currentTime)}
               style={{ left: 0, willChange: "transform" }}
               onPointerDown={handlePlayheadPointerDown}
@@ -3235,10 +3274,7 @@ export function Timeline({
                 ? displayedVisualSegments.map((segment, index) => {
                     const segmentSrc = segment.src || imageSrc;
                     const segmentType = segment.type || visualType;
-                    const segmentWidth =
-                      timelineDuration > 0
-                        ? Math.max(0.01, Math.min(100, (segment.duration / timelineDuration) * 100))
-                        : 0;
+                    const layout = visualLayout[index];
                     const segmentRange = renderedVisualTimeline[index];
                     const isCurrentVisualSegment =
                       segment.id === currentVisualSegment?.id ||
@@ -3255,12 +3291,7 @@ export function Timeline({
                       overlayPromotionTarget && overlayPromotionTarget.insertIndex === index,
                     );
                     const isAssetInsertTarget = mainAssetInsertIndex === index;
-                    const promotionOverlay = isOverlayPromotionInsertTarget
-                      ? visualOverlaySegments.find((item) => item.id === overlayPromotionTarget.segmentId)
-                      : null;
-                    const promotionGapWidth = timelineDuration > 0
-                      ? Math.max(0.01, Math.min(100, ((promotionOverlay?.duration || 0.5) / timelineDuration) * 100))
-                      : 0;
+                    const detail = layout.detail || isDraggingVisualSegment || activeFineEdit?.index === index;
                     return (
                       <div
                         key={segment.id}
@@ -3272,11 +3303,12 @@ export function Timeline({
                         data-range-selected={isRangeSelected("image", segment.id) || undefined}
                         data-placeholder={t("dropSlot", "放置位置")}
                         style={{
-                          "--image-clip-width": `${segmentWidth}%`,
-                          "--promotion-gap-width": `${promotionGapWidth}%`,
-                          "--asset-insert-gap-width": `${mainAssetInsertWidth}%`,
+                          "--image-clip-start": `${layout.start}%`,
+                          "--image-clip-width": `${layout.width}%`,
+                          "--image-clip-shift": `${layout.shift}%`,
                         }}
-                        className={`image-clip ${segmentType === "video" ? "is-video" : ""} ${
+                        aria-label={detail ? undefined : `${segment.name || t("video")} · ${formatTime(segmentRange.start)} – ${formatTime(segmentRange.end)}`}
+                        className={`image-clip ${detail ? "" : "is-overview"} ${segmentType === "video" ? "is-video" : ""} ${
                           isCurrentVisualSegment ? "is-current" : ""
                         } ${isSelectedVisualSegment ? "is-selected-segment" : ""} ${
                           isDraggingVisualSegment ? "is-reorder-dragging" : ""
@@ -3308,89 +3340,90 @@ export function Timeline({
                           }
                         }}
                       >
-                        {segment.preparing ? (
-                          <div className="timeline-media-preparing" aria-live="polite">
-                            <i className="timeline-media-spinner" />
-                            <strong>{segment.prepareStage === "download"
-                              ? t("remoteAssetDownloading", "正在下载在线素材…")
-                              : t("timelineMediaPreparing", "正在准备素材")}</strong>
-                            <em>{Math.round((segment.prepareProgress || 0) * 100)}%</em>
-                          </div>
-                        ) : segmentType === "video" ? (
-                          <button
-                            className="clip-mute-toggle"
-                            type="button"
-                            aria-label={t(segment.sourceAudioDisabled ? "unmuteClip" : "muteClip", segment.sourceAudioDisabled ? "取消静音" : "静音")}
-                            title={t(segment.sourceAudioDisabled ? "unmuteClip" : "muteClip", segment.sourceAudioDisabled ? "取消静音" : "静音")}
-                            onPointerDown={(event) => event.stopPropagation()}
-                            onClick={(event) => {
-                              event.stopPropagation();
-                              if (trackLocks.image) return void notify("图片轨已锁定，无法切换静音");
-                              setVisualSegments((items) => items.map((item) => item.id === segment.id ? { ...item, sourceAudioDisabled: !item.sourceAudioDisabled } : item));
-                            }}
-                          >
-                            {segment.sourceAudioDisabled ? <SpeakerSlash size={13} /> : <SpeakerHigh size={13} />}
-                          </button>
-                        ) : null}
-                        {!segment.preparing ? (
-                          <TimelineThumbnails
-                            segment={segment}
-                            visible={isFilmstripInViewport(segmentRange?.start || 0, segment.duration)}
-                            src={segmentSrc}
-                            type={segmentType}
-                            videoFrameCount={getTimelineThumbnailCount({
-                              duration: segment.duration,
-                              timelineDuration,
-                              contentWidth: rulerViewport.contentWidth,
-                              timelineZoom: localTimelineZoom,
-                            })}
-                            imageFrameCount={getImageTimelineThumbnailCount({
-                              duration: segment.duration || IMAGE_SEGMENT_SECONDS,
-                              timelineDuration,
-                              contentWidth: rulerViewport.contentWidth,
-                            })}
-                            imageCellWidth={IMAGE_THUMBNAIL_TARGET_WIDTH}
-                            currentTime={!timelineSeekActive && segmentType === "video" && isCurrentVisualSegment && segmentRange ? currentTime : null}
-                            segmentStart={segmentRange?.start || 0}
-                            previewVideoMediaTime={!timelineSeekActive && segmentType === "video" && isCurrentVisualSegment ? previewVideoMediaTime : 0}
-                            timelineSeekActive={isCurrentVisualSegment && timelineSeekActive}
-                          />
-                        ) : null}
-                        {!segment.preparing && segmentType === "video" ? <>
-                          <span className="video-clip-name">{segment.name}</span>
-                          {!Number.isFinite(segment.sourceAudioOffset) && !segment.audioSeparated ? <VideoClipAudio segment={segment} disabled={trackLocks.image || !trackVisibility.image} muted={segment.sourceAudioDisabled} t={t} onChange={(volume) => setVisualSegments((items) => items.map((item) => item.id === segment.id ? { ...item, volume } : item))} /> : null}
-                        </> : null}
-                        {!segment.preparing && segment.speedCurve?.enabled ? (
-                          <span className="image-clip-speed-markers" aria-label={t("visualSpeedCurveTitle", "速度曲线")}>
-                            {normalizeVisualSpeedCurve(segment.speedCurve).points.slice(1, -1).map((point) => (
-                              <i key={point.id} style={{ left: `${point.progress * 100}%` }} />
-                            ))}
-                          </span>
-                        ) : null}
-                        {!segment.preparing ? <span className="image-clip-duration">{formatClock(segment.duration)}</span> : null}
-                        {!segment.preparing && activeFineEdit?.index === index ? (
-                          <span className="fine-edit-readout">
-                            {t(activeFineEdit.mode === "slip" ? "timelineSlip" : "timelineSlide", activeFineEdit.mode === "slip" ? "滑移" : "滑动")}
-                            {activeFineEdit.delta >= 0 ? "+" : ""}{activeFineEdit.delta.toFixed(2)}s
-                          </span>
-                        ) : null}
-                        {!segment.preparing && !activeTimelineClipDrag ? <>
-                          {index > 0 ? (
+                        {detail && <>
+                          {segment.preparing ? (
+                            <div className="timeline-media-preparing" aria-live="polite">
+                              <i className="timeline-media-spinner" />
+                              <strong>{segment.prepareStage === "download"
+                                ? t("remoteAssetDownloading", "正在下载在线素材…")
+                                : t("timelineMediaPreparing", "正在准备素材")}</strong>
+                              <em>{Math.round((segment.prepareProgress || 0) * 100)}%</em>
+                            </div>
+                          ) : segmentType === "video" ? (
                             <button
-                              className="image-resize-handle is-start"
+                              className="clip-mute-toggle"
                               type="button"
-                              aria-label={t("dragImageStart", "调整画面片段起点")}
-                              aria-pressed={selectedEditPointIndex === index}
-                              onPointerDown={(event) => startImageResize(event, segment.id, index, "start")}
+                              aria-label={t(segment.sourceAudioDisabled ? "unmuteClip" : "muteClip", segment.sourceAudioDisabled ? "取消静音" : "静音")}
+                              title={t(segment.sourceAudioDisabled ? "unmuteClip" : "muteClip", segment.sourceAudioDisabled ? "取消静音" : "静音")}
+                              onPointerDown={(event) => event.stopPropagation()}
+                              onClick={(event) => {
+                                event.stopPropagation();
+                                if (trackLocks.image) return void notify("图片轨已锁定，无法切换静音");
+                                setVisualSegments((items) => items.map((item) => item.id === segment.id ? { ...item, sourceAudioDisabled: !item.sourceAudioDisabled } : item));
+                              }}
+                            >
+                              {segment.sourceAudioDisabled ? <SpeakerSlash size={13} /> : <SpeakerHigh size={13} />}
+                            </button>
+                          ) : null}
+                          {!segment.preparing ? (
+                            <TimelineThumbnails
+                              segment={segment}
+                              src={segmentSrc}
+                              type={segmentType}
+                              videoFrameCount={getTimelineThumbnailCount({
+                                duration: segment.duration,
+                                timelineDuration,
+                                contentWidth: rulerViewport.contentWidth,
+                                timelineZoom: localTimelineZoom,
+                              })}
+                              imageFrameCount={getImageTimelineThumbnailCount({
+                                duration: segment.duration || IMAGE_SEGMENT_SECONDS,
+                                timelineDuration,
+                                contentWidth: rulerViewport.contentWidth,
+                              })}
+                              imageCellWidth={IMAGE_THUMBNAIL_TARGET_WIDTH}
+                              currentTime={!timelineSeekActive && segmentType === "video" && isCurrentVisualSegment && segmentRange ? currentTime : null}
+                              segmentStart={segmentRange?.start || 0}
+                              previewVideoMediaTime={!timelineSeekActive && segmentType === "video" && isCurrentVisualSegment ? previewVideoMediaTime : 0}
+                              timelineSeekActive={isCurrentVisualSegment && timelineSeekActive}
                             />
                           ) : null}
-                          <button
-                            className="image-resize-handle is-end"
-                            type="button"
-                            aria-label={t("dragImageDuration")}
-                            onPointerDown={(event) => startImageResize(event, segment.id, index, "end")}
-                          />
-                        </> : null}
+                          {!segment.preparing && segmentType === "video" ? <>
+                            <span className="video-clip-name">{segment.name}</span>
+                            {!Number.isFinite(segment.sourceAudioOffset) && !segment.audioSeparated ? <VideoClipAudio segment={segment} disabled={trackLocks.image || !trackVisibility.image} muted={segment.sourceAudioDisabled} t={t} onChange={(volume) => setVisualSegments((items) => items.map((item) => item.id === segment.id ? { ...item, volume } : item))} /> : null}
+                          </> : null}
+                          {!segment.preparing && segment.speedCurve?.enabled ? (
+                            <span className="image-clip-speed-markers" aria-label={t("visualSpeedCurveTitle", "速度曲线")}>
+                              {normalizeVisualSpeedCurve(segment.speedCurve).points.slice(1, -1).map((point) => (
+                                <i key={point.id} style={{ left: `${point.progress * 100}%` }} />
+                              ))}
+                            </span>
+                          ) : null}
+                          {!segment.preparing ? <span className="image-clip-duration">{formatClock(segment.duration)}</span> : null}
+                          {!segment.preparing && activeFineEdit?.index === index ? (
+                            <span className="fine-edit-readout">
+                              {t(activeFineEdit.mode === "slip" ? "timelineSlip" : "timelineSlide", activeFineEdit.mode === "slip" ? "滑移" : "滑动")}
+                              {activeFineEdit.delta >= 0 ? "+" : ""}{activeFineEdit.delta.toFixed(2)}s
+                            </span>
+                          ) : null}
+                          {!segment.preparing && !activeTimelineClipDrag ? <>
+                            {index > 0 ? (
+                              <button
+                                className="image-resize-handle is-start"
+                                type="button"
+                                aria-label={t("dragImageStart", "调整画面片段起点")}
+                                aria-pressed={selectedEditPointIndex === index}
+                                onPointerDown={(event) => startImageResize(event, segment.id, index, "start")}
+                              />
+                            ) : null}
+                            <button
+                              className="image-resize-handle is-end"
+                              type="button"
+                              aria-label={t("dragImageDuration")}
+                              onPointerDown={(event) => startImageResize(event, segment.id, index, "end")}
+                            />
+                          </> : null}
+                        </>}
                       </div>
                     );
                   })
@@ -3425,11 +3458,9 @@ export function Timeline({
                 );
               })() : null}
               {displayedVisualSegments.slice(0, -1).map((segment, index) => {
-                const range = renderedVisualTimeline[index];
+                const layout = visualLayout[index];
+                if (!layout.detail || !visualLayout[index + 1]?.detail) return null;
                 const transition = segment.transition || { id: "none", duration: 0.5 };
-                const insertionPreviewOffset = mainAssetInsertIndex >= 0 && index >= mainAssetInsertIndex
-                  ? mainAssetInsertDuration
-                  : 0;
                 return (
                   <button
                     className={`visual-junction ${transition.id !== "none" ? "has-transition" : ""}`}
@@ -3437,7 +3468,7 @@ export function Timeline({
                     type="button"
                     aria-label={`${t("transition")}: ${trOption(TRANSITIONS.find((item) => item.id === transition.id)?.name || "无转场")}`}
                     title={t("transitionSettings")}
-                    style={{ left: `${(((range?.end || 0) + insertionPreviewOffset) / Math.max(0.01, timelineDuration)) * 100}%` }}
+                    style={{ left: `${layout.end}%` }}
                     onPointerDown={(event) => event.stopPropagation()}
                     onClick={(event) => {
                       event.stopPropagation();
@@ -3572,26 +3603,27 @@ export function Timeline({
               const rowKey = `audio-${laneIndex}`;
               const rowVisible = isRowVisible(rowKey);
               const rowLocked = isTimelineRowLocked("audio", rowKey);
+              const isAssetTarget = assetDropTargetTrack === "audio" && laneIndex === (audioDropLane ?? 0);
               return (
               <button
                 className={`audio-track ${selectedTrack === "audio" ? "is-selected" : ""} ${
                   !rowVisible ? "is-track-disabled" : ""
                 } ${rowLocked ? "is-track-locked" : ""} ${
-                  laneIndex === 0 && assetDropTargetTrack === "audio" ? "is-drop-target" : ""
+                  isAssetTarget ? "is-drop-target" : ""
                 } ${sourceAudioDragTargetLane === laneIndex ? "is-source-audio-drop-target" : ""
                 } ${laneIndex === 0 && assetDropPulseTrack === "audio" ? "is-drop-landing" : ""}`}
                 type="button"
                 disabled={!rowVisible}
                 key={`audio-lane-${laneIndex}`}
                 onClick={(event) => selectTimelineTrackBackground(event, "audio")}
-                onDragOver={(event) => laneIndex === 0 && handleTrackAssetDragOver(event, "audio")}
-                onDragLeave={(event) => laneIndex === 0 && handleTrackAssetDragLeave(event, "audio")}
-                onDrop={(event) => laneIndex === 0 && handleTrackAssetDrop(event, "audio")}
-                data-asset-drop-track={laneIndex === 0 ? "audio" : undefined}
+                onDragOver={(event) => handleTrackAssetDragOver(event, "audio")}
+                onDragLeave={(event) => handleTrackAssetDragLeave(event, "audio")}
+                onDrop={(event) => handleTrackAssetDrop(event, "audio")}
+                data-asset-drop-track="audio"
                 data-audio-lane-index={laneIndex}
                 onContextMenu={(event) => showTrackContextMenu(event, "audio", "", rowKey, rowKey)}
               >
-                {laneIndex === 0 && assetDropTargetTrack === "audio" ? (
+                {isAssetTarget ? (
                     <div className="track-drop-hint">{t("dropVoiceHere")}</div>
                   ) : null}
                 {sourceAudioDragTargetLane === laneIndex ? (
@@ -3599,7 +3631,7 @@ export function Timeline({
                     {t(laneIndex >= (audioSegments.length ? packedAudioLanes.length : 0) ? "sourceAudioCreateTrackDrop" : "sourceAudioTrackDrop")}
                   </div>
                 ) : null}
-                {laneIndex === 0 ? renderAssetDropSlot("audio") : null}
+                {renderAssetDropSlot("audio", laneIndex)}
                 {lane.map((segment) => (
                   <TimelineAudioClip
                     key={segment.id}

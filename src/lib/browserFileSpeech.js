@@ -1,3 +1,4 @@
+import { createCaptionAudioReader } from "./captionAudioReader.js";
 import { isAnnaEdition, transcribeAnnaAudio } from "./annaRuntime.js";
 // File-track recognition is a separate capability from microphone dictation.
 // Chrome desktop added start(audioTrack) in 135; never fall back to start().
@@ -13,7 +14,7 @@ const fail = code => Object.assign(new Error(code), { code });
 const check = signal => { if (signal?.aborted) throw new DOMException("Cancelled", "AbortError"); };
 
 // Bound subtitle ranges with measured silence, never recognition-event timestamps.
-export function speechRanges(buffer) {
+export function speechRanges(buffer, gapFrames = 25) {
   const step = Math.max(1, Math.round(buffer.sampleRate * 0.02));
   const energy = [];
   for (let start = 0; start < buffer.length; start += step) {
@@ -29,7 +30,7 @@ export function speechRanges(buffer) {
   const runs = []; let first = null, last = 0;
   for (let i = 0; i < energy.length; i++) {
     if (energy[i] >= threshold) { if (first === null) first = i; last = i; }
-    if (first !== null && (i - last >= 25 || i === energy.length - 1)) {
+    if (first !== null && (i - last >= gapFrames || i === energy.length - 1)) {
       runs.push([Math.max(0, first * 0.02 - 0.12), Math.min(buffer.duration, (last + 1) * 0.02 + 0.15)]); first = null;
     }
   }
@@ -90,11 +91,119 @@ async function recognizeRange(context, buffer, range, language, signal) {
   });
 }
 
-export async function transcribeBrowserFile(blob, { language = "zh-CN", offset = 0, signal, onProgress, context, sourceStart = 0, sourceDuration } = {}) {
+// Keep only completed text responses while the same panel is open. The
+// immutable Blob, source samples and language identify the request, so a
+// moved/repeated trim can reuse it without reusing its old timeline position.
+export function createRecognitionCache() {
+  const blobs = new WeakMap();
+  let count = 0;
+  return {
+    get size() { return count; },
+    get(blob, key) { return blobs.get(blob)?.get(key); },
+    set(blob, key, text) {
+      if (!blobs.has(blob)) blobs.set(blob, new Map());
+      const entries = blobs.get(blob);
+      if (!entries.has(key)) count++;
+      entries.set(key, text);
+    },
+  };
+}
+
+// A decoder window is only a memory boundary, not a phrase boundary. If
+// speech reaches its edge, keep just the last (<=10s) phrase and detect its
+// end with the next PCM window. The same samples are never submitted twice.
+async function* phraseWindows(windows, context, signal) {
+  let tail = null;
+  for await (const window of windows) {
+    check(signal);
+    let { buffer, offset } = window;
+    const { sampleRate: rate, numberOfChannels: channels } = buffer;
+    if (tail) {
+      if (rate === tail.buffer.sampleRate && channels === tail.buffer.numberOfChannels
+        && Math.abs(tail.offset + tail.buffer.duration - offset) <= 1.5 / rate) {
+        const joined = context.createBuffer(channels, tail.buffer.length + buffer.length, rate);
+        for (let c = 0; c < channels; c++) {
+          const samples = joined.getChannelData(c);
+          samples.set(tail.buffer.getChannelData(c));
+          samples.set(buffer.getChannelData(c), tail.buffer.length);
+        }
+        buffer = joined;
+        offset = tail.offset;
+      } else yield { ...tail, ranges: speechRanges(tail.buffer, 16) };
+      tail = null;
+    }
+    const ranges = speechRanges(buffer, 16);
+    const last = ranges.at(-1);
+    if (last && last.end >= buffer.duration - 1 / rate && offset + buffer.duration < window.duration - 1 / rate) {
+      const from = Math.round(last.start * rate);
+      const pending = context.createBuffer(channels, buffer.length - from, rate);
+      for (let c = 0; c < channels; c++) pending.copyToChannel(buffer.getChannelData(c).subarray(from), c);
+      tail = { buffer: pending, offset: offset + from / rate, duration: window.duration };
+      ranges.pop();
+    }
+    yield { buffer, offset, duration: window.duration, ranges };
+  }
+  if (tail) yield { ...tail, ranges: speechRanges(tail.buffer, 16) };
+}
+
+// Audio may have been split into hundreds of non-contiguous source trims.
+// Only the requested slice reaches Anna. A short pause can isolate a spoken
+// filler after the user has already tightened the surrounding long silences.
+export async function transcribeAnnaWindows(blob, {
+  reader, sourceStart = 0, sourceDuration, context, offset = 0, language, signal, onProgress, cache,
+  recognize = recognizeRange, beforeRequest,
+}) {
+  const segments = [];
+  const windows = reader.read(blob, sourceStart, sourceDuration);
+  for await (const block of phraseWindows(windows, context, signal)) {
+    check(signal);
+    for (const range of block.ranges) {
+      check(signal);
+      onProgress?.((block.offset + range.start) / block.duration);
+      try {
+        beforeRequest?.();
+        const rate = block.buffer.sampleRate;
+        const from = Math.round((sourceStart + block.offset) * rate) + Math.floor(range.start * rate);
+        const length = Math.ceil((range.end - range.start) * rate);
+        const key = [language, rate, from, length].join("/");
+        let text = cache?.get(blob, key);
+        if (text === undefined) {
+          text = await recognize(context, block.buffer, range, language, signal);
+          check(signal);
+          if (text?.trim()) cache?.set(blob, key, text);
+        }
+        if (text?.trim()) segments.push({
+          id: "browser-caption-" + crypto.randomUUID(),
+          start: offset + block.offset + range.start,
+          end: offset + block.offset + range.end,
+          text: text.trim(), hidden: false,
+        });
+      } catch (error) {
+        if (!["empty", "no-speech"].includes(error.code)) throw error;
+      }
+      onProgress?.((block.offset + range.end) / block.duration);
+    }
+  }
+  if (!segments.length) throw fail("empty");
+  return segments;
+}
+
+export async function transcribeBrowserFile(blob, { language = "zh-CN", offset = 0, signal, onProgress, context, sourceStart = 0, sourceDuration, reader, beforeRequest, cache } = {}) {
   if (!supportsFileSpeech()) throw fail("unsupported");
   const ctx = context || new (window.AudioContext || window.webkitAudioContext)();
   try {
-    check(signal); await ctx.resume();
+    check(signal);
+    // File transcription in Anna never plays audio. Waiting for autoplay
+    // permission in an embedded window can otherwise stall recognition.
+    if (isAnnaEdition) {
+      const jobReader = reader || createCaptionAudioReader(ctx, signal);
+      try {
+        return await transcribeAnnaWindows(blob, {
+          reader: jobReader, sourceStart, sourceDuration, context: ctx, offset, language, signal, onProgress, beforeRequest, cache,
+        });
+      } finally { if (!reader) jobReader.dispose(); }
+    }
+    await ctx.resume();
     const decoded = await ctx.decodeAudioData(await blob.arrayBuffer()); check(signal);
     const start = Math.max(0, Math.min(decoded.duration, sourceStart));
     const duration = Math.min(decoded.duration - start, sourceDuration ?? decoded.duration);

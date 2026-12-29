@@ -235,8 +235,6 @@
   overflow-y: auto;
   overscroll-behavior: contain;
   list-style: none;
-  scrollbar-width: thin;
-  scrollbar-color: #33434d transparent;
 }
 
 .timeline-marker-panel-list > li + li {
@@ -345,8 +343,6 @@
   padding: 13px 14px;
   overflow-y: auto;
   overscroll-behavior: contain;
-  scrollbar-width: thin;
-  scrollbar-color: #33434d transparent;
 }
 
 .timeline-marker-panel-field {

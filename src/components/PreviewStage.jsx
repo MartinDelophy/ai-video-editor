@@ -1,6 +1,6 @@
 import { usePreviewVideoHandoff } from "../hooks/usePreviewVideoHandoff.js";
 import { getAutoDuckGain } from "../lib/audioDucking.js";
-import { requestLatestVideoFrame } from "../lib/videoFrameSync.js";
+import { cancelLatestVideoFrameRequest, requestLatestVideoFrame } from "../lib/videoFrameSync.js";
 import { useRelightCompare } from "../lib/videoRelighting.js";
 import { applyBeatShakeTransform } from "../lib/beatShakeEffect.js";
 import { GlitchPreview } from "./GlitchEffect.jsx";
@@ -13,6 +13,8 @@ import {
   ArrowDown,
   ArrowUp,
   CloudArrowUp,
+  ClosedCaptioning,
+  Scissors,
   FrameCorners,
   Pause,
   Play,
@@ -76,7 +78,40 @@ function ClickRippleOverlay({ effect: value, time }) {
   );
 }
 
-function VisualOverlayMedia({ overlay, src, style, isPlaying, localTime }) {
+// Native range inputs fire many changes between paints. Preserve keyboard
+// seeks, pause only during a pointer drag, and commit its final position even
+// if the user releases outside the range or the last change was coalesced.
+function PreviewScrubber({ duration, currentTime, label, scrubbingRef, seekTo, onPause }) {
+  const pointer = useRef(null);
+  useEffect(() => () => {
+    if (pointer.current !== null) {
+      scrubbingRef.current = false;
+      pointer.current = null;
+    }
+  }, [scrubbingRef]);
+  const finish = event => {
+    if (pointer.current === null || (event.pointerId != null && pointer.current !== event.pointerId)) return;
+    pointer.current = null;
+    scrubbingRef.current = false;
+    seekTo(Number(event.currentTarget.value), { immediate: true, pause: true });
+  };
+  return <input className="scrubber" type="range" disabled={!duration} aria-label={label}
+    min="0" max={duration || 1} step="0.01" value={Math.min(currentTime, duration)}
+    onPointerDown={event => {
+      if (!scrubbingRef || event.button !== 0 || pointer.current !== null) return;
+      pointer.current = event.pointerId;
+      scrubbingRef.current = true;
+      onPause?.();
+      event.currentTarget.setPointerCapture?.(event.pointerId);
+    }}
+    onChange={event => {
+      const scrubbing = pointer.current !== null;
+      seekTo(Number(event.currentTarget.value), { scrubbing, immediate: !scrubbing, pause: scrubbing });
+    }}
+    onPointerUp={finish} onPointerCancel={finish} onLostPointerCapture={finish} onBlur={finish} />;
+}
+
+function VisualOverlayMedia({ overlay, src, style, isPlaying, localTime, timelineScrubbingRef }) {
   const videoRef = useRef(null);
   const imageRef = useRef(null);
   const canvasRef = useRef(null);
@@ -94,11 +129,24 @@ function VisualOverlayMedia({ overlay, src, style, isPlaying, localTime }) {
     const playbackRate = getVisualPlaybackRateAtTime(overlay, localTime);
     const sourceTime = getVisualSourceTime(overlay, localTime);
     video.playbackRate = playbackRate;
-    if (Number.isFinite(video.duration) && Math.abs(video.currentTime - sourceTime) > 0.12) video.currentTime = Math.min(sourceTime, Math.max(0, video.duration - 0.01));
+    const seek = () => {
+      if (Number.isFinite(video.duration) && Math.abs(video.currentTime - sourceTime) > (isPlaying ? 0.12 : 0.002)) {
+        requestLatestVideoFrame(video, Math.min(sourceTime, Math.max(0, video.duration - 0.001)), {
+          scrubbing: timelineScrubbingRef?.current, immediate: !isPlaying && !timelineScrubbingRef?.current,
+        });
+      }
+    };
+    if (video.readyState >= 1) seek();
+    else video.addEventListener("loadedmetadata", seek, { once: true });
     setTimelineAudioGain(video, (overlay.volume ?? 1) * getAutoDuckGain(overlay,(overlay.start||0)+localTime), overlay.spatialEffect, overlay.spatialAmount);
     if (isPlaying) requestTimelineMediaPlay(video);
     else video.pause();
-  }, [isPlaying, localTime, overlay, src]);
+    return () => video.removeEventListener("loadedmetadata", seek);
+  }, [isPlaying, localTime, overlay, src, timelineScrubbingRef]);
+  useEffect(() => {
+    const video = videoRef.current;
+    return () => cancelLatestVideoFrameRequest(video);
+  }, [src, overlay.type]);
   useEffect(() => {
     if (!depthRenderActive || !canvasRef.current) return undefined;
     let canceled = false;
@@ -132,6 +180,7 @@ export function PreviewStage({
   previewShellRef,
   previewCanvasRef,
   previewVideoRef,
+  timelineScrubbingRef,
   onPreviewVideoTimeUpdate,
   previewVisualSrc,
   previewVisualSegment,
@@ -145,6 +194,7 @@ export function PreviewStage({
   previewFrameSize,
   trackVisibility,
   fileInputRef,
+  workflow,
   selectedFilter,
   fitMode,
   ratioId,
@@ -701,11 +751,19 @@ export function PreviewStage({
         }}
       >
         {!hasPreviewContent ? (
-          <button className="preview-empty" type="button" onClick={() => fileInputRef.current?.click()}>
-            <CloudArrowUp size={38} />
-            <strong>{t("previewEmptyTitle")}</strong>
-            <span>{t("previewEmptySubtitle")}</span>
-          </button>
+          <div className="preview-start">
+            <button className="preview-empty" type="button" onClick={() => fileInputRef.current?.click()}>
+              <CloudArrowUp size={38} />
+              <strong>{t("previewEmptyTitle")}</strong>
+              <span>{t("startHint")}</span>
+            </button>
+            {workflow && (
+              <div className="workflow-actions">
+                <button type="button" className="panel-secondary" onClick={workflow.chat}><Scissors size={16} />{workflow.chatLabel}</button>
+                <button type="button" className="panel-secondary" onClick={workflow.captions}><ClosedCaptioning size={16} />{t("spokenEdit")}</button>
+              </div>
+            )}
+          </div>
         ) : (
           <div
             ref={previewCanvasRef}
@@ -818,9 +876,11 @@ export function PreviewStage({
                     requestLatestVideoFrame(video, Math.max(0, Math.min(sourceTime, maxTime)), {
                       immediate: true,
                       onPresented: mediaTime => {
+                        if (previewVideoRef.current === video) onPreviewVideoTimeUpdate?.(mediaTime);
+                      },
+                      onDecoded: () => {
                         if (previewVideoRef.current !== video) return;
                         video.__timelineFramePending = false;
-                        onPreviewVideoTimeUpdate?.(mediaTime);
                         if (latestPlaybackRef.current.isPlaying && latestPlaybackRef.current.trackVisibility.image !== false) requestTimelineMediaPlay(video);
                       },
                     });
@@ -971,12 +1031,13 @@ export function PreviewStage({
                         }}
                       />
                     : null}
-                  {showOverlayOriginal ? <VisualOverlayMedia overlay={overlay} src={overlayRenderSrc} style={mediaStyle} isPlaying={isPlaying} localTime={localTime} /> : null}
+                  {showOverlayOriginal ? <VisualOverlayMedia timelineScrubbingRef={timelineScrubbingRef} overlay={overlay} src={overlayRenderSrc} style={mediaStyle} isPlaying={isPlaying} localTime={localTime} /> : null}
                   {overlaySubjectActive
                     && overlaySubjectEffect.background.visible !== false
                     && overlaySubjectEffect.background.mode === "blur"
                     ? <span className="visual-overlay-subject-background">
                         <VisualOverlayMedia
+                          timelineScrubbingRef={timelineScrubbingRef}
                           overlay={overlay}
                           src={overlayRenderSrc}
                           style={{
@@ -1057,7 +1118,7 @@ export function PreviewStage({
             {smartCropActive || captionAvoidanceActive || backgroundRemoved ? (
               <div className="preview-ai-badges" aria-hidden="true">
                 {backgroundRemoved ? <span>MODNet</span> : null}
-                {smartCropActive ? <span>{t("smartVisionCrop")}</span> : null}
+                {smartCropActive ? <span>{t(smartContainActive ? "frameKeepAll" : "smartVisionCrop")}</span> : null}
                 {captionAvoidanceActive ? <span>{t("smartVisionCaptionAvoidance")}</span> : null}
               </div>
             ) : null}
@@ -1119,27 +1180,20 @@ export function PreviewStage({
         )}
       </div>
       <div className="transport">
-        <input
-          className="scrubber"
-          type="range"
-          min="0"
-          max={Math.max(estimatedDuration, 1)}
-          step="0.01"
-          value={Math.min(currentTime, estimatedDuration)}
-          onChange={(event) => seekTo(Number(event.target.value))}
-        />
+        <PreviewScrubber duration={estimatedDuration} currentTime={currentTime} label={t("dragPlayhead")}
+          scrubbingRef={timelineScrubbingRef} seekTo={seekTo} onPause={isPlaying ? handlePlayToggle : undefined} />
         <div className="transport-row">
           <span>
             {formatTime(currentTime)} <em>/ {formatTime(estimatedDuration)}</em>
           </span>
           <div className="playback-controls">
-            <IconButton label={t("backTwoSeconds")} onClick={() => seekTo(currentTime - 2)}>
+            <IconButton label={t("backTwoSeconds")} disabled={!estimatedDuration} onClick={() => seekTo(Math.min(estimatedDuration, currentTime - 2))}>
               <SkipBack size={18} weight="fill" />
             </IconButton>
-            <IconButton label={t("play")} active onClick={handlePlayToggle}>
+            <IconButton label={t(isPlaying ? "pause" : "play")} disabled={!canPreview} active onClick={handlePlayToggle}>
               {isPlaying ? <Pause size={20} weight="fill" /> : <Play size={20} weight="fill" />}
             </IconButton>
-            <IconButton label={t("forwardTwoSeconds")} onClick={() => seekTo(currentTime + 2)}>
+            <IconButton label={t("forwardTwoSeconds")} disabled={!estimatedDuration} onClick={() => seekTo(Math.min(estimatedDuration, currentTime + 2))}>
               <SkipForward size={18} weight="fill" />
             </IconButton>
           </div>

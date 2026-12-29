@@ -1,3 +1,4 @@
+import { startSpeechReview } from '../lib/speechIntent.js';
 import { runVoiceFastAction } from '../lib/annaVoiceFastActions.js';
 import { useEffect, useRef, useState } from 'react';
 import { Phone, PhoneDisconnect, Microphone, MicrophoneSlash, Stop } from '@phosphor-icons/react';
@@ -6,15 +7,15 @@ import { openAnnaVoiceSession } from '../lib/annaVoiceSession.js';
 import { runAnnaChatCut } from '../lib/annaChatCut.js';
 
 const GENERATION = new Set(['timeline_ai_process', 'timeline_image_generate', 'timeline_video_generate', 'timeline_animation_generate']);
-export function AnnaVoiceCall({ language, projectId, editor, inspectMedia }) {
+export function AnnaVoiceCall({ language, projectId, editor, inspectMedia, speechEditor }) {
   const copy = getVoiceCallCopy(language);
   const [state, setState] = useState('idle');
   const [levels, setLevels] = useState(() => Array(17).fill(0));
   const [muted, setMuted] = useState(false), [partial, setPartial] = useState('');
   const [messages, setMessages] = useState([]), [pending, setPending] = useState('');
   const session = useRef(null), lifetime = useRef(null), turn = useRef(null), history = useRef([]);
-  const live = useRef({ editor, inspectMedia, language, copy });
-  live.current = { editor, inspectMedia, language, copy };
+  const live = useRef({ editor, inspectMedia, language, copy, speechEditor });
+  live.current = { editor, inspectMedia, language, copy, speechEditor };
   const end = () => {
     lifetime.current?.abort(); lifetime.current = null;
     turn.current?.abort(); turn.current = null;
@@ -36,6 +37,7 @@ export function AnnaVoiceCall({ language, projectId, editor, inspectMedia }) {
     try {
       const fast = confirmed ? null : await runVoiceFastAction({instruction,editor:current.editor,copy:{...getVoiceFastReplyCopy(current.language),done:current.copy.done},signal:controller.signal});
       const result = fast || await runAnnaChatCut({ instruction, history: history.current, voice: true,
+        speechReview: Boolean(current.speechEditor),
         tools: current.editor.tools(), language: current.language, signal: controller.signal,
         inspectMedia: current.inspectMedia, autoApply: true,
         execute: (name, input, options) => {
@@ -44,6 +46,14 @@ export function AnnaVoiceCall({ language, projectId, editor, inspectMedia }) {
         }, onAssets: ids => current.editor.commitAiAssets?.(ids),
       });
       if (controller.signal.aborted) return;
+      if (result.speechMode && live.current.speechEditor) {
+        const speech = live.current.speechEditor;
+        if (!speech.tool.job.running && !speech.busy) {
+          speech.open(result.speechMode);
+          startSpeechReview(speech, result.speechMode);
+        }
+        result.text = speech.t("speechPending");
+      }
       if (result.review) current.editor.showReview(result.review);
       const text = result.review?.status === 'pending' ? [result.text, current.copy.review].filter(Boolean).join(' ') : result.text || current.copy.done;
       const assistant = { role: 'assistant', text, edit: result.review };

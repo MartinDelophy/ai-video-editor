@@ -1,7 +1,14 @@
 /** Decode a still locally; never pass an entire video as an image reference. */
 export async function prepareGenerationReference(asset, time = 0, signal) {
   if (!(asset?.blob instanceof Blob)) throw new Error("reference_unavailable");
-  if (asset.type === "image") return asset;
+  if (asset.type === "image") {
+    signal?.throwIfAborted();
+    const { normalizeImageBlob } = await import("../plugins/generation/host.js");
+    const { blob, width, height } = await normalizeImageBlob(asset.blob);
+    signal?.throwIfAborted();
+    if (!["image/jpeg", "image/png", "image/webp", "image/avif"].includes(blob.type)) throw new Error("reference_decode_failed");
+    return { ...asset, blob, width, height };
+  }
   if (asset.type !== "video" || !Number.isFinite(time) || time < 0) throw new Error("invalid_reference");
   const video = document.createElement("video");
   const url = URL.createObjectURL(asset.blob);

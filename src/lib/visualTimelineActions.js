@@ -67,9 +67,9 @@ export function createVisualTimelineActions(d) {
     }
   }
 
-  function commitVisualSegments(nextSegments, message, selectedIndex = 0, deletedIds = []) {
+  function commitVisualSegments(nextSegments, message, selectedIndex = 0, deletedIds = [], { timedTracksReviewed = false } = {}) {
     const normalizedSegments = ensureUniqueVisualSegmentIds(nextSegments
-      .filter((segment) => segment.duration > 0.05)
+      .filter((segment) => segment.duration >= MIN_VISUAL_SEGMENT_SECONDS - 1e-6)
       .map((segment) => ({
         ...segment,
         duration: Math.max(
@@ -81,7 +81,9 @@ export function createVisualTimelineActions(d) {
       MAX_TIMELINE_DURATION_SECONDS,
       getVisualSegmentsTotal(normalizedSegments),
     );
-    reconcileOwnedContent(normalizedSegments, deletedIds);
+    // A reviewed cut already resolved ownership and track locks. Replaying the
+    // old associations here would replace the newly retimed cues with stale ones.
+    if (!timedTracksReviewed) reconcileOwnedContent(normalizedSegments, deletedIds);
     d.setVisualSegments(normalizedSegments);
     d.setImageDuration(nextDuration);
     d.setImageClipCount(getImageThumbnailCount(nextDuration));

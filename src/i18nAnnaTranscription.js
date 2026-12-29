@@ -1,5 +1,5 @@
 const notices = {
-zh:'字幕识别会将所选音频分段发送给 Anna，按音频秒数消耗账户 CU。时间由分段范围估算；停止等待不会取消已提交的转写或退还其费用。',
+zh:'所选音频分段提交给 Anna，按秒消耗 CU。字幕时间为估算值。停止后已提交的片段仍会计费。',
 en:'Caption recognition sends selected audio chunks to Anna and uses account CU per audio second. Timing is estimated from chunk ranges. Stopping does not cancel or refund submitted transcription.',
 ja:'選択した音声を分割して Anna に送信し、音声の秒数に応じて CU を消費します。時刻は分割範囲から推定されます。停止しても送信済みの認識や料金は取り消されません。',
 ko:'선택한 오디오를 나누어 Anna에 전송하며 초당 계정 CU를 사용합니다. 시간은 구간으로 추정합니다. 중지해도 제출된 변환은 취소되거나 환불되지 않습니다.',

@@ -120,11 +120,18 @@ export function useGenerationPlugins({ imageUrlRefs, notify, setActiveTool, setM
     if ((readyConnection || connections[providerId])?.state !== "connected" || activeJobRef.current) return;
     const adapter = getGenerationAdapter(providerId);
     const controller = new AbortController();
+    const annaVideo = providerId === "anna" && request.mode === "text-to-video";
+    if (annaVideo && !request.providerOptions?.jobId) setAnnaVideoJobId("");
     activeJobRef.current = { providerId, controller };
     setJob({ state: "running", providerId, progress: null, message: "generating", assetId: "" });
     try {
       const result = await adapter.generate({
-        request: providerId === "anna" && request.mode === "text-to-video" ? { ...request, onJob: id => { setAnnaVideoJobId(id); setAnnaVideoRequest({ prompt: request.prompt, aspectRatio: request.aspectRatio, durationSec: request.durationSec, resolution: request.resolution }); request.onJob?.(id); } } : request,
+        request: annaVideo ? { ...request, onJob: id => {
+          if (activeJobRef.current?.controller !== controller) return;
+          setAnnaVideoJobId(id);
+          setAnnaVideoRequest({ prompt: request.prompt, aspectRatio: request.aspectRatio, durationSec: request.durationSec, resolution: request.resolution });
+          request.onJob?.(id);
+        } } : request,
         connection: readyConnection || connections[providerId],
         signal: controller.signal,
         onState: (state) => {
@@ -148,7 +155,8 @@ export function useGenerationPlugins({ imageUrlRefs, notify, setActiveTool, setM
       });
       if (!mountedRef.current || activeJobRef.current?.controller !== controller) return;
       setJob({ state: "complete", providerId, progress: 100, message: "saved", assetId: committed.selectedAssetId });
-      if (providerId === "anna" && request.mode === "text-to-video" && request.previewOnComplete) {
+      if (annaVideo) setAnnaVideoJobId("");
+      if (annaVideo && request.previewOnComplete) {
         const preview = committed.assets.find(asset => asset.id === committed.selectedAssetId && asset.type === "video");
         const receipt = result.jobId || request.providerOptions?.jobId || committed.selectedAssetId;
         if (preview && !previewedVideoJobsRef.current.has(receipt)) {
@@ -159,6 +167,7 @@ export function useGenerationPlugins({ imageUrlRefs, notify, setActiveTool, setM
       return committed;
     } catch (error) {
       if (error?.name !== "AbortError" && mountedRef.current && activeJobRef.current?.controller === controller) {
+        if (annaVideo && error?.code === "video_failed") setAnnaVideoJobId("");
         setJob({ state: "error", providerId, progress: null, errorCode: String(error?.code || ""), message: error?.msg || error?.message || String(error), assetId: "" });
       }
     } finally {

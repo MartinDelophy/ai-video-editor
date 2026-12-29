@@ -12,3 +12,29 @@
 .voice-panel > .voice-tab-body.anna-video-body{padding:0 0 12px;scrollbar-gutter:auto}
 .anna-video-options{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
 .anna-video-options > label,.anna-video-panel select{min-width:0}
+
+.anna-video-panel { grid-template-columns: minmax(0, 1fr); }
+.anna-video-panel .anna-video-sources { display: flex; flex-wrap: wrap; gap: 8px; }
+.anna-video-panel .anna-video-add { flex: 1 0 auto; max-width: 100%; justify-content: center; font-size: 12px; min-height: 36px; }
+.anna-video-panel .anna-video-add svg { flex: none; }
+.anna-video-panel .anna-video-add:hover, .anna-video-panel .anna-video-add[aria-expanded="true"] { background: #153330; border-color: #48bcb0; }
+.anna-video-media-hint, .anna-video-reference small, .anna-video-reference-group p { color: #a7b8c0; font-size: 12px; }
+.anna-video-media-hint { margin-block: -6px 0; }
+.anna-video-reference-group, .anna-video-frame, .anna-video-frame video { min-width: 0; }
+.anna-video-panel .anna-video-reference button { max-width: 35%; }
+.anna-video-panel .anna-video-reference button[aria-label] { display:grid; place-items:center; min-width:30px; }
+.anna-video-panel .anna-video-frame { scroll-margin-block: 4px; }
+.anna-video-panel .anna-video-frame video { aspect-ratio: 16 / 9; max-height: clamp(96px, 24dvh, 215px); }
+.anna-video-panel .anna-video-picker button { min-width: 0; scroll-margin-block: 10px; }
+.anna-video-picker [role=listbox] { min-width: 0; }
+
+@media (max-height: 560px) {
+  .anna-video-panel .anna-video-frame { gap: 6px; }
+  .anna-video-panel .anna-video-frame button { min-height: 34px; padding-block: 5px; }
+  .anna-video-panel .anna-video-frame video { max-height: 108px; }
+  .anna-video-panel .anna-video-rich-input { min-height: 70px; }
+}
+.anna-video-transport { display: grid; grid-template-columns: 30px minmax(0, 1fr) auto; align-items: center; gap: 8px; }
+.anna-video-transport output { color: #dce5e9; font-size: 12px; font-variant-numeric: tabular-nums; }
+.anna-video-panel .anna-video-transport button { min-height: 30px; padding: 0; display: grid; place-items: center; background: #ffffff0d; border: 0; border-radius: 8px; color: #defdfa; }
+.anna-video-transport input { min-width: 0; margin: 0; accent-color: var(--editor-primary); }

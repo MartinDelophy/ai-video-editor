@@ -1,3 +1,5 @@
+import { AudioPreviewPlayer } from "./AudioPreviewPlayer.jsx";
+import { SpeechEntry } from "./SilenceRemovalPanel.jsx";
 import { getAnnaMusicCopy } from "../i18nAnnaMusic.js";
 import { AutoCaptionAction } from "./AutoCaptionAction.jsx";
 import { useAnnaSpeech } from "../hooks/useAnnaSpeech.js";
@@ -6,7 +8,6 @@ import { getCaptionEditingCopy, getCaptionSpacingCopy } from "../i18nCaptionEdit
 import { getAnnaVideoCopy } from "../i18nAnnaVideo.js";
 import { getAnnaImageCopy } from "../plugins/generation/providers/anna/copy.js";
 import { AnnaImagePanel } from "../plugins/generation/providers/anna/Inspector.jsx";
-import { supportsFileSpeech } from "../lib/browserFileSpeech.js";
 import { getBrowserCaptionCopy } from "../i18nBrowserCaptions.js";
 import { getChatCutCopy } from "../i18nChatCut.js";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -1105,8 +1106,7 @@ export function ToolPanel(props) {
     selectedCaptionSegment,
     selectedSegmentId,
     setSelectedSegmentId,
-    setSelectedAudioSegmentId,
-    setSelectedTrack,
+    openVoiceSynthesis,
     updateCaptionSegmentText,
     toggleCaptionSegmentHidden,
     deleteCaptionSegment,
@@ -1148,7 +1148,7 @@ export function ToolPanel(props) {
     sourceAudioLinked,
     setSourceAudioVolume,
     clearSourceAudioTrack,
-    generateCaptionsFromSourceAudio,
+    speech, generateCaptionsFromSourceAudio,
     isGeneratingCaptions,
     automaticCaptionProgress,
     separateSourceVocals,
@@ -1169,7 +1169,6 @@ export function ToolPanel(props) {
     setMusicVolume,
     clearMusicTrack,
     selectedVoice,
-    setVoiceTab,
     downloadBlob,
     notify,
     t,
@@ -1482,13 +1481,15 @@ export function ToolPanel(props) {
     if (import.meta.env?.VITE_ANNA_EDITION === "true") return <div className="tool-panel smart-hub-panel">
       <div className="smart-hub-grid" role="tablist" aria-label={t("smartTools")}>
         <button className={smartMode === "chatcut" ? "is-active" : ""} type="button" role="tab" aria-selected={smartMode === "chatcut"} onClick={() => setSmartMode("chatcut")}><span className="chatcut-hot-badge" aria-hidden="true"><Sparkle size={12} weight="fill" />HOT</span><Scissors size={24} weight="duotone" /><strong>{getChatCutCopy(uiLanguage).title}</strong><span>{getChatCutCopy(uiLanguage).hint}</span></button>
+        <button className={["browser-captions", "remove-pauses", "fillers"].includes(smartMode) ? "is-active" : ""} type="button" role="tab"
+          aria-selected={["browser-captions", "remove-pauses", "fillers"].includes(smartMode)} onClick={() => speech.open("browser-captions")}>
+          <ClosedCaptioning size={24} weight="duotone" /><strong>{t("spokenEdit")}</strong><span>{getBrowserCaptionCopy(uiLanguage).title} · {t("pauseTitle")} · {t("fillers")}</span>
+        </button>
         <button type="button" role="tab" aria-selected={smartMode === "anna-video"} className={smartMode === "anna-video" ? "is-active" : ""} onClick={() => { setSmartMode("anna-video"); if (window.matchMedia?.(COMPACT_WORKSPACE_QUERY).matches) openMobileInspector?.(); }}><span className="chatcut-hot-badge" aria-hidden="true"><Sparkle size={12} weight="fill" />HOT</span><MagicWand size={24} weight="duotone" /><strong>{getAnnaVideoCopy(uiLanguage).title}</strong><span>{getAnnaVideoCopy(uiLanguage).prompt}</span></button>
         <button className={smartMode === "watermark" ? "is-active" : ""} type="button" role="tab" aria-selected={smartMode === "watermark"} onClick={() => {
           setSmartMode("watermark");
           if (window.matchMedia?.(COMPACT_WORKSPACE_QUERY).matches) openMobileInspector?.();
         }}><MagicWand size={24} weight="duotone" /><strong>{t("annaVideoWatermark")}</strong><span>{t("repairWatermarkCapabilityHint")}</span></button>
-        <button className={smartMode === "remove-pauses" ? "is-active" : ""} type="button" role="tab" aria-selected={smartMode === "remove-pauses"} onClick={() => { setSmartMode("remove-pauses"); if (window.matchMedia?.(COMPACT_WORKSPACE_QUERY).matches) openMobileInspector?.(); }}><Scissors size={24} weight="duotone" /><strong>{t("pauseTitle")}</strong><span>{t("pauseHint")}</span></button>
-        {supportsFileSpeech() && <button className={smartMode === "browser-captions" ? "is-active" : ""} type="button" role="tab" aria-selected={smartMode === "browser-captions"} onClick={() => { setSmartMode("browser-captions"); if (window.matchMedia?.(COMPACT_WORKSPACE_QUERY).matches) openMobileInspector?.(); }}><ClosedCaptioning size={24} weight="duotone" /><strong>{getBrowserCaptionCopy(uiLanguage).title}</strong><span>{getBrowserCaptionCopy(uiLanguage).hint}</span></button>}
         <button type="button" role="tab" aria-selected={smartMode === "anna-music"} className={`anna-music-card ${smartMode === "anna-music" ? "is-active" : ""}`} onClick={() => { setSmartMode("anna-music"); if (window.matchMedia?.(COMPACT_WORKSPACE_QUERY).matches) openMobileInspector?.(); }}><MusicNote size={24} weight="duotone"/><strong>{getAnnaMusicCopy(uiLanguage).title}</strong><span>{getAnnaMusicCopy(uiLanguage).hint}</span></button>
       </div>
     </div>;
@@ -1527,12 +1528,7 @@ export function ToolPanel(props) {
         </div> : <button
           className="audio-entry-card"
           type="button"
-          onClick={() => {
-            setSelectedAudioSegmentId?.("");
-            setSelectedTrack?.("");
-            setVoiceTab("synthesis");
-            notify("已打开 AI 配音");
-          }}
+          onClick={openVoiceSynthesis}
         >
           <MicrophoneStage size={24} weight="duotone" />
           <span>
@@ -1555,7 +1551,7 @@ export function ToolPanel(props) {
           {vocalSeparationJob.running ? <span className="inline-progress" aria-hidden="true"><span style={{ width: `${vocalSeparationJob.progress}%` }} /></span> : null}
         </button>
         </AnnaModelGate> : null}
-        <AutoCaptionAction language={uiLanguage} t={t} available={Boolean(selectedAudioToolTarget)} running={isGeneratingCaptions} progress={automaticCaptionProgress} onCancel={generateCaptionsFromSourceAudio.cancel}
+        {speech ? <SpeechEntry speech={speech} audio /> : <AutoCaptionAction language={uiLanguage} t={t} available={Boolean(selectedAudioToolTarget)} running={isGeneratingCaptions} progress={automaticCaptionProgress} onCancel={generateCaptionsFromSourceAudio.cancel}
           onStart={() => selectedAudioToolTarget && generateCaptionsFromSourceAudio({
             blob: selectedAudioToolTarget.blob,
             clip: selectedAudioToolTarget,
@@ -1563,7 +1559,7 @@ export function ToolPanel(props) {
             sourceStart: selectedAudioToolTarget.sourceStart,
             duration: selectedAudioToolTarget.duration,
             append: selectedAudioToolTarget.track !== "source",
-          })} />
+          })} />}
         <div className="audio-summary-list">
           {!sourceSelected && <div className="audio-summary-row">
             <span>{t("currentVoice")}</span>
@@ -2564,7 +2560,7 @@ export function VoiceSynthesisPanel({ anna, ...props }) {
   return <>
     <VoiceSynthesisControls {...props} anna={anna} />
     {anna?.enabled && anna.localComputeReason && props.audioBlob ? <div className="generated-voice-result">
-      {props.audioUrl ? <audio controls preload="metadata" src={props.audioUrl} /> : null}
+      {props.audioUrl ? <AudioPreviewPlayer t={props.t} src={props.audioUrl} label={props.t("voicePreviewHint")} /> : null}
       <button className="panel-secondary" type="button" onClick={() => props.downloadBlob(props.audioBlob, "ai-voiceover.wav")}><DownloadSimple size={17} />{props.t("downloadCurrentWav")}</button>
     </div> : null}
   </>;
@@ -2826,11 +2822,11 @@ function VoiceSynthesisControls({
         </button>
         <button className="secondary-download" type="button" disabled={cloudSelected ? !cloud.result : !audioBlob} onClick={() => cloudSelected ? cloud.result && downloadBlob(cloud.result.blob, `anna-voiceover.${cloud.result.blob.type.includes("wav") ? "wav" : "mp3"}`) : audioBlob && downloadBlob(audioBlob, "ai-voiceover.wav")}><DownloadSimple size={17} /></button>
       </div>
-      {cloudSelected && cloud.result && <div className="generated-voice-result"><strong>{cloudCopy.saved}</strong><audio controls preload="metadata" src={cloud.result.url} /></div>}
+      {cloudSelected && cloud.result && <div className="generated-voice-result"><strong>{cloudCopy.saved}</strong><AudioPreviewPlayer t={t} src={cloud.result.url} label={cloudCopy.saved} /></div>}
       {!cloudSelected && audioBlob && audioUrl ? (
         <div className="generated-voice-result" aria-live="polite">
           <div><Check size={18} weight="bold" /><span><strong>{t("voiceAddedToTimeline", "已加入配音时间线")}</strong><em>{t("voicePreviewHint", "试听本次已生成的时间线配音")}</em></span></div>
-          <audio controls preload="metadata" src={audioUrl} />
+          <AudioPreviewPlayer t={t} src={audioUrl} label={t("voicePreviewHint")} />
         </div>
       ) : null}
     </>
@@ -2944,11 +2940,11 @@ export function MyVoicesPanel({
         <section className="clone-enrollment-card">
           <header><div><strong>{t("cloneTestTitle", "克隆试听")}</strong><span>{draft.name}</span></div><button type="button" onClick={() => setDraft(null)}><X size={15} /></button></header>
           <div className="clone-test-language"><span>{t("cloneTestLanguage", "测试语言")}</span><strong>{selectedVoice.language}</strong><em>{getVoiceCloneTestSentence(selectedVoice)}</em></div>
-          <audio controls preload="metadata" src={referenceUrl} />
+          <AudioPreviewPlayer t={t} src={referenceUrl} label={draft.name || t("uploadVoice")} />
           <label className="clone-consent"><input type="checkbox" checked={authorized} onChange={(event) => setAuthorized(event.target.checked)} /><span>{t("cloneConsent", "我确认已获得该声音的授权，并仅用于合法、非误导用途。")}</span></label>
           {cloneState === "running" ? <div className="voice-generation-loading clone-generation-loading" role="status" aria-live="polite"><i className="voice-generation-spinner" aria-hidden="true" /><div><strong>{clonePhase}</strong><span>{t("cloneLocalHint", "声音只在当前浏览器中处理")}</span></div><em>{cloneProgress}%</em><div className="progress-track"><span style={{ width: `${cloneProgress}%` }} /></div></div> : null}
           {cloneState === "error" ? <div className="clone-inline-error">{clonePhase}</div> : null}
-          {testUrl ? <div className="clone-ab-preview"><span>{t("cloneListenBeforeSave", "请先试听克隆结果，确认满意后再保存")}</span><audio controls preload="metadata" src={testUrl} /></div> : null}
+          {testUrl ? <div className="clone-ab-preview"><span>{t("cloneListenBeforeSave", "请先试听克隆结果，确认满意后再保存")}</span><AudioPreviewPlayer t={t} src={testUrl} label={t("cloneListenBeforeSave")} /></div> : null}
           <div className="clone-actions"><button type="button" disabled={!authorized || cloneState === "running"} onClick={runCloneTest}>{testBlob ? t("cloneRetest", "重新测试") : t("cloneTest", "测试克隆")}</button><button type="button" className="is-primary" disabled={!testBlob || cloneState !== "ready"} onClick={saveClone}>{t("saveToMyVoices", "保存到我的声音")}</button></div>
         </section>
       ) : null}

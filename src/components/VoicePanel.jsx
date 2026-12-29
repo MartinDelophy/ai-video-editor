@@ -1,3 +1,5 @@
+import { SpeechEntry } from "./SilenceRemovalPanel.jsx";
+import { SentenceCut } from "./SentenceCut.jsx";
 import { AnnaMusicPanel } from "./AnnaMusicPanel.jsx";
 import { getAnnaMusicCopy } from "../i18nAnnaMusic.js";
 import { InspectorScrollArea } from "./InspectorScrollArea.jsx";
@@ -7,6 +9,7 @@ import { AutoCaptionAction } from "./AutoCaptionAction.jsx";
 import { normalizeCaptionHighlightRanges, getCaptionKeywordRanges } from "../lib/captionKeywords.js";
 import { getCaptionHighlightToolbarCopy, getCaptionKeywordCopy, getCaptionSelectionHighlightCopy, getCaptionVisualLinkCopy } from "../i18nCaptionEditing.js";
 import { AudioInspectorTabs } from "./AudioInspectorTabs.jsx";
+import { AudioPreviewPlayer } from "./AudioPreviewPlayer.jsx";
 import { AudioProcessingPanel } from "./AudioProcessingPanel.jsx";
 import { getAudioProcessingCopy } from "../i18nAudioProcessing.js";
 import { AnnaVideoPanel } from "./AnnaVideoPanel.jsx";
@@ -578,6 +581,9 @@ function VectorControls({ t, segment, onUpdate }) {
 }
 
 function CaptionContextPanel({
+  speech,
+  captionVisualLinkDisabled,
+  toggleCaptionVisualLink,
   language,
   highlightDisabled,
   t,
@@ -730,9 +736,10 @@ function CaptionContextPanel({
 
   return (
     <div className="caption-context-panel">
-      <label className="field-label" htmlFor="caption-context-input">
+      {speech && <SpeechEntry speech={speech} />}
+      {(!speech || selectedCaptionSegment) && <label className="field-label" htmlFor="caption-context-input">
         {t("captionScriptLabel", "字幕文案")}
-      </label>
+      </label>}
       {selectedCaptionSegment ? (
         <>
         <div className="script-box caption-sync-box">
@@ -761,8 +768,16 @@ function CaptionContextPanel({
             <span>{selectedCaptionSegment.text.length} / 500</span>
           </div>
         </div>
+        {speech && speech.tool.videos.length > 0 && <SentenceCut key={selectedCaptionSegment.id} t={t}
+          tool={speech.tool} captionId={selectedCaptionSegment.id} busy={speech.busy || speech.tool.job.running || highlightDisabled} />}
         <p className="caption-highlight-hint">{highlightCopy[2]}</p>
+        <button className="panel-secondary caption-visual-link" type="button"
+          disabled={captionVisualLinkDisabled} onClick={toggleCaptionVisualLink}>
+          {getCaptionVisualLinkCopy(language)[selectedCaptionSegment.visualSegmentId ? 1 : 0]}
+        </button>
         </>
+      ) : speech && captionSegments.length ? (
+        <small>{t("selectCueHint")}</small>
       ) : (
         <div className="caption-context-empty">
           <ClosedCaptioning size={28} weight="duotone" />
@@ -824,7 +839,7 @@ function CaptionContextPanel({
         </section>
       ) : null}
 
-      <div className="caption-context-actions">
+      {(!speech || selectedCaptionSegment) && <div className="caption-context-actions">
         <button
           className="panel-secondary"
           type="button"
@@ -843,13 +858,13 @@ function CaptionContextPanel({
           <Trash size={15} />
           {t("deleteCurrentCaption")}
         </button>
-      </div>
+      </div>}
 
-      {!captionSegments.length ? (
+      {!speech && !captionSegments.length ? (
         <AutoCaptionAction language={language} t={t} available={Boolean(sourceAudioBlob)} running={isGeneratingCaptions} progress={automaticCaptionProgress} onStart={generateCaptionsFromSourceAudio} onCancel={generateCaptionsFromSourceAudio.cancel} />
       ) : null}
 
-      <div className="caption-context-heading">
+      <div className="caption-context-heading" hidden={!!speech && !captionSegments.length}>
         <span><ListBullets size={16} />{t("captionList", "字幕列表")}</span>
             <button className="caption-add-inline" type="button" disabled={highlightDisabled} onClick={handleAddCaption}>
               <Plus size={14} weight="bold" />{t("addCaption")}
@@ -861,7 +876,7 @@ function CaptionContextPanel({
           ref={srtInputRef}
           className="sr-only"
           type="file"
-          accept=".srt,application/x-subrip,text/plain"
+          accept=".srt,.vtt,application/x-subrip,text/vtt,text/plain"
           data-testid="srt-file-input"
           onChange={(event) => {
             handleSrtFile(event.target.files?.[0]);
@@ -882,7 +897,7 @@ function CaptionContextPanel({
           </section>
         </div>, document.body,
       ) : null}
-      <div className="caption-context-list">
+      <div className="caption-context-list" hidden={!!speech && !captionSegments.length}>
         {captionSegments.length ? (
           captionSegments.map((segment, index) => (
             <button
@@ -997,7 +1012,7 @@ function AudioVoiceColorSection({ t, segment, voiceProfiles = [], onAssetReady, 
     </div>
     {job.state === "running" ? <div className="voice-generation-loading voice-color-progress" role="status"><i className="voice-generation-spinner" /><div><strong>{job.phase}</strong><span>{t("cloneLocalHint", "声音只在当前浏览器中处理")}</span></div><em>{job.progress}%</em><div className="progress-track"><span style={{ width: `${job.progress}%` }} /></div></div> : null}
     {job.error ? <div className="clone-inline-error">{job.error}</div> : null}
-    {resultUrl ? <div className="voice-color-result"><span><CheckCircle size={17} weight="fill" /><strong>{t("voiceColorSavedToAssets", "结果已保存到我的素材")}</strong></span><audio controls preload="metadata" src={resultUrl} /></div> : null}
+    {resultUrl ? <div className="voice-color-result"><span><CheckCircle size={17} weight="fill" /><strong>{t("voiceColorSavedToAssets", "结果已保存到我的素材")}</strong></span><AudioPreviewPlayer t={t} src={resultUrl} label={t("voiceColorPreview")} /></div> : null}
     <div className="audio-context-actions voice-color-actions">
       {job.state === "running" ? <button className="panel-secondary" type="button" onClick={cancel}>{t("cancel")}</button> : <button className="panel-secondary" type="button" disabled={!selectedProfile?.embedding && (!reference?.blob || !authorized)} onClick={runConversion}>{result ? t("voiceColorRetry", "重新转换") : t("voiceColorPreview", "试听迁移")}</button>}
       <button type="button" className={`panel-secondary${applied ? " is-applied" : ""}`} disabled={!result || applied} onClick={applyResult}>{applied ? t("voiceColorApplied", "已替换") : t("voiceColorReplaceClip", "替换当前片段")}</button>
@@ -1029,7 +1044,7 @@ function AudioClipContextPanel({ t, anna, language, visualAssociation, processin
       /> : null}
       {visualAssociation && <button className="panel-secondary timed-visual-link" type="button" disabled={visualAssociation.disabled} onClick={visualAssociation.toggle}>{getCaptionVisualLinkCopy(language)[visualAssociation.linked ? 1 : 0]}</button>}
       <div ref={tabBodyRef} className={`audio-context-tab-body${shownTab === "processing" ? " is-processing" : ""}`}>
-      {shownTab === "processing" ? <AudioProcessingPanel segment={segment} language={language} disabled={processingDisabled} updateAudioSegment={updateAudioSegment} registerUrl={registerProcessingUrl} /> : null}
+      {shownTab === "processing" ? <AudioProcessingPanel t={t} segment={segment} language={language} disabled={processingDisabled} updateAudioSegment={updateAudioSegment} registerUrl={registerProcessingUrl} /> : null}
       {shownTab === "audio" ? <div className="audio-context-section">
         {segment.canChangeStart !== false ? <label className="audio-property-row">
           <span>{t("audioClipStart")}</span>
@@ -1427,7 +1442,9 @@ function CaptionFontSheet({
 }
 
 export function VoicePanel({
+  speech,
   generationAssets = [],
+  importReference,
   captionHighlightDisabled = false,
   t,
   activeTool,
@@ -1715,7 +1732,7 @@ export function VoicePanel({
   const watermarkSourceDuration = Math.max(0, Number(watermarkClip?.sourceDuration) || watermarkDuration * (Number(watermarkClip?.playbackRate) || 1));
 
   if (import.meta.env?.VITE_ANNA_EDITION === "true" && isSmartContext && smartMode === "anna-music") return <aside className="voice-panel" ref={panelRef}><div className="panel-title-row"><h1>{getAnnaMusicCopy(uiLanguage).title}</h1></div><InspectorScrollArea className="voice-tab-body anna-video-body" label={getAnnaMusicCopy(uiLanguage).title}><AnnaMusicPanel language={uiLanguage} music={generationPlugins.annaMusic}/></InspectorScrollArea></aside>;
-  if (import.meta.env?.VITE_ANNA_EDITION === "true" && isSmartContext && smartMode === "anna-video") return <aside className="voice-panel" ref={panelRef}><div className="panel-title-row"><h1>{getAnnaVideoCopy(uiLanguage).title}</h1></div><InspectorScrollArea className="voice-tab-body anna-video-body" label={getAnnaVideoCopy(uiLanguage).title}><AnnaVideoPanel language={uiLanguage} plugins={generationPlugins} assets={generationAssets} /></InspectorScrollArea></aside>;
+  if (import.meta.env?.VITE_ANNA_EDITION === "true" && isSmartContext && smartMode === "anna-video") return <aside className="voice-panel" ref={panelRef}><div className="panel-title-row"><h1>{getAnnaVideoCopy(uiLanguage).title}</h1></div><InspectorScrollArea className="voice-tab-body anna-video-body" label={getAnnaVideoCopy(uiLanguage).title}><AnnaVideoPanel language={uiLanguage} plugins={generationPlugins} assets={generationAssets} importReference={importReference} t={t} /></InspectorScrollArea></aside>;
   if (import.meta.env?.VITE_ANNA_EDITION === "true" && isSmartContext) return <aside className={`voice-panel ${mobileInspectorSection ? "is-focused-mobile-section" : ""}`} ref={panelRef}>
     {mobileInspectorSection ? <header className="focused-mobile-sheet-header"><strong>{t("annaVideoWatermark")}</strong><button type="button" aria-label={t("close")} onClick={onCloseMobileInspector}><X size={20} /></button></header> : null}
     <div className="panel-title-row"><h1>{t("annaVideoWatermark")}</h1></div>
@@ -1910,9 +1927,10 @@ export function VoicePanel({
           />
         ) : null}
         {isCaptionContext && captionPanelTab === "caption" && mobileInspectorSection !== "font" ? (
-          <>
-          {selectedCaptionSegment && <button className="panel-secondary caption-visual-link" type="button" disabled={captionVisualLinkDisabled} onClick={toggleCaptionVisualLink}>{getCaptionVisualLinkCopy(uiLanguage)[selectedCaptionSegment.visualSegmentId ? 1 : 0]}</button>}
           <CaptionContextPanel
+            speech={speech}
+            captionVisualLinkDisabled={captionVisualLinkDisabled}
+            toggleCaptionVisualLink={toggleCaptionVisualLink}
             language={uiLanguage}
             highlightDisabled={captionHighlightDisabled}
             anna={anna}
@@ -1939,7 +1957,6 @@ export function VoicePanel({
             isGeneratingCaptions={isGeneratingCaptions}
             automaticCaptionProgress={automaticCaptionProgress}
           />
-          </>
         ) : null}
 
         {isCaptionContext && captionPanelTab === "voice" ? (

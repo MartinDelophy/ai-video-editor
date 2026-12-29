@@ -16,7 +16,7 @@ import {
   getSegmentIndexAtTime,
   getTimedSegmentIndexAtTime,
   getTimedSegmentsEnd,
-  getVisualSegmentIndexAtTime,
+  getVisualTimelineIndexAtTime,
   getVisualSegmentTimeline,
   packCaptionSegmentsIntoLanes,
 } from "../lib/timeline.js";
@@ -187,7 +187,7 @@ export function useTimelineModel(d) {
           visionOptions: record.options,
         } : overlay;
       });
-  const currentVisualSegmentIndex = getVisualSegmentIndexAtTime(d.visualSegments, d.currentTime);
+  const currentVisualSegmentIndex = getVisualTimelineIndexAtTime(visualTimeline, d.currentTime);
   const currentVisualSegment = currentVisualSegmentIndex >= 0
     ? d.visualSegments[currentVisualSegmentIndex] ?? null
     : null;
@@ -241,8 +241,13 @@ export function useTimelineModel(d) {
     0,
     d.visualSegments.findIndex((segment) => segment.id === d.selectedVisualSegmentId),
   );
+  // Overlay-only projects are valid timelines too. Resolve eligibility from
+  // the whole track, including clips starting after the current playhead.
   const hasPlayableVisualTimeline = Boolean(
-    previewVisualSrc && d.trackVisibility.image && d.imageDuration > 0,
+    (previewVisualSrc && d.trackVisibility.image && d.imageDuration > 0) ||
+    (d.trackVisibility.overlay !== false && d.visualOverlaySegments.some(
+      (segment) => segment.hidden !== true && segment.src && Number(segment.duration) > 0,
+    )),
   );
   const hasPlayableAudioTimeline = Boolean(
     (filterTimedSegmentsByLaneVisibility(d.audioSegments, d.trackVisibility).length && audioBlob && audioUrl) ||

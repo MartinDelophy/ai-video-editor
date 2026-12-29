@@ -55,6 +55,8 @@ export function Topbar({
   exportSettings,
   setExportSettings,
   timelineDuration,
+  captionOverrun,
+  onReviewCaption,
   showSettings,
   setShowSettings,
   activeLanguage,
@@ -130,7 +132,7 @@ export function Topbar({
         </IconButton>
         <div>
           <div className="project-title-row">
-            <div className="project-title">{annaSession?.state.projectName || t("projectTitle")}</div>
+            <div className="project-title">{annaSession ? annaSession.state.projectName || projectCopy.untitled : t("projectTitle")}</div>
             <div className="menu-anchor">
               <button className="project-file-button" type="button" onClick={() => setShowFileMenu((open) => !open)}>
                 {t("fileMenu")} <CaretDown size={13} />
@@ -258,6 +260,8 @@ export function Topbar({
                 ratio={ratio}
                 imageSrc={imageSrc}
                 timelineDuration={timelineDuration}
+                captionOverrun={captionOverrun}
+                onReviewCaption={onReviewCaption}
                 exportSettings={exportSettings}
                 setExportSettings={setExportSettings}
                 handleExportVideo={handleExportVideo}

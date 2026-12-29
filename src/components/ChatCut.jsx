@@ -1,3 +1,6 @@
+import { referencedSpeechEditor } from "../lib/browserCaptionTargets.js";
+import { startSpeechReview } from "../lib/speechIntent.js";
+import { SpeechWorkspace } from "./SilenceRemovalPanel.jsx";
 import { getAnnaAudioCopy } from "../i18nAnnaAudio.js";
 import { isAnnaEdition } from "../lib/annaRuntime.js";
 import { ChatCutActivity } from "./ChatCutActivity.jsx";
@@ -24,8 +27,15 @@ function sessionDate(value, language) {
   return days >= -1 && days <= 0 ? new Intl.RelativeTimeFormat(language, { numeric: "auto" }).format(days, "day") : new Date(value).toLocaleDateString(language);
 }
 
-export function ChatCut({ language, editor, captureFrame, hasMedia, assets = [], onImport, onPasteFiles, onAssetPointerDown, onAssetDragStart, inspectMedia, projectId, generationPlugins, closing = false, onClose, runConversation = runAnnaChatCut, sessionNamespace = "timeline-chatcut-v1", headerExtra = null, welcome = null, onSessionChange, conversationReady = true, formatConversationError, composerCommands = DEFAULT_COMPOSER_COMMANDS, composerPlaceholder, renderEdit, showBack = true }) {
+export function ChatCut({ speechEditor, language, editor, captureFrame, hasMedia, assets = [], onImport, onPasteFiles, onAssetPointerDown, onAssetDragStart, inspectMedia, projectId, generationPlugins, closing = false, onClose, runConversation = runAnnaChatCut, sessionNamespace = "timeline-chatcut-v1", headerExtra = null, welcome = null, onSessionChange, conversationReady = true, formatConversationError, composerCommands = DEFAULT_COMPOSER_COMMANDS, composerPlaceholder, renderEdit, showBack = true }) {
   const copy = getChatCutCopy(language);
+  const [speechMode, setSpeechMode] = useState("");
+  const [speechReferences, setSpeechReferences] = useState([]);
+  const openSpeech = (mode, start = false, sources = speechReferences) => {
+    setSpeechReferences(sources);
+    setSpeechMode(mode);
+    startSpeechReview(referencedSpeechEditor(speechEditor, sources), mode, start);
+  };
   const composerCopy = getChatCutComposerCopy(language);
   const inputRef = useRef(null);
   const composerRef = useRef(null);
@@ -176,7 +186,13 @@ export function ChatCut({ language, editor, captureFrame, hasMedia, assets = [],
       setMessages(items => [...items, { role: "user", text: instruction + (referencedAssets.length ? `\n${referencedAssets.map(asset => `@${asset.name}`).join(" ")}` : "") }]);
       setSessions(items => items.map(item => item.id !== activeId ? item : { ...item, mentions: [] }));
       setInput("");
-      const result = await runConversation({ instruction: parsed.instruction, generationCommand: parsed.command, referencedAssets, autoApply: true, history: messages, tools: editor.tools(), execute: editor.execute, captureFrame, inspectMedia: (args, options) => { if (!visibleAssets.some(asset => (asset.assetId || asset.id) === args.assetId)) throw new Error("Asset not in this conversation"); return inspectMedia(args, options); }, language, signal: abort.signal, onActivity: event => { events = [...events.filter(item => item.id !== event.id), event]; if (mounted.current) setActivity(events); }, onAssets: ids => { completedAssetIds = ids; }, onStage: value => { if (mounted.current) setStage(value); } });
+      const result = await runConversation({ instruction: parsed.instruction, speechReview: Boolean(speechEditor), generationCommand: parsed.command, referencedAssets, autoApply: true, history: messages, tools: editor.tools(), execute: editor.execute, captureFrame, inspectMedia: (args, options) => { if (!visibleAssets.some(asset => (asset.assetId || asset.id) === args.assetId)) throw new Error("Asset not in this conversation"); return inspectMedia(args, options); }, language, signal: abort.signal, onActivity: event => { events = [...events.filter(item => item.id !== event.id), event]; if (mounted.current) setActivity(events); }, onAssets: ids => { completedAssetIds = ids; }, onStage: value => { if (mounted.current) setStage(value); } });
+      if (mounted.current && result.speechMode && speechEditor) {
+        if (result.assetIds?.length) editor.commitAiAssets?.(result.assetIds);
+        openSpeech(result.speechMode, true, referencedAssets);
+        setMessages(items => [...items, { role: "assistant", text: speechEditor.t("speechPending") }]);
+        return;
+      }
       if (mounted.current && result.assetIds?.length) editor.commitAiAssets?.(result.assetIds);
       if (mounted.current) setMessages(items => [...items, { role: "assistant", text: result.text, activity: events, assetIds: result.assetIds || [], ...(result.review ? { edit: result.review } : {}) }]);
     } catch (error) {
@@ -191,6 +207,11 @@ export function ChatCut({ language, editor, captureFrame, hasMedia, assets = [],
       if (mounted.current) setStage("");
     }
   };
+  if (speechEditor && speechMode) return <aside className="chatcut speech-chat" inert={closing} aria-hidden={closing || undefined} aria-label={copy.title}>
+    <SpeechWorkspace speech={{ ...referencedSpeechEditor(speechEditor, speechReferences), initialClipId: "" }} mode={speechMode} onMode={openSpeech}
+      onBack={() => setSpeechMode("")} backLabel={copy.title}
+      onDone={text => setMessages(items => [...items, { role: "assistant", text }])} />
+  </aside>;
   return <aside className="chatcut" inert={closing} aria-hidden={closing || undefined} aria-label={copy.title}>
     <header className="chatcut-header">
       {showBack && <button type="button" className="chatcut-back" onClick={onClose} aria-label={copy.back} title={copy.back}><ArrowLeft size={20} /></button>}
@@ -205,7 +226,14 @@ export function ChatCut({ language, editor, captureFrame, hasMedia, assets = [],
     </header>
     {headerExtra}
     <div className="chatcut-messages" role="log" aria-live="polite">
-      {!messages.length && <div className="chatcut-welcome"><h2>{welcome?.title || copy.hint}</h2><p>{welcome?.description || (hasMedia ? copy.welcome : copy.empty)}</p></div>}
+      {!messages.length && <div className="chatcut-welcome"><h2>{welcome?.title || copy.hint}</h2><p>{welcome?.description || (hasMedia ? copy.welcome : copy.empty)}</p>
+        {speechEditor && hasMedia && <div className="chatcut-speech-options">
+          {[["browser-captions", "recognizeSpeech"], ["remove-pauses", "pauseTitle"], ["fillers", "scanFillers"]].map(([mode, key]) =>
+            <button key={mode} type="button" disabled={Boolean(stage) || speech.active || !activeId} onClick={() => openSpeech(mode, true, references)}>
+              {speechEditor.t(key)}
+            </button>)}
+        </div>}
+      </div>}
       {messages.map((message, index) => {
         const edit = message.edit;
         const current = edit && edit.preview?.previewId === editor.view?.preview?.previewId;
@@ -228,6 +256,10 @@ export function ChatCut({ language, editor, captureFrame, hasMedia, assets = [],
             <div className="chatcut-change-summary"><strong>{copy[status === "applied" ? "changeApplied" : status === "undone" ? "changeUndone" : "changeReady"]}</strong><span><b className="is-added">+{counts.added}</b><b className="is-removed">−{counts.removed}</b><span>{copy.changeModified.replace("{count}", counts.modified)}</span></span></div>
             <div className="chatcut-change-actions">
               {current && status === "pending" && <button type="button" disabled={editor.working || editor.stale} onClick={editor.apply}>{editor.t("apply")}</button>}
+              {current && status === "pending" && editor.dismiss && <button type="button" disabled={editor.working} onClick={() => {
+                editor.dismiss();
+                setMessages(items => items.map(item => item === message ? { ...item, edit: undefined, text: copy.stopped } : item));
+              }}>{speechEditor?.t("cancel") || copy.stopped}</button>}
               {status === "applied" && <button type="button" disabled={!current || editor.working || !editor.canUndo} onClick={() => undoEdit(edit)}><ArrowCounterClockwise size={14} />{copy.changeUndo}</button>}
               <button type="button" onClick={() => editor.showReview(edit)}>{copy.changeView}</button>
             </div>

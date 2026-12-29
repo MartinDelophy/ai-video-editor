@@ -34,6 +34,7 @@ export function collectTimelineSnapPoints(d, exclude = {}) {
   });
   materializeCaptionTimings(d.captionSegments ?? [], d.captionTargetDuration ?? d.timelineDuration ?? 0)
     .forEach((segment) => addRange(points, "caption", segment.id, segment.start, segment.end - segment.start));
+  (d.effectClips ?? []).forEach((segment) => addRange(points, "effects", segment.id, segment.start, segment.duration));
   (d.stickerSegments ?? []).forEach((segment) => addRange(points, "sticker", segment.id, segment.start, segment.duration));
   (d.audioSegments ?? []).forEach((segment) => addRange(points, "audio", segment.id, segment.start, segment.duration));
   if (d.sourceAudioLinked && Array.isArray(d.linkedSourceAudioSegments) && d.linkedSourceAudioSegments.length) {
@@ -70,6 +71,32 @@ export function findClosestTimelineSnap(value, points, thresholdSeconds) {
     if (distance <= thresholdSeconds && (!closest || distance < closest.distance)) closest = { ...point, distance };
   });
   return closest;
+}
+
+export function snapTimelineGroupDelta(delta, movingEdges, sortedPoints, thresholdSeconds, minDelta, maxDelta) {
+  let closest = null;
+  for (const edge of movingEdges) {
+    const targetTime = edge.time + delta;
+    let firstAfter = 0;
+    let end = sortedPoints.length;
+    while (firstAfter < end) {
+      const middle = Math.floor((firstAfter + end) / 2);
+      if (sortedPoints[middle].time < targetTime) firstAfter = middle + 1;
+      else end = middle;
+    }
+    for (const point of [sortedPoints[firstAfter - 1], sortedPoints[firstAfter]]) {
+      if (!point) continue;
+      const snappedDelta = point.time - edge.time;
+      if (snappedDelta < minDelta || snappedDelta > maxDelta) continue;
+      const distance = Math.abs(snappedDelta - delta);
+      if (distance <= thresholdSeconds && (!closest || distance < closest.distance)) {
+        closest = { delta: snappedDelta, distance, point, edge: edge.edge };
+      }
+    }
+  }
+  return closest
+    ? { delta: closest.delta, guide: createTimelineSnapGuide(closest.point, closest.edge) }
+    : { delta, guide: null };
 }
 
 export function snapTimelineRange(start, duration, points, thresholdSeconds) {

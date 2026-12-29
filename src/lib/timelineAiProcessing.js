@@ -1,3 +1,4 @@
+import { getSpeechMediaBlob } from "./mediaCompatibility.js";
 import { isAnnaEdition } from "./annaRuntime.js";
 import { normalizeAudioProcessing } from "./audioProcessingDsp.js";
 import { supportsFileSpeech } from "./browserFileSpeech.js";
@@ -28,7 +29,7 @@ export async function processTimelineAi({ kind, clip, timelineStart, language, t
       return { candidates: findPauseCandidates(probabilities, clip, { minimum, keep }) };
     }
     if (kind === "captions") {
-      if (!supportsFileSpeech() || audioContext?.state !== "running") throw Object.assign(new Error("Browser file speech unavailable"), { code: "AI_UNAVAILABLE" });
+      if (!supportsFileSpeech() || (!isAnnaEdition && audioContext?.state !== "running")) throw Object.assign(new Error("Browser file speech unavailable"), { code: "AI_UNAVAILABLE" });
       let translator;
       try {
         if (targetLanguage) {
@@ -36,7 +37,7 @@ export async function processTimelineAi({ kind, clip, timelineStart, language, t
           translator = await window.Translator.create({ sourceLanguage: language, targetLanguage });
         }
         const { generateBrowserCaptionSegments } = await import("./browserCaptionGeneration.js");
-        const segments = await generateBrowserCaptionSegments(clip.blob, { clip, language: CHATCUT_SPEECH_LANGUAGES[language], offset: timelineStart, signal, context: audioContext, translator, onProgress: value => onProgress({ progress: value * 100 }) });
+        const segments = await generateBrowserCaptionSegments(getSpeechMediaBlob(clip), { clip, language: CHATCUT_SPEECH_LANGUAGES[language], offset: timelineStart, signal, context: audioContext, translator, onProgress: value => onProgress({ progress: value * 100 }) });
         return { segments };
       } finally { translator?.destroy(); }
     }

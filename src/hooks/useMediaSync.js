@@ -112,15 +112,23 @@ export function useMediaSync(d) {
     if (v.readyState < 1) return;
     const max = Math.max(0, (Number(v.duration) || d.previewVisualSourceTime) - 0.001);
     const time = Math.min(Math.max(0, d.previewVisualSourceTime), max);
-    if (clipChanged || shouldCorrectPreviewMediaTime({ isPlaying: d.isPlaying, currentTime: v.currentTime, targetTime: time })) {
+    const scrubbing = d.timelineScrubbingRef.current;
+    if (clipChanged || shouldCorrectPreviewMediaTime({
+      isPlaying: d.isPlaying, currentTime: v.currentTime, targetTime: time, threshold: scrubbing ? 0.002 : undefined,
+    })) {
       requestLatestVideoFrame(v, time, {
         immediate: clipChanged,
+        scrubbing,
+        onDecoded: () => {
+          if (d.previewVideoRef.current !== v || videoClipRef.current?.id !== d.previewVisualSegment?.id) return;
+          v.__timelineFramePending = false;
+          const latest = playbackStateRef.current;
+          if (latest.isPlaying && latest.trackVisibility?.image !== false) requestTimelineMediaPlay(v);
+        },
         onPresented: mediaTime => {
           if (d.previewVideoRef.current !== v || videoClipRef.current?.id !== d.previewVisualSegment?.id) return;
           v.__timelineFramePending = false;
           d.setPreviewVideoMediaTime(mediaTime);
-          const latest = playbackStateRef.current;
-          if (latest.isPlaying && latest.trackVisibility?.image !== false) requestTimelineMediaPlay(v);
         },
       });
     }

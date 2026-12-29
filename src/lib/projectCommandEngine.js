@@ -50,7 +50,13 @@ function resolveProjectCaptions(project) {
 // use the same resolver without the editable-duration constraint.
 export function materializeProjectCaptionTimings(project) {
   const captions = resolveProjectCaptions(project);
-  for (const caption of captions) requireCaptionRange(caption.start, caption.end);
+  // Existing timed transcript cues can be shorter than the minimum for new
+  // manual edits. Preserve them exactly instead of rejecting the whole film.
+  for (const [index, caption] of captions.entries()) {
+    const raw = project.captionSegments[index];
+    if (raw.start === caption.start && raw.end === caption.end && raw.start >= 0 && raw.end > raw.start) continue;
+    requireCaptionRange(caption.start, caption.end);
+  }
   return { ...project, captionSegments: captions };
 }
 

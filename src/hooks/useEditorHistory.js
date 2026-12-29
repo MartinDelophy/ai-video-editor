@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef } from "react";
+import { mediaIdentity, preparedMediaForRestore } from "../lib/historyMedia.js";
 import { normalizeTimelineMarkers } from "../lib/timelineMarkers.js";
 
 import {
@@ -35,6 +36,7 @@ function createSnapshot(d) {
     imageDuration: d.imageDuration,
     imageClipCount: d.imageClipCount,
     fitMode: d.fitMode,
+    ratioId: d.ratioId,
     selectedFilterId: d.selectedFilterId,
     selectedTransitionId: d.selectedTransitionId,
     stickerSegments: cloneItems(d.stickerSegments),
@@ -73,19 +75,10 @@ function createSnapshot(d) {
   };
 }
 
-function mediaIdentity(item) {
-  const { blob, url, src, peaks, trackFrames: _frames, trackFrameDuration: _duration, trackFrameSampling: _sampling, trackFrameImportBudget: _budget, cutoutVisual, ...serializable } = item;
-  return {
-    ...serializable,
-    media: blob ? "blob" : src || url || "",
-    hasPeaks: Boolean(peaks?.length),
-    hasCutout: Boolean(cutoutVisual),
-  };
-}
-
 export function createEditorSnapshotSignature(snapshot) {
   return JSON.stringify({
     script: snapshot.script,
+    ratioId: snapshot.ratioId,
     captions: snapshot.captionSegments,
     captionPosition: snapshot.captionPosition,
     captionPlacement: snapshot.captionPlacement,
@@ -117,7 +110,7 @@ export function createEditorSnapshotSignature(snapshot) {
     timelineHorizon: snapshot.timelineHorizon,
     music: {
       present: Boolean(snapshot.musicBlob),
-      segments: snapshot.musicSegments,
+      segments: snapshot.musicSegments?.map(mediaIdentity),
       name: snapshot.musicName,
       duration: snapshot.musicDuration,
       volume: snapshot.musicVolume,
@@ -149,8 +142,10 @@ function restoreSnapshot(snapshot, d) {
     if (!blobUrls.has(blob)) blobUrls.set(blob, createObjectUrl(blob));
     return blobUrls.get(blob);
   };
-  const restoreAsset = (item) => {
-    if (!item.blob) return { ...item };
+  const withPreparation = preparedMediaForRestore(d);
+  const restoreAsset = (saved) => {
+    const item = withPreparation(saved);
+    if (!item.blob) return item;
     const nextUrl = getBlobUrl(item.blob);
     if (nextUrl) d.imageUrlRefs.current.add(nextUrl);
     return { ...item, src: item.src ? nextUrl : item.src, url: item.url ? nextUrl : item.url };
@@ -184,13 +179,14 @@ function restoreSnapshot(snapshot, d) {
   d.setImageDuration(snapshot.imageDuration);
   d.setImageClipCount(snapshot.imageClipCount);
   d.setFitMode(snapshot.fitMode);
+  if (snapshot.ratioId) d.setRatioId?.(snapshot.ratioId);
   d.setSelectedFilterId(snapshot.selectedFilterId);
   d.setSelectedTransitionId(snapshot.selectedTransitionId);
   d.setStickerSegments(cloneItems(snapshot.stickerSegments));
   d.setTimelineMarkers?.(normalizeTimelineMarkers(snapshot.timelineMarkers));
   d.setSelectedStickerId(snapshot.selectedStickerId);
   d.setAudioSegments(snapshot.audioSegments.map((item) => ({
-    ...item,
+    ...withPreparation(item),
     url: item.blob ? getBlobUrl(item.blob) : item.url,
   })));
   d.setTimelineHorizon(snapshot.timelineHorizon);
@@ -253,6 +249,7 @@ export function useEditorHistory(d) {
     imageDuration: d.imageDuration,
     imageClipCount: d.imageClipCount,
     fitMode: d.fitMode,
+    ratioId: d.ratioId,
     selectedFilterId: d.selectedFilterId,
     selectedTransitionId: d.selectedTransitionId,
     stickerSegments: d.stickerSegments,
@@ -286,7 +283,7 @@ export function useEditorHistory(d) {
     d.captionSize, d.captionStyle, d.captionStylePresetId, d.captionStylePresets,
     d.captionsEnabled, d.visualSegments, d.visualOverlaySegments, d.imageSrc,
     d.imageName, d.imageMeta, d.visualType, d.imageDuration, d.imageClipCount,
-    d.fitMode, d.selectedFilterId, d.selectedTransitionId, d.stickerSegments,
+    d.fitMode, d.ratioId, d.selectedFilterId, d.selectedTransitionId, d.stickerSegments,
     d.timelineMarkers, d.selectedStickerId, d.audioSegments, d.timelineHorizon,
     d.musicBlob, d.musicSegments, d.musicStart, d.musicUrl, d.musicName,
     d.musicDuration, d.musicPeaks, d.musicVolume, d.sourceAudioBlob,
@@ -342,7 +339,13 @@ export function useEditorHistory(d) {
       return;
     }
     const currentSignature = createEditorSnapshotSignature(historyRef.current.current);
-    if (signature === currentSignature) return;
+    if (signature === currentSignature) {
+      // The user returned to the same edit within the debounce window.
+      // Discard the obsolete pending state so undo cannot resurrect it.
+      pendingRef.current = null;
+      checkpointNextRef.current = false;
+      return;
+    }
     pendingRef.current = latestSnapshot;
     window.clearTimeout(timerRef.current);
     if (checkpointNextRef.current) {
@@ -353,6 +356,14 @@ export function useEditorHistory(d) {
     timerRef.current = window.setTimeout(commitPending, HISTORY_DEBOUNCE_MS);
     return () => window.clearTimeout(timerRef.current);
   }, [commitPending, signature]);
+
+  useEffect(() => {
+    // The preceding effect has classified any edit. A runtime-only refresh
+    // updates the same snapshot without restarting the timer or losing redo.
+    const latest = latestSnapshotRef.current;
+    if (pendingRef.current) pendingRef.current = latest;
+    else historyRef.current = { ...historyRef.current, current: latest };
+  }, [contentSnapshot]);
 
   useEffect(() => () => window.clearTimeout(timerRef.current), []);
 

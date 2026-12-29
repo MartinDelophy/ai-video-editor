@@ -1,10 +1,16 @@
 import { getAutoDuckGain } from "./audioDucking.js";
 import { MAX_TIMELINE_DURATION_SECONDS } from "../config/editor.js";
 import { getAudioSegmentPreviewVolume, getTimelineTrackLocalTime, isAudioSegmentAudible, isTimelineTimeInsideTrack, requestTimelineMediaPlay, setTimelineAudioGain } from "./editorRuntime.js";
-import { filterTimedSegmentsByLaneVisibility, getVisualSegmentIndexAtTime } from "./timeline.js";
+import { filterTimedSegmentsByLaneVisibility, getVisualTimelineIndexAtTime } from "./timeline.js";
 import { getLinkedSourceAudioState } from "./sourceAudioSync.js";
 import { getVisualPlaybackRateAtTime, getVisualSourceTime } from "./visualEffects.js";
 import { requestLatestVideoFrame } from "./videoFrameSync.js";
+import { normalizeTimelineMarkers } from "./timelineMarkers.js";
+import { createTimelineSnapGuide, findClosestTimelineSnap } from "./timelineSnap.js";
+
+// One preview update per display frame on a 60 Hz screen, with a small
+// tolerance for rAF jitter. Faster screens still coalesce pointer events.
+const SCRUB_PREVIEW_INTERVAL_MS = 15;
 
 export function createPlaybackControls(deps) {
   const isTrackAudible = (track) => deps.trackVisibility?.[track] !== false;
@@ -30,16 +36,17 @@ export function createPlaybackControls(deps) {
     deps.audioSegmentRefs.current.forEach((audio) => audio.pause()); deps.sourceAudioRef.current?.pause();
     deps.musicRef.current?.pause(); deps.previewVideoRef.current?.pause();
   };
-  const syncPreviewVideoTime = (timelineTime, { immediate = false } = {}) => {
+  const syncPreviewVideoTime = (timelineTime, { immediate = false, scrubbing = false } = {}) => {
     const video = deps.previewVideoRef.current;
-    if (!video || deps.previewVisualType !== "video") return;
-    const index = getVisualSegmentIndexAtTime(deps.visualSegments, timelineTime);
+    if (!video) return;
+    const index = getVisualTimelineIndexAtTime(deps.visualTimeline, timelineTime);
     if (index < 0) return;
     const segment = deps.visualSegments[index];
     // When a seek crosses into another clip React will replace/update the
     // preview element on the next render. Do not apply the new clip's source
     // time to the element that still belongs to the previous clip.
-    if (deps.previewVisualSegment?.id && segment?.id !== deps.previewVisualSegment.id) return;
+    const displayedId = video.closest?.("[data-preview-clip-id]")?.dataset.previewClipId;
+    if (displayedId && segment?.id !== displayedId) return;
     const range = deps.visualTimeline[index];
     const localTime = range ? Math.max(0, timelineTime - range.start) : timelineTime;
     const sourceTime = getVisualSourceTime(segment, localTime);
@@ -52,7 +59,10 @@ export function createPlaybackControls(deps) {
     if ("preservesPitch" in video) video.preservesPitch = true;
     if (Number.isFinite(targetTime)) {
       requestLatestVideoFrame(video, targetTime, {
-        immediate,
+        immediate, scrubbing,
+        onDecoded: () => {
+          if (video === deps.previewVideoRef.current) video.__timelineFramePending = false;
+        },
         onPresented: deps.setPreviewVideoMediaTime,
       });
     }
@@ -61,7 +71,7 @@ export function createPlaybackControls(deps) {
     const clamped = Math.max(0, Math.min(deps.timelineDurationRef.current || MAX_TIMELINE_DURATION_SECONDS, time));
     const shouldPlay = deps.isPlaying && !options.pause;
     deps.currentTimeRef.current = clamped;
-    if (options.updateUi !== false) deps.setCurrentTime(clamped);
+    deps.setCurrentTime(clamped);
     // Seeking while playback is active must also move the fallback timeline
     // clock. This matters after trimming: the video element can briefly be
     // paused/ended while its new source range is applied, so the animation
@@ -97,15 +107,15 @@ export function createPlaybackControls(deps) {
     seekRunningTrack(deps.musicRef.current, getMusicState(clamped), "music");
     if (shouldPlay) {
       const video = deps.previewVideoRef.current;
-      const index = getVisualSegmentIndexAtTime(deps.visualSegments, clamped);
+      const index = getVisualTimelineIndexAtTime(deps.visualTimeline, clamped);
       const segment = index >= 0 ? deps.visualSegments[index] : null;
       if (video && deps.previewVisualType === "video" && (!deps.previewVisualSegment?.id || segment?.id === deps.previewVisualSegment.id)) {
         requestTimelineMediaPlay(video);
       }
     }
   };
-  const getTimelineTimeFromClientX = (clientX) => {
-    const rect = deps.trackScrollRef.current?.getBoundingClientRect(); const duration = deps.timelineDurationRef.current;
+  const getTimelineTimeFromClientX = (clientX, rect = deps.trackScrollRef.current?.getBoundingClientRect()) => {
+    const duration = deps.timelineDurationRef.current;
     if (!rect || duration <= 0) return 0;
     return Math.max(0, Math.min(duration, ((clientX - rect.left) / Math.max(rect.width, 1)) * duration));
   };
@@ -116,6 +126,7 @@ export function createPlaybackControls(deps) {
       pauseTimelineMedia();
       deps.setIsPlaying(false);
     }
+    deps.timelineScrubbingRef.current = true;
     window.dispatchEvent(new CustomEvent("timeline-seek-state", { detail: { active: true } }));
     // Pointer devices can deliver several moves per display frame. Keep only
     // the newest position before doing layout reads, React updates and media
@@ -124,24 +135,52 @@ export function createPlaybackControls(deps) {
     let latestClientX = event.clientX;
     let lastUiUpdate = -Infinity;
     let lastUiSegment = -1;
+    let bypassSnap = event.altKey;
+    let lastSnap = null;
+    const snapPoints = normalizeTimelineMarkers(deps.timelineMarkers).flatMap((marker) => [
+      { time: marker.time, track: "marker", id: marker.id, edge: "start" },
+      ...(marker.type === "range" ? [{ time: marker.endTime, track: "marker", id: marker.id, edge: "end" }] : []),
+    ]).filter((point) => point.time <= deps.timelineDurationRef.current);
     const commit = (immediate = false) => {
       pendingFrame = 0;
-      const time = getTimelineTimeFromClientX(latestClientX);
-      const segment = getVisualSegmentIndexAtTime(deps.visualSegments, time);
-      const now = performance.now();
-      // Keep native decoding and the playhead at display cadence, while
-      // limiting expensive editor/inspector reconciliation to 30 Hz. Clip
-      // crossings and the final release always commit immediately.
-      const updateUi = immediate || segment !== lastUiSegment || now - lastUiUpdate >= 1000 / 30;
-      if (updateUi) { lastUiUpdate = now; lastUiSegment = segment; }
-      seekTo(time, { immediate, pause: true, updateUi });
-      window.dispatchEvent(new CustomEvent("timeline-seek-position", { detail: { time } }));
+      const rect = deps.trackScrollRef.current?.getBoundingClientRect() ?? null;
+      const time = getTimelineTimeFromClientX(latestClientX, rect);
+      const width = rect?.width;
+      const snap = !bypassSnap && width > 0
+        ? findClosestTimelineSnap(time, snapPoints, 10 / width * deps.timelineDurationRef.current) : null;
+      if (snap?.time !== lastSnap?.time || snap?.edge !== lastSnap?.edge) {
+        deps.setSnapGuide?.(createTimelineSnapGuide(snap, "playhead"));
+        lastSnap = snap;
+      }
+      const targetTime = snap?.time ?? time;
+      if (immediate) {
+        seekTo(targetTime, { immediate: true, pause: true });
+      } else {
+        deps.currentTimeRef.current = targetTime;
+        // The preview synchronizes from this committed time. Sending every
+        // pointer position directly to the decoder can keep the compositor
+        // waiting for a seek while React still shows an older clip.
+        const segment = getVisualTimelineIndexAtTime(deps.visualTimeline, targetTime);
+        const now = performance.now();
+        if (segment !== lastUiSegment || now - lastUiUpdate >= SCRUB_PREVIEW_INTERVAL_MS) {
+          deps.setCurrentTime(targetTime);
+          lastUiUpdate = now;
+          lastUiSegment = segment;
+        }
+      }
+      window.dispatchEvent(new CustomEvent("timeline-seek-position", { detail: { time: targetTime } }));
     };
     commit(true);
     const isPointer = (e) => e.pointerId === event.pointerId;
     const move = (e) => {
       if (!isPointer(e)) return;
       latestClientX = e.clientX;
+      bypassSnap = e.altKey;
+      if (!pendingFrame) pendingFrame = window.requestAnimationFrame(() => commit());
+    };
+    const modifier = (e) => {
+      if (e.key !== "Alt") return;
+      bypassSnap = e.altKey;
       if (!pendingFrame) pendingFrame = window.requestAnimationFrame(() => commit());
     };
     const cleanup = () => {
@@ -151,23 +190,31 @@ export function createPlaybackControls(deps) {
       removeEventListener("pointerup", up);
       removeEventListener("pointercancel", cancel);
       removeEventListener("blur", cancel);
+      removeEventListener("keydown", modifier);
+      removeEventListener("keyup", modifier);
+      deps.timelineScrubbingRef.current = false;
       window.dispatchEvent(new CustomEvent("timeline-seek-state", { detail: { active: false } }));
     };
     const up = (upEvent) => {
       if (!isPointer(upEvent)) return;
       latestClientX = upEvent.clientX;
+      bypassSnap = upEvent.altKey;
       cleanup();
       commit(true);
+      deps.setSnapGuide?.(null);
     };
     const cancel = (cancelEvent) => {
       if (cancelEvent.type !== "blur" && !isPointer(cancelEvent)) return;
       cleanup();
       commit(true);
+      deps.setSnapGuide?.(null);
     };
     addEventListener("pointermove", move);
     addEventListener("pointerup", up);
     addEventListener("pointercancel", cancel);
     addEventListener("blur", cancel);
+    addEventListener("keydown", modifier);
+    addEventListener("keyup", modifier);
   };
   const handlePlayToggle = () => {
     const video = deps.previewVideoRef.current;

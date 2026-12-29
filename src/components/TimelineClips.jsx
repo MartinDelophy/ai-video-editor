@@ -56,7 +56,7 @@ export const TimelineCaptionClip = memo(function TimelineCaptionClip({
     ? Math.max(0, Math.min(100, (start / timelineDuration) * 100))
     : 0;
   const width = timelineDuration > 0
-    ? Math.max(0.01, Math.min(100, (duration / timelineDuration) * 100))
+    ? Math.max(0, Math.min(100, (duration / timelineDuration) * 100))
     : 0;
   return (
     <button

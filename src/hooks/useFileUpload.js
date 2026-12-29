@@ -11,7 +11,7 @@ export function shouldAutoAddImportedVisual(assets, visualSegments) {
 }
 
 export function useFileUpload(deps) {
-  return useCallback((files, { autoAdd = true } = {}) => {
+  return useCallback((files, { autoAdd = true, quiet = false, onAudioReady } = {}) => {
     const mediaFiles = Array.from(files ?? []).filter((file) =>
       SUPPORTED_MEDIA_TYPES.some((type) => file.type.startsWith(type)) || isSupportedMediaFile(file));
     if (!mediaFiles.length) return void deps.notify("请选择图片、视频或音频素材");
@@ -33,8 +33,14 @@ export function useFileUpload(deps) {
     const update = (id, patch) => deps.setUserAssets((current) => current.map((item) => item.id === id ? { ...item, ...patch } : item));
     assets.forEach((asset) => {
       if (asset.type === "audio") {
-        decodeWaveform(asset.blob, 96).then((decoded) => update(asset.id, { meta: `音频 · ${formatTime(decoded.duration)}`, duration: decoded.duration, peaks: decoded.peaks }))
-          .catch(() => update(asset.id, { meta: "音频读取失败" }));
+        decodeWaveform(asset.blob, 96).then(decoded => {
+          const patch = { meta: `音频 · ${formatTime(decoded.duration)}`, duration: decoded.duration, peaks: decoded.peaks };
+          update(asset.id, patch);
+          return onAudioReady?.({ ...asset, ...patch });
+        }).catch(() => {
+          update(asset.id, { meta: "音频读取失败" });
+          if (onAudioReady) deps.notify(deps.t("audioAssetUnavailable", "音频读取失败"));
+        });
         return;
       }
       if (asset.type === "video") {
@@ -134,7 +140,7 @@ export function useFileUpload(deps) {
       };
       image.onerror = () => update(asset.id, { meta: "读取失败" }); image.src = asset.src;
     });
-    deps.notify(mediaFiles.length > 1 ? `已上传 ${mediaFiles.length} 个素材${shouldAutoAddFirstVisual ? "，项目首个画面已加入时间线" : "，请拖到目标轨道使用"}`
+    if (!quiet) deps.notify(mediaFiles.length > 1 ? `已上传 ${mediaFiles.length} 个素材${shouldAutoAddFirstVisual ? "，项目首个画面已加入时间线" : "，请拖到目标轨道使用"}`
       : primaryVisual ? shouldAutoAddFirstVisual
         ? `${primary.type === "video" ? "视频" : "图片"}已加入画布和时间线`
         : `${primary.type === "video" ? "视频" : "图片"}已加入素材库，请拖到 Visuals 或画中画轨道`

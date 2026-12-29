@@ -1,3 +1,4 @@
+import { getExportFrameCount } from "./exportSettings.js";
 import { getAutoDuckGain } from "./audioDucking.js";
 import { RATIO_OPTIONS } from "../config/editor.js";
 import { applyAudioSpatialEffect, createAudioSpatialGraph, normalizeAudioSpatialAmount, normalizeAudioSpatialEffect } from "./audioSpatialEffects.js";
@@ -125,7 +126,7 @@ export async function encodeAvatarFrames(blobs, width, height, fps, keyframeTime
   if (!context) throw new Error("无法创建视频编码画布");
   if (typeof VideoEncoder === "undefined") throw new Error("当前浏览器不支持 WebCodecs 视频编码");
   const bitmaps = await Promise.all(blobs.map((blob) => createImageBitmap(blob)));
-  const totalFrames = Math.max(1, Math.ceil(duration * fps));
+  const totalFrames = Math.max(1, getExportFrameCount(duration, fps));
   const target = new BufferTarget();
   const output = new Output({ format: new WebMOutputFormat(), target });
   const videoSource = new CanvasSource(canvas, {

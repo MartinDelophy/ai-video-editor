@@ -1,4 +1,4 @@
-import { isTimedSegmentLaneLocked } from "./timeline.js";
+import { getLockedAudioIds } from "./timeline.js";
 
 const RIPPLE_EPSILON_SECONDS = 0.0005;
 
@@ -36,12 +36,11 @@ export function applyTimelineRipple(d, boundary, delta) {
   const ownedVisualIds = new Set((d.visualSegments || []).map(segment => segment.id));
   const isOwned = segment => ownedVisualIds.has(segment.visualSegmentId);
   const activeAudioIds = new Set((d.audioSegments || []).map(segment => segment.id));
-  const captionLockedAudioIds = new Set(d.trackLocks.caption
-    ? (d.captionSegments || []).map(segment => segment.audioSegmentId).filter(Boolean) : []);
+  const lockedAudioIds = getLockedAudioIds(d.audioSegments, d.trackLocks, d.captionSegments);
 
   const nextAudioSegments = (d.audioSegments || []).map((segment) => {
     if (isOwned(segment) || !startsAtOrAfter(segment, safeBoundary)) return segment;
-    if (captionLockedAudioIds.has(segment.id) || isTimedSegmentLaneLocked(d.audioSegments, segment.id, d.trackLocks)) {
+    if (lockedAudioIds.has(segment.id)) {
       skippedLocked += 1;
       return segment;
     }
@@ -85,6 +84,7 @@ export function applyTimelineRipple(d, boundary, delta) {
     return next;
   };
 
+  if (d.setEffectClips) shiftCollection(d.effectClips, d.trackLocks.effects, d.setEffectClips);
   shiftCollection(d.visualOverlaySegments, d.trackLocks.overlay, d.setVisualOverlaySegments);
   shiftCollection(d.stickerSegments, d.trackLocks.sticker, d.setStickerSegments);
 

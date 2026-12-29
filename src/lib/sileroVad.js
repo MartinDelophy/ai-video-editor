@@ -1,3 +1,4 @@
+import { getSpeechMediaBlob } from "./mediaCompatibility.js";
 // Decode only bounded source windows. Neither the complete movie nor its full
 // decoded audio is copied into memory; the inference worker owns recurrent state.
 export const createVideoPauseWorker = () =>
@@ -61,8 +62,9 @@ export async function analyzeVideoPauses(
     onProgress(0.15, "pauseDecoding");
     const { Input, BlobSource, UrlSource, ALL_FORMATS, AudioBufferSink } =
       await import("mediabunny");
+    const audioBlob = getSpeechMediaBlob(clip);
     input = new Input({
-      source: clip.blob instanceof Blob ? new BlobSource(clip.blob) : new UrlSource(clip.src),
+      source: audioBlob instanceof Blob ? new BlobSource(audioBlob) : new UrlSource(clip.src),
       formats: ALL_FORMATS,
     });
     const track = await input.getPrimaryAudioTrack();

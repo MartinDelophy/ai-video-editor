@@ -1,7 +1,7 @@
 import { applyCommandPlan, diffProjects, inspectProject, materializeProjectCaptionTimings } from "./projectCommandEngine.js";
 import { applyTimelineRipple } from "./timelineRipple.js";
 import { MAX_TIMELINE_DURATION_SECONDS, MIN_VISUAL_SEGMENT_SECONDS } from "../config/editor.js";
-import { getTimedSegmentLaneStateKey, isTimedSegmentLaneLocked } from "./timeline.js";
+import { getAudioLaneStateKeys, getLockedAudioIds, getTimedSegmentLaneStateKey } from "./timeline.js";
 import { getLinkedSourceAudioSegments } from "./sourceAudioSync.js";
 
 const TIME_EPSILON = 0.000001;
@@ -239,14 +239,7 @@ export function buildBrowserTimelineReview(inputProject, response, options = {})
   const next = { ...result.project };
   assertLockedSourceUnchanged(project, next, options);
   const originalLocks = project.trackLocks || {};
-  const lockedAudioIds = new Set((project.audioSegments || [])
-    .filter((clip) => isTimedSegmentLaneLocked(project.audioSegments, clip.id, originalLocks))
-    .map((clip) => clip.id));
-  if (originalLocks.caption) {
-    for (const caption of project.captionSegments || []) {
-      if (caption.audioSegmentId) lockedAudioIds.add(caption.audioSegmentId);
-    }
-  }
+  const lockedAudioIds = getLockedAudioIds(project.audioSegments, originalLocks, project.captionSegments);
   const ripple = {
     ...project,
     // Resolve audio-lane locks once for this atomic edit. Repacking after one
@@ -303,9 +296,12 @@ export function buildBrowserTimelineReview(inputProject, response, options = {})
   });
   for (const key of RIPPLE_FIELDS)
     next[key] = ripple[key];
-  for (const id of lockedAudioIds) {
-    if ((project.audioSegments || []).some((item) => item.id === id) &&
-      getTimedSegmentLaneStateKey(project.audioSegments, id) !== getTimedSegmentLaneStateKey(next.audioSegments, id)) reject("BROWSER_EDIT_TRACK_LOCKED");
+  if (lockedAudioIds.size) {
+    const beforeLanes = getAudioLaneStateKeys(project.audioSegments);
+    const afterLanes = getAudioLaneStateKeys(next.audioSegments);
+    for (const id of lockedAudioIds) {
+      if (beforeLanes.get(String(id)) !== afterLanes.get(String(id))) reject("BROWSER_EDIT_TRACK_LOCKED");
+    }
   }
   const changes = diffProjects(project, next);
   for (const field of ["musicStart", "sourceAudioStart"]) {
@@ -403,10 +399,6 @@ function assetMap(assets = []) {
   return entries;
 }
 
-function audioLaneMap(project) {
-  return new Map((project.audioSegments || []).map((clip) => [clip.id, getTimedSegmentLaneStateKey(project.audioSegments, clip.id)]));
-}
-
 function assertClipUnlocked(project, clipId, originalLocks, originalAudioLanes) {
   const { key } = findProjectClip(project, clipId);
   const stateKey = { visualSegments: "image", visualOverlaySegments: "overlay", captionSegments: "caption", musicSegments: "music", stickerSegments: "sticker", audioSegments: "audio" }[key];
@@ -461,8 +453,14 @@ function projectDuration(project, options) {
 
 function applyBrowserRipple(project, boundary, delta, options, originalAudioLanes, locks) {
   if (!options.rippleEditing || Math.abs(delta) < TIME_EPSILON) return;
-  const fixedAudio = new Set((project.audioSegments || []).filter((clip) => locks.audio
-    || locks[originalAudioLanes.get(clip.id) || getTimedSegmentLaneStateKey(project.audioSegments, clip.id)]).map((clip) => clip.id));
+  // Only clips inserted during this plan lack an original lane.
+  let currentLanes;
+  const fixedAudio = new Set(project.audioSegments.filter((clip) => {
+    if (locks.audio) return true;
+    if (originalAudioLanes.has(clip.id)) return locks[originalAudioLanes.get(clip.id)];
+    currentLanes ??= getAudioLaneStateKeys(project.audioSegments);
+    return locks[currentLanes.get(clip.id)];
+  }).map((clip) => clip.id));
   if (locks.caption) for (const caption of project.captionSegments || []) if (caption.audioSegmentId) fixedAudio.add(caption.audioSegmentId);
   const beforeAudio = new Map(project.audioSegments.map((clip) => [clip.id, clip]));
   const beforeCaptions = new Map(project.captionSegments.map((clip) => [clip.id, clip]));
@@ -522,7 +520,8 @@ export function buildBrowserOperationReview(inputProject, response, options = {}
   const origins = Object.create(null);
   const usedIds = new Set([...projectClipMap(original).keys(), ...(original.timelineMarkers || []).map((marker) => marker.id)]);
   const locks = original.trackLocks || {};
-  const originalAudioLanes = audioLaneMap(original);
+  const originalAudioLanes = getAudioLaneStateKeys(original.audioSegments);
+  const lockedAudio = original.audioSegments.filter((clip) => locks.audio || locks[originalAudioLanes.get(clip.id)]);
   const reserve = (id) => { assertId(id); if (usedIds.has(id)) reject("BROWSER_EDIT_INVALID_PLAN", "clip_identity_already_exists"); usedIds.add(id); };
   const inherit = (id, sourceId) => { origins[id] = origins[sourceId] || { kind: "clip", id: sourceId }; };
   const commands = [];
@@ -646,8 +645,11 @@ export function buildBrowserOperationReview(inputProject, response, options = {}
       if (track === "audio") {
         // Freeze existing lane placement before adding a voice clip. New clips
         // go to their requested lane or a new lane, without moving siblings.
+        let priorLanes;
         for (const clip of next.audioSegments) {
-          if (!Number.isInteger(clip.lane)) clip.lane = Number(getTimedSegmentLaneStateKey(next.audioSegments, clip.id).slice(6));
+          if (Number.isInteger(clip.lane)) continue;
+          priorLanes ??= getAudioLaneStateKeys(next.audioSegments);
+          clip.lane = Number(priorLanes.get(clip.id).slice(6));
         }
         operation.lane = operation.layer === undefined ? Math.max(-1, ...next.audioSegments.map((clip) => clip.lane || 0)) + 1 : operation.layer - 1;
         if (locks[`audio-${operation.lane}`]) reject("BROWSER_EDIT_TRACK_LOCKED");
@@ -667,13 +669,14 @@ export function buildBrowserOperationReview(inputProject, response, options = {}
     if (durationAfter > MAX_TIMELINE_DURATION_SECONDS || next.visualSegments.some((clip) => clip.duration < MIN_VISUAL_SEGMENT_SECONDS)
       || projectDuration(next, { ...options, hasMusic: options.hasMusic || Boolean(musicAssetId) }) > MAX_TIMELINE_DURATION_SECONDS) reject("BROWSER_EDIT_INVALID_PLAN");
     assertLockedSourceUnchanged(original, next, options);
-    for (const [id, lane] of originalAudioLanes) {
-      if (locks.audio || locks[lane]) {
-        const before = original.audioSegments.find((clip) => clip.id === id);
-        const after = next.audioSegments.find((clip) => clip.id === id);
+    if (lockedAudio.length) {
+      const currentLanes = getAudioLaneStateKeys(next.audioSegments);
+      const currentAudio = new Map(next.audioSegments.map((clip) => [clip.id, clip]));
+      for (const before of lockedAudio) {
         const { lane: _beforeLane, ...beforeContent } = before;
-        const { lane: _afterLane, ...afterContent } = after || {};
-        if (JSON.stringify(beforeContent) !== JSON.stringify(afterContent) || getTimedSegmentLaneStateKey(next.audioSegments, id) !== lane) reject("BROWSER_EDIT_TRACK_LOCKED");
+        const { lane: _afterLane, ...afterContent } = currentAudio.get(before.id) || {};
+        if (JSON.stringify(beforeContent) !== JSON.stringify(afterContent)
+          || currentLanes.get(before.id) !== originalAudioLanes.get(before.id)) reject("BROWSER_EDIT_TRACK_LOCKED");
       }
     }
   }

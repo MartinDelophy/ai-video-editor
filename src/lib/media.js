@@ -10,7 +10,7 @@ import ffmpegCoreWasmURL from "@ffmpeg/core/wasm?url";
 import ffmpegClassWorkerURL from "@ffmpeg/ffmpeg/worker?worker&url";
 
 import { AUDIO_RECORDING_FORMATS, EXPORT_RECORDING_FORMATS, FILTER_OPTIONS } from "../config/editor.js";
-import { throwIfExportAborted, waitForExportTimeout } from "./exportCancellation.js";
+import { createExportAbortError, throwIfExportAborted, waitForExportTimeout } from "./exportCancellation.js";
 import {
   createCaptionSegments,
   getSegmentIndexAtTime,
@@ -160,20 +160,36 @@ export function getVideoTrackSampleCount(duration, maxFrames = VIDEO_TRACK_FRAME
   return Math.max(1, Math.min(maxFrames, Math.ceil(safeDuration / targetStep)));
 }
 
-export function seekVideoFrame(video, time) {
-  const safeTime = Math.max(0, Math.min(time, Math.max(0, (video.duration || time) - 0.04)));
+export function seekVideoFrame(video, time, tolerance = 0.015, signal, { decodedOnly = false } = {}) {
+  const safeTime = Math.max(0, Math.min(time, Math.max(0, (video.duration || time) - (decodedOnly ? 0.001 : 0.04))));
   return new Promise((resolve, reject) => {
+    throwIfExportAborted(signal);
+    let animationId = 0;
     let callbackId = 0;
     let timeoutId = 0;
     const cleanup = () => {
+      signal?.removeEventListener("abort", abort);
+      if (animationId) window.cancelAnimationFrame(animationId);
       video.removeEventListener("seeked", handleSeeked);
       video.removeEventListener("error", handleError);
       if (callbackId) video.cancelVideoFrameCallback?.(callbackId);
       if (timeoutId) window.clearTimeout(timeoutId);
     };
+    const abort = () => {
+      cleanup();
+      reject(createExportAbortError());
+    };
     const resolvePresentedFrame = () => {
+      // A paused decoder may never present another screen frame after seeked.
+      // Canvas readers can copy the decoded pixels at HAVE_CURRENT_DATA.
+      // Playback sync and export still wait for the presented timestamp.
+      if (decodedOnly && !video.seeking && video.readyState >= 2) {
+        cleanup();
+        resolve(video.currentTime);
+        return;
+      }
       if (typeof video.requestVideoFrameCallback !== "function") {
-        window.requestAnimationFrame(() => {
+        animationId = window.requestAnimationFrame(() => {
           cleanup();
           resolve(video.currentTime);
         });
@@ -198,12 +214,14 @@ export function seekVideoFrame(video, time) {
       reject(new Error("Video frame seek failed"));
     };
 
+    signal?.addEventListener("abort", abort, { once: true });
     video.addEventListener("seeked", handleSeeked, { once: true });
     video.addEventListener("error", handleError, { once: true });
-    if (video.readyState >= 2 && Math.abs(video.currentTime - safeTime) < 0.015) {
+    if (video.readyState >= 2 && Math.abs(video.currentTime - safeTime) < tolerance) {
       resolvePresentedFrame();
     } else {
-      video.currentTime = safeTime;
+      try { video.currentTime = safeTime; }
+      catch (error) { cleanup(); reject(error); }
     }
   });
 }
@@ -244,7 +262,10 @@ async function extractVideoTrackFramesWithWebCodecs(src, sampleTimes, options) {
     yieldEveryFrames = 0,
   } = options;
   let input = null;
-  const abortDecode = () => input?.dispose();
+  // Blob reads are local. Let for-await close the canvas iterator and
+  // any buffered samples before disposing its input in finally. Only a
+  // remote URL needs immediate cancellation of potentially blocked I/O.
+  const abortDecode = () => { if (!(src instanceof Blob)) input?.dispose(); };
   try {
     onProgress?.(0.03);
     const { ALL_FORMATS, BlobSource, CanvasSink, Input, UrlSource } = await import("mediabunny");
@@ -300,9 +321,9 @@ async function extractVideoTrackFramesWithWebCodecs(src, sampleTimes, options) {
       onProgress?.(1);
       return frames;
     }
-    for (const timestamp of effectiveSampleTimes) {
+    // Reuse decoder work across timestamps while preserving request order.
+    for await (const result of sink.canvasesAtTimestamps(effectiveSampleTimes)) {
       if (signal?.aborted) throw signal.reason || new DOMException("Aborted", "AbortError");
-      const result = await sink.getCanvas(timestamp);
       if (!result?.canvas) continue;
       frames.push(createVideoTrackFrame(
         result.canvas.toDataURL("image/jpeg", quality),
@@ -310,6 +331,7 @@ async function extractVideoTrackFramesWithWebCodecs(src, sampleTimes, options) {
       ));
       onFrame?.(frames.at(-1), frames.length - 1, effectiveSampleTimes.length);
       onProgress?.(Math.min(0.98, 0.14 + 0.84 * frames.length / effectiveSampleTimes.length));
+      signal?.throwIfAborted();
       if (yieldEveryFrames > 0 && frames.length % yieldEveryFrames === 0) {
         await yieldVideoTrackFrameWork(signal);
       }
@@ -409,7 +431,7 @@ export async function extractVideoTrackFrames(src, options = {}) {
     for (let index = 0; index < frameCount; index += 1) {
       if (signal?.aborted) throw signal.reason || new DOMException("Aborted", "AbortError");
       const time = sampleTimes[index];
-      await seekVideoFrame(video, time);
+      await seekVideoFrame(video, time, 0.015, signal, { decodedOnly: true });
       if (signal?.aborted) throw signal.reason || new DOMException("Aborted", "AbortError");
       context.drawImage(video, 0, 0, canvas.width, canvas.height);
       frames.push(createVideoTrackFrame(
@@ -515,43 +537,46 @@ export async function decodeWaveform(blob, barCount = 118, options = {}) {
         throw fallbackError;
       }
     }
-    const channelData = decoded.getChannelData(0);
-    // Keep bounded fine detail for timeline envelopes, even when callers request a legacy strip.
-    barCount = Math.max(barCount, Math.min(8192, Math.max(1024, Math.ceil(decoded.duration * 48))));
-    const blockSize = Math.max(1, Math.floor(channelData.length / barCount));
-    const peaks = [];
-    let yieldedAt = performance.now();
-    for (let index = 0; index < barCount; index++) {
-      const start = index * blockSize;
-      let peak = 0;
-      let sumSquares = 0;
-      let samples = 0;
-      for (
-        let cursor = start;
-        cursor < start + blockSize && cursor < channelData.length;
-        cursor += 1
-      ) {
-        const value = Math.abs(channelData[cursor]);
-        peak = Math.max(peak, value);
-        sumSquares += value * value;
-        samples += 1;
-      }
-      const rms = samples ? Math.sqrt(sumSquares / samples) : 0;
-      peaks.push(rms * 0.78 + peak * 0.22);
-      if (performance.now() - yieldedAt >= 8) {
-        await new Promise(resolve => setTimeout(resolve, 0));
-        yieldedAt = performance.now();
-      }
-    }
-    const strongest = Math.max(...peaks, 0.001);
-
     return {
       duration: decoded.duration,
-      peaks: peaks.map((peak) => Math.max(0.04, Math.min(1, Math.pow(peak / strongest, 0.72)))),
+      peaks: await getAudioWaveformPeaks(decoded.getChannelData(0), decoded.duration, barCount),
     };
   } finally {
     if (!borrowedAudioContext) await audioContext.close().catch(() => {});
   }
+}
+
+export async function getAudioWaveformPeaks(channelData, duration, barCount = 118) {
+  // Keep bounded fine detail for timeline envelopes, even when callers request a legacy strip.
+  barCount = Math.max(barCount, Math.min(8192, Math.max(1024, Math.ceil(duration * 48))));
+  const blockSize = Math.max(1, Math.floor(channelData.length / barCount));
+  const peaks = [];
+  let yieldedAt = performance.now();
+  for (let index = 0; index < barCount; index++) {
+    const start = index * blockSize;
+    let peak = 0;
+    let sumSquares = 0;
+    let samples = 0;
+    for (
+      let cursor = start;
+      cursor < start + blockSize && cursor < channelData.length;
+      cursor += 1
+    ) {
+      const value = Math.abs(channelData[cursor]);
+      peak = Math.max(peak, value);
+      sumSquares += value * value;
+      samples += 1;
+    }
+    const rms = samples ? Math.sqrt(sumSquares / samples) : 0;
+    peaks.push(rms * 0.78 + peak * 0.22);
+    if (performance.now() - yieldedAt >= 8) {
+      await new Promise(resolve => setTimeout(resolve, 0));
+      yieldedAt = performance.now();
+    }
+  }
+  const strongest = Math.max(...peaks, 0.001);
+
+  return peaks.map((peak) => Math.max(0.04, Math.min(1, Math.pow(peak / strongest, 0.72))));
 }
 
 export function encodeAudioBufferAsWav(buffer) {
@@ -765,15 +790,29 @@ export function createTemporalMaskCache(urls, maxEntries = 8) {
   };
 }
 
-export function loadVideo(src) {
+export function loadVideo(src, { signal } = {}) {
   return new Promise((resolve, reject) => {
+    throwIfExportAborted(signal);
     const video = document.createElement("video");
     video.crossOrigin = "anonymous";
     video.muted = true;
     video.playsInline = true;
     video.preload = "auto";
-    video.onloadedmetadata = () => resolve(video);
-    video.onerror = reject;
+    const cleanup = () => {
+      signal?.removeEventListener("abort", abort);
+      video.onloadedmetadata = null;
+      video.onerror = null;
+    };
+    const fail = (error) => {
+      cleanup();
+      video.removeAttribute("src");
+      video.load();
+      reject(error);
+    };
+    const abort = () => fail(createExportAbortError());
+    video.onloadedmetadata = () => { cleanup(); resolve(video); };
+    video.onerror = fail;
+    signal?.addEventListener("abort", abort, { once: true });
     video.src = src;
   });
 }

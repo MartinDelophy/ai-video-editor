@@ -45,16 +45,22 @@ function applyLatestSeek(video, state) {
   const hasFrameCallback = typeof video.requestVideoFrameCallback === "function";
   let earlyMediaTime = null;
   let finished = false;
-  let nativeSeekCompleted = false;
+  let decoded = false;
+  const confirmDecode = () => {
+    if (decoded) return;
+    decoded = true;
+    if (!state.pending) request.onDecoded?.();
+  };
   const finish = (mediaTime) => {
     if (state.version !== version || finished) return;
     finished = true;
     state.presentedTime = mediaTime;
+    confirmDecode();
     clearObservation(video, state);
     state.active = null;
     try {
       if (!state.pending) {
-        video.dispatchEvent(new Event("timelineframepresented"));
+        video.dispatchEvent?.(new Event("timelineframepresented"));
         request.onPresented?.(mediaTime);
       }
     }
@@ -68,13 +74,13 @@ function applyLatestSeek(video, state) {
       // Retain its actual PTS instead of requiring an additional paused frame.
       if (Number.isFinite(metadata?.mediaTime)) earlyMediaTime = metadata.mediaTime;
       const offset = earlyMediaTime === null ? Infinity : request.targetTime - earlyMediaTime;
-      if (video.seeking || offset < -EARLY_PRESENTED_FRAME_TOLERANCE || (offset > EARLY_PRESENTED_FRAME_TOLERANCE && !nativeSeekCompleted)) { watchFrame(); return; }
+      if (video.seeking || offset < -EARLY_PRESENTED_FRAME_TOLERANCE || offset > EARLY_PRESENTED_FRAME_TOLERANCE) { watchFrame(); return; }
       finish(earlyMediaTime);
     });
   };
   const onSeeked = () => {
     if (state.version !== version || finished) return;
-    nativeSeekCompleted = !video.seeking;
+    if (!video.seeking && video.readyState >= 2) confirmDecode();
     // A completed native seek has freed the decoder. During scrubbing there
     // is no reason to spend two compositor frames observing an obsolete
     // target before starting the latest one. Do not interrupt an active
@@ -83,11 +89,22 @@ function applyLatestSeek(video, state) {
       finished = true;
       clearObservation(video, state);
       state.active = null;
-      applyLatestSeek(video, state);
+      // Keep the decoded frame available for the compositor's next paint
+      // before applying another scrub target.
+      if (state.pending.scrubbing) scheduleLatestSeek(video, state);
+      else applyLatestSeek(video, state);
       return;
     }
+    // Decoder completion and compositor confirmation are separate signals.
+    // Paused/same-frame seeks may never produce another video-frame callback;
+    // do not hold subsequent scrub targets behind that optional notification.
+    // Retain the observer for the final exact PTS until a newer seek starts.
+    if (!video.seeking && video.readyState >= 2) {
+      state.active = null;
+      scheduleLatestSeek(video, state);
+    }
     // Same-frame seeks need not emit another rVFC. Allow two compositor frames
-    // before unlocking the queue, but never report requested currentTime as a
+    // to reconcile the final PTS, but never report requested currentTime as a
     // confirmed PTS. Keep observing a late final frame if nothing is pending.
     if (state.fallbackFrame) window.cancelAnimationFrame(state.fallbackFrame);
     state.fallbackFrame = window.requestAnimationFrame(() => {
@@ -109,6 +126,9 @@ function applyLatestSeek(video, state) {
           finish(earlyMediaTime);
           return;
         }
+        // A paused or low-fps source can have a valid decoded frame without
+        // a new rVFC. Uncover it without publishing an invented mediaTime.
+        if (!state.pending) video.dispatchEvent?.(new Event("timelineframedecoded"));
         state.active = null;
         scheduleLatestSeek(video, state);
       });
@@ -138,12 +158,15 @@ export function requestLatestVideoFrame(video, targetTime, options = {}) {
   const state = getSeekState(video);
   const request = {
     targetTime: Math.max(0, targetTime),
+    scrubbing: options.scrubbing === true,
+    onDecoded: typeof options.onDecoded === "function" ? options.onDecoded : null,
     onPresented: typeof options.onPresented === "function" ? options.onPresented : null,
   };
   if (state.active && Math.abs(state.active.targetTime - request.targetTime) <= SEEK_TIME_EPSILON) {
     // React synchronization can repeat the controller's request. Preserve its
     // observer, and discard any intermediate target that is no longer wanted.
-    state.active.onPresented = request.onPresented;
+    state.active.onDecoded = request.onDecoded || state.active.onDecoded;
+    state.active.onPresented = request.onPresented || state.active.onPresented;
     state.pending = null;
     return;
   }
@@ -156,7 +179,11 @@ export function requestLatestVideoFrame(video, targetTime, options = {}) {
     applyLatestSeek(video, state);
   } else {
     // Finish an in-flight decode before jumping straight to the latest target.
-    scheduleLatestSeek(video, state);
+    // The decoder may already be idle without a new seeked/rVFC event (for
+    // example after a same-frame seek). New pointer input must still advance.
+    if (state.active && !video.seeking && video.readyState >= 2) state.active = null;
+    if (request.scrubbing && !state.active && !state.frameRequest && !video.seeking) applyLatestSeek(video, state);
+    else scheduleLatestSeek(video, state);
   }
 }
 

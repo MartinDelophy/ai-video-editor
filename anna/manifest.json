@@ -1,20 +1,8 @@
 {
-  "schema": 2,
+  "schema": 4,
   "required_executas": [],
   "optional_executas": [],
-  "permissions": [
-    "llm.complete",
-    "storage.read",
-    "storage.write",
-    "fs.read",
-    "fs.write"
-  ],
-  "host_capabilities": [
-    "llm.complete",
-    "aps.kv",
-    "aps.files"
-  ],
-  "system_prompt_addendum": "Open the main Timeline Studio view when the user wants to edit a video. The user imports media in the app, describes an edit, receives completed edits applied automatically to the editable timeline with undo and on-demand change review, and exports. Do not claim that a video was rendered, exported, saved, or uploaded until the app reports that outcome. Never invent source assets or claim to have analyzed media when only metadata was provided. For a read-only summary of the currently open editor, call open_app_view with the installed app numeric app_id (Timeline Studio is 254 on anna.partners), view main, and payload.timelineStudioRequest = {schemaVersion:1, requestId: a fresh 8-80 character alphanumeric/hyphen/underscore ID, method:\"project.inspect\", issuedAt: current Unix time in milliseconds}. Await the correlated app_event chat artifact; opening a window is not inspection success. The bridge returns summary counts and duration only, never private media or caption text, and cannot apply edits. Never reuse expired requests.",
+  "system_prompt_addendum": "Open the main Timeline Studio view when the user wants to edit a video. The user imports media in the app, describes an edit and exports from the editable timeline. For speech editing, open the review for all retained clips unless a clip is specified. Distinguish pauses from spoken fillers. Wait for the user to confirm transcription or cuts. Never report opening the review as a completed edit. Do not claim that a video was rendered, exported, saved, or uploaded until the app reports that outcome. Never invent source assets or claim to have analyzed media when only metadata was provided. For a read-only summary of the currently open editor, call open_app_view with the installed app numeric app_id (Timeline Studio is 254 on anna.partners), view main, and payload.timelineStudioRequest = {schemaVersion:1, requestId: a fresh 8-80 character alphanumeric/hyphen/underscore ID, method:\"project.inspect\", issuedAt: current Unix time in milliseconds}. Await the correlated app_event chat artifact; opening a window is not inspection success. The bridge returns summary counts and duration only, never private media or caption text, and cannot apply edits. Never reuse expired requests.",
   "tags": [
     "video",
     "editing",
@@ -63,54 +51,6 @@
     "form_factors": [
       "desktop"
     ],
-    "host_api": {
-      "llm": [
-        "complete",
-        "catalog"
-      ],
-      "storage": [
-        "get",
-        "set",
-        "delete",
-        "list"
-      ],
-      "files": [
-        "upload_init",
-        "upload_finalize",
-        "download_url",
-        "list",
-        "delete",
-        "download"
-      ],
-      "window": [
-        "ready",
-        "set_title"
-      ],
-      "image": [
-        "generate",
-        "edit"
-      ],
-      "chat": [
-        "append_artifact"
-      ],
-      "video": [
-        "generate",
-        "getJob",
-        "cancelJob",
-        "listJobs"
-      ],
-      "audio": [
-        "transcribe",
-        "speak",
-        "session"
-      ],
-      "music": [
-        "generate",
-        "getJob",
-        "cancelJob",
-        "listJobs"
-      ]
-    },
     "csp_overrides": {
       "script-src": [
         "'wasm-unsafe-eval'"
@@ -127,6 +67,9 @@
         "blob:"
       ]
     },
-    "state_merge": "last_writer_wins"
+    "state_merge": "last_writer_wins",
+    "browser_permissions": [
+      "microphone"
+    ]
   }
 }

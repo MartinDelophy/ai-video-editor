@@ -1,3 +1,4 @@
+import { getCaptionDisplayText } from "./captionDisplayText.js";
 import { getCaptionLineKeywordRanges } from "./captionKeywords.js";
 import {
   DEFAULT_CAPTION_FONT_ID,
@@ -206,6 +207,7 @@ export function getCaptionTextLayout({
   referenceFrame,
   renderFrame,
 } = {}) {
+  text = getCaptionDisplayText(text);
   const frame = normalizeFrameSize(renderFrame);
   const metrics = resolveCaptionMetrics({ captionSize, captionStyle, referenceFrame, renderFrame: frame });
   if (context) {

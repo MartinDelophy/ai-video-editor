@@ -6,12 +6,14 @@ import { AnnaVoiceCall } from "./components/AnnaVoiceCall.jsx";
 import { createVoiceEditor } from "./lib/annaVoiceNavigation.js";
 import { applyProcessedSourceMedia, getSourceProcessingLane } from "./lib/sourceAudioProcessing.js";
 import { getAudioProcessingCopy } from "./i18nAudioProcessing.js";
-import { filterTimedSegmentsByLaneVisibility, isTimedSegmentLaneLocked } from "./lib/timeline.js";
-import { SilenceRemovalPanel } from "./components/SilenceRemovalPanel.jsx";
+import { getCaptionScript, filterTimedSegmentsByLaneVisibility, isTimedSegmentLaneLocked } from "./lib/timeline.js";
+import { SpeechWorkspace } from "./components/SilenceRemovalPanel.jsx";
 import { useSilenceRemoval } from "./hooks/useSilenceRemoval.js";
 import { useTimelineAiProcessor } from "./hooks/useTimelineAiProcessor.js";
-import { BrowserCaptions } from "./components/BrowserCaptions.jsx";
+import { buildCaptionTargets, timelineSpeechMedia } from "./lib/browserCaptionTargets.js";
+import { mergeRecognizedCaptions } from "./lib/browserCaptionGeneration.js";
 import { sampleChatCutMedia } from "./lib/chatCutMedia.js";
+import { getChatCutCopy } from "./i18nChatCut.js";
 import { ChatCut } from "./components/ChatCut.jsx";
 import { normalizeBeatShake } from "./lib/beatShakeEffect.js";
 import { normalizeGlitch } from "./lib/glitchEffect.js";
@@ -74,7 +76,7 @@ import { useEditorRefs } from "./hooks/useEditorRefs.js";
 import { useEditorLifecycle } from "./hooks/useEditorLifecycle.js";
 import { useEditorHistory } from "./hooks/useEditorHistory.js";
 import { createVisionControls } from "./lib/visionControls.js";
-import { createAssetDragControls, resolveVisualDropIntent } from "./lib/assetDragControls.js";
+import { createAssetDragControls, resolveAssetDropTrack, resolveVisualDropIntent } from "./lib/assetDragControls.js";
 import { createAssetLibraryActions } from "./lib/assetLibraryActions.js";
 import { createPlaybackControls } from "./lib/playbackControls.js";
 import { createTimelineReorderControls } from "./lib/timelineReorderControls.js";
@@ -94,7 +96,8 @@ import { createAssetDropActions } from "./lib/assetDropActions.js";
 import { createEditorCommandActions } from "./lib/editorCommandActions.js";
 import { useTimelineViewModel } from "./lib/timelineViewModel.js";
 import { createTranslator, getStoredLanguage, translateOptionName } from "./i18n.js";
-import { decodeWaveform, downloadBlob } from "./lib/media.js";
+import { downloadBlob } from "./lib/media.js";
+import { getMediaFileKind } from "./lib/mediaCompatibility.js";
 import { useAiMusicGeneration } from "./hooks/useAiMusicGeneration.js";
 import { useMiganRepair } from "./hooks/useMiganRepair.js";
 import { useNanoVsrRestoration } from "./hooks/useNanoVsrRestoration.js";
@@ -111,7 +114,7 @@ import { normalizeClickRippleEffect } from "./lib/clickRippleEffect.js";
 import { normalizeCinematicDepth, resolveDepthAnalysisAtTime } from "./lib/depthOfField.js";
 import { normalizePhotoParallax } from "./lib/photoParallax.js";
 import {
-  getExportContentDuration,
+  getCaptionOverrun, getExportContentDuration,
   getExportDimensions,
   getEffectiveExportBitrate,
   loadExportSettings,
@@ -238,7 +241,7 @@ export function App() {
     phase: "",
   });
   const [avatarPanelOpen, setAvatarPanelOpen] = useState(false);
-  const [smartMode, setSmartMode] = useState(import.meta.env?.VITE_ANNA_EDITION === "true" ? "watermark" : "auto-edit");
+  const [smartMode, setSmartMode] = useState(import.meta.env?.VITE_ANNA_EDITION === "true" ? "browser-captions" : "auto-edit");
   const [avatarJob, setAvatarJob] = useState({ running: false, progress: 0, phase: "" });
   const lastSaved = useAutosaveTimestamp([
     script, imageSrc, visualType, imageDuration, captionPlacement, selectedVoiceId, speed,
@@ -270,6 +273,7 @@ export function App() {
     setUserAssets,
   });
   const { redo, undo, checkpoint: checkpointHistory, reset: resetProjectHistory, signature: historySignature } = useEditorHistory({
+    ratioId, setRatioId,
     sourceAudioAutoDuck, setSourceAudioAutoDuck,
     autoRatioSourceKeyRef,
     timelineMarkers, setTimelineMarkers,
@@ -631,7 +635,7 @@ export function App() {
     setRatioId,
     setVisualSegments,
     trackLocked: Boolean(trackLocks.image),
-    notify,
+    notify, t,
   });
   const exportElapsedSeconds = useExportElapsed(exporting, exportStartRef);
   const {
@@ -643,7 +647,7 @@ export function App() {
     captionPlacement, captionSize, captionStyle, currentCaption, fitMode, previewFrameSize,
     previewVideoMediaTime, previewVisionBaseAnalysis, previewVisionRecord,
     previewVisualSourceTime, previewVisualSrc, previewVisualType, ratio,
-    previewVisualSegment, previewSmartFrameOverride: smartFrame.previewOverride,
+    previewVisualSegment, previewSmartFrameOverride: previewVisualSegment?.id === smartFrame.segment?.id ? smartFrame.previewOverride : undefined,
   });
 
   const { builtInAssets, filteredVoices, libraryType, libraryQuery, setLibraryQuery,
@@ -715,7 +719,7 @@ export function App() {
 
   const {
     canDropAssetOnTrack, findAssetById, getActiveDraggedAsset, getDraggedAsset,
-    getTimelineDropPercent, handleAssetClick, handleAssetDragEnd, handleAssetDragStart,
+    getTimelineDropPercent, resolveAudioDrop, handleAssetClick, handleAssetDragEnd, handleAssetDragStart,
     confirmStickerSelection, handleAssetPointerDown, handleStickerClick, handleTrackAssetDragLeave,
     handleTrackAssetDragOver, triggerAssetDropPulse,
   } = createAssetDragControls({
@@ -724,7 +728,9 @@ export function App() {
     setAssetDragPreview, setAssetDropPosition, setAssetDropPulseTrack,
     setAssetDropTargetTrack, setDraggedAssetId, setSelectedLibraryAssetId,
     setSelectedStickerId, setSelectedStickerSegmentId, suppressAssetClickRef,
-    t, timelineDuration, trackLocks, trackScrollRef, userAssets, visualSegments,
+    t, timelineDuration, timelineDurationRef, currentTimeRef, trackLocks, trackVisibility, trackScrollRef, userAssets, visualSegments,
+    audioSegments, captionSegments, captionTargetDuration, musicDuration, musicSegments, musicStart, setSnapGuide,
+    linkedSourceAudioSegments, sourceAudioDuration, sourceAudioLinked, sourceAudioStart, stickerSegments, timelineMarkers, visualOverlaySegments,
   });
 
   const analyzeCurrentVisual = useVisionAnalysis({
@@ -1254,7 +1260,9 @@ export function App() {
     visualOverlaySegments, selectedVisualOverlayId, setVisualOverlaySegments, setSelectedVisualOverlayId,
   });
 
+  const timelineScrubbingRef = useRef(false);
   const { getTimelineTimeFromClientX, handlePlayToggle, pauseTimelineMedia, seekTo, startTimelineSeek } = createPlaybackControls({
+    timelineScrubbingRef, timelineMarkers, setSnapGuide,
     audioSegmentRefs, audioSegments, canPreview, currentTimeRef, currentVisualRange,
     estimatedDuration, isPlaying, musicDuration, musicSegments, musicRef, musicStart, musicUrl, notify,
     linkedSourceAudioSegments, previewVideoRef, previewVisualType, setCurrentTime, setIsPlaying, setPreviewVideoMediaTime, sourceAudioDuration,
@@ -1270,6 +1278,7 @@ export function App() {
   };
 
   useMediaSync({
+    timelineScrubbingRef,
     audioRef, audioSegmentRefs, audioSegments, currentTime, currentTimeRef, estimatedDuration,
     isPlaying, musicDuration, musicSegments, musicRef, musicStart, musicUrl, musicVolume, pauseTimelineMedia, previewVideoRef,
     previewVisualSegment, previewVisualSourceTime, previewVisualSrc, previewVisualType,
@@ -1328,7 +1337,10 @@ export function App() {
     userAssets, visualSegments,
   });
 
+  const audioDropTracksRef = useRef({ trackLocks, trackVisibility });
+  audioDropTracksRef.current = { trackLocks, trackVisibility };
   const { applyAssetToTrack, handleTrackAssetDrop, handleVisualStyleDrop } = createAssetDropActions({
+    audioDropTracksRef, resolveAudioDrop, setSnapGuide, checkpointHistory, pauseForTimelineEdit, replaceMusic, currentTimeRef,
     addStickerAssetToTimeline, addVisualOverlay: (...args) => addVisualOverlay(...args), appendVisualAssetToTimeline, canDropAssetOnTrack, clearImageTrack,
     draggedAssetIdRef, extractVideoSourceAudio, getDraggedAsset, getTimelineDropPercent, imageUrlRefs,
     notify, onFirstVisualDropped: requestFirstVisualGuide, replaceAudio, selectAsset, setActiveTool, setAssetDropPosition,
@@ -1597,7 +1609,7 @@ export function App() {
     setSourceAudioStart(next.sourceAudioStart);
     setTrackVisibility(next.trackVisibility);
     if (visualsChanged) {
-      if (nextVisuals.length) commitVisualSegments(nextVisuals, message, firstChanged?.index ?? 0);
+      if (nextVisuals.length) commitVisualSegments(nextVisuals, message, firstChanged?.index ?? 0, [], { timedTracksReviewed: Boolean(review.captionImpact) });
       else clearImageTrack(message);
     } else notify(message);
     const focusTime = Number.isFinite(review.focusTime) ? review.focusTime : firstChanged?.start ?? currentTime;
@@ -1605,12 +1617,74 @@ export function App() {
     currentTimeRef.current = nextTime;
     setCurrentTime(nextTime);
   };
+  const [speechBusy, setSpeechBusy] = useState(false);
+  const [speechClipId, setSpeechClipId] = useState("");
+  const speechProjectId = anna.session?.state?.projectId || "local";
+  // Recognition follows the recording, not the language of the editor.
+  const [speechLocale, setSpeechLocale] = useState(null);
+  const speechTargets = useMemo(() => anna.enabled ? buildCaptionTargets(timelineSpeechMedia({
+    visualSegments, visualOverlaySegments, audioSegments, musicSegments, musicBlob, musicStart, musicDuration,
+    musicName, sourceAudioAssetId, sourceAudioBlob, sourceAudioDuration, sourceAudioLinked, sourceAudioName,
+    sourceAudioStart,
+  }, userAssets), userAssets, captionSegments) : null, [
+    anna.enabled, visualSegments, visualOverlaySegments, audioSegments, musicSegments, musicBlob, musicStart,
+    musicDuration, musicName, sourceAudioAssetId, sourceAudioBlob, sourceAudioDuration, sourceAudioLinked,
+    sourceAudioName, sourceAudioStart, userAssets, captionSegments,
+  ]);
   const silenceRemoval = useSilenceRemoval({
+    projectId: speechProjectId, speechTargets: speechTargets?.visuals, captionSegments, captionTimeline, audioSegments, trackLocks, isPlaying, pauseForTimelineEdit,
+    afterSentenceCut: review => {
+      const cues = review.project.captionSegments;
+      setSelectedSegmentId((cues.find(cue => cue.start >= review.focusTime - 1e-6) ?? cues.at(-1))?.id || "");
+      setSelectedTrack("caption");
+    },
     language: activeLanguage, selectedSegment: selectedTrack === "image" ? selectedVisualSegment : null, visualSegments, projectVersion: historySignature,
     locked: Boolean(trackLocks.image || sourceAudioBlob && sourceAudioLinked !== false && trackLocks.source),
     getSnapshot: getProjectSnapshot, getRuntime: getBrowserRuntimeProject,
     applyReview: applyBrowserReview, rippleEditing, setRippleEditing, seekTo, t,
   });
+  const revealInspector = tool => {
+    selectTool(tool);
+    setMobileInspectorSection("");
+    if (isCompactViewport) changeMobilePanel("inspector");
+  };
+  const speech = anna.enabled ? {
+    language: activeLanguage, t, projectId: speechProjectId, targets: speechTargets, tool: silenceRemoval,
+    initialClipId: speechClipId, audioId: selectedAudioToolTarget?.segmentId,
+    speechLanguage: speechLocale?.projectId === speechProjectId ? speechLocale.language : activeLanguage,
+    setSpeechLanguage: language => setSpeechLocale({ projectId: speechProjectId, language }),
+    locked: Boolean(trackLocks.caption), setBusy: setSpeechBusy, busy: speechBusy || status === "captioning" || exporting,
+    importMedia: () => fileInputRef.current?.click(),
+    editCaptions: () => revealInspector("caption"),
+    undo: () => { pauseTimelineMedia(); undo(); },
+    open: (mode, clipId = "") => {
+      setSpeechClipId(clipId);
+      if (mode !== smartMode) silenceRemoval.reset();
+      setSmartMode(mode);
+      revealInspector("smart");
+    },
+    commit: cues => {
+      if (trackLocks.caption) throw Object.assign(new Error(), { code: "stale" });
+      // Freeze implicit cue times before adding explicit timings. A manual
+      // edit keeps its text, style, ID, voice link and original position.
+      const existing = captionSegments.map((cue, i) => ({ ...cue, start: captionTimeline[i].start, end: captionTimeline[i].end }));
+      const merged = mergeRecognizedCaptions(existing, cues);
+      const added = merged.length - existing.length;
+      if (!added) return 0;
+      checkpointHistory();
+      pauseForTimelineEdit();
+      setCaptionSegments(merged);
+      if (!script.trim() || script === getCaptionScript(existing)) setScript(getCaptionScript(merged));
+      setCaptionsEnabled(true);
+      setTrackVisibility(state => ({ ...state, caption: true }));
+      setSelectedTrack("caption");
+      const oldIds = new Set(existing.map(cue => cue.id));
+      const first = merged.find(cue => !oldIds.has(cue.id));
+      setSelectedSegmentId(first.id);
+      seekTo(first.start, { immediate: true });
+      return added;
+    },
+  } : null;
   const agentAi = useTimelineAiProcessor({ imageUrlRefs, voiceBusy: status === "generating" });
   const webMcp = useWebMcpEditor({
     deferReview: anna.enabled && activeTool === "smart" && smartMode === "chatcut",
@@ -1626,7 +1700,7 @@ export function App() {
     seek: (time) => { pauseTimelineMedia(); setIsPlaying(false); seekTo(time, { immediate: true }); },
     isBusy: () => Boolean(isProjectImporting() || projectImportProgress || anna.job || anna.draft?.busy || anna.session?.busy || exporting || timelineClipDragRef.current || pointerAssetDragRef.current ||
       isDragging || draggedAssetId || visualSegments.some((clip) => clip.preparing) ||
-      visualOverlaySegments.some((clip) => clip.preparing) || visionJob.running || avatarJob.running || autoEdit.job.running || silenceRemoval.job.running),
+      visualOverlaySegments.some((clip) => clip.preparing) || visionJob.running || avatarJob.running || autoEdit.job.running || speechBusy || silenceRemoval.job.running),
   });
 
   const voiceEditor = createVoiceEditor(webMcp, () => ({
@@ -1665,15 +1739,19 @@ export function App() {
       const files = Array.from(event.dataTransfer?.files ?? []);
       if (!files.length) return;
       event.preventDefault();
-      const audioFile = files.find((file) => file.type.startsWith("audio/") || /\.(mp3|wav|m4a|aac|ogg)$/i.test(file.name));
-      const targetTrack = event.target.closest?.("[data-asset-drop-track]")?.dataset.assetDropTrack;
-      if (audioFile && targetTrack === "music") {
-        try {
-          const decoded = await decodeWaveform(audioFile, 96);
-          replaceMusic(audioFile, decoded.duration, decoded.peaks, audioFile.name, "音乐已安全加入时间线");
-        } catch (error) {
-          notify(error instanceof Error ? `无法读取该音频：${error.message}` : "无法读取该音频文件");
-        }
+      const target = event.target.closest?.("[data-asset-drop-track]");
+      const track = target?.dataset.assetDropTrack;
+      if (files.length === 1 && getMediaFileKind(files[0]) === "audio" && ["music", "audio", "source"].includes(track)) {
+        const audio = { type: "audio" };
+        const destination = resolveAssetDropTrack(audio, track);
+        if (!canDropAssetOnTrack(audio, destination)) { notify(t("assetTrackMismatch")); return; }
+        // Read the drop point now. A long decode must not move it to the
+        // playhead or reset it to zero, nor override a newly locked track.
+        const placement = resolveAudioDrop(event, audio, target, destination);
+        handleFiles(files, {
+          autoAdd: false, quiet: true,
+          onAudioReady: asset => applyAssetToTrack(asset, destination, placement),
+        });
         return;
       }
       handleFiles(files);
@@ -1702,7 +1780,7 @@ export function App() {
         }}
       />
       <Topbar
-        voiceCall={anna.enabled ? <AnnaVoiceCall language={activeLanguage} projectId={anna.session?.state?.projectId} editor={voiceEditor} inspectMedia={(input, options) => sampleChatCutMedia(userAssets, input, options)} /> : null}
+        voiceCall={anna.enabled ? <AnnaVoiceCall speechEditor={speech} language={activeLanguage} projectId={anna.session?.state?.projectId} editor={voiceEditor} inspectMedia={(input, options) => sampleChatCutMedia(userAssets, input, options)} /> : null}
         t={t}
         compactRail={compactRail}
         setCompactRail={setCompactRail}
@@ -1729,6 +1807,12 @@ export function App() {
         exportSettings={exportSettings}
         setExportSettings={setExportSettings}
         timelineDuration={exportContentDuration}
+        captionOverrun={showExportMenu ? getCaptionOverrun(captionSegments, captionTimeline, imageDuration,
+          captionsEnabled && trackVisibility.caption !== false && trackVisibility.image !== false && visualSegments.length
+          && exportSettings.captions !== "none", Number(exportSettings.frameRate) || 30) : null}
+        onReviewCaption={cue => {
+          revealInspector("caption"); setSelectedSegmentId(cue.id); seekTo(cue.start);
+        }}
         showSettings={showSettings}
         setShowSettings={setShowSettings}
         activeLanguage={activeLanguage}
@@ -1745,7 +1829,7 @@ export function App() {
         projectFileInputRef={projectFileInputRef}
       />
 
-      {chatCutVisible && <ChatCut generationPlugins={generationPlugins} closing={chatCutClosing} projectId={anna.session?.state?.projectId} key={anna.session?.state?.projectId || "startup"} language={activeLanguage} editor={webMcp} assets={userAssets} onPasteFiles={files => handleFiles(files, { autoAdd: false })} onAssetPointerDown={handleAssetPointerDown} onImport={() => fileInputRef.current?.click()} inspectMedia={(input, options) => sampleChatCutMedia(userAssets, input, options)} hasMedia={exportContentDuration > 0} onClose={() => setSmartMode("watermark")} captureFrame={() => {
+      {chatCutVisible && <ChatCut speechEditor={speech} generationPlugins={generationPlugins} closing={chatCutClosing} projectId={anna.session?.state?.projectId} key={anna.session?.state?.projectId || "startup"} language={activeLanguage} editor={webMcp} assets={userAssets} onPasteFiles={files => handleFiles(files, { autoAdd: false })} onAssetPointerDown={handleAssetPointerDown} onImport={() => fileInputRef.current?.click()} inspectMedia={(input, options) => sampleChatCutMedia(userAssets, input, options)} hasMedia={exportContentDuration > 0} onClose={() => { setSpeechClipId(""); setSmartMode("browser-captions"); }} captureFrame={() => {
         try {
           const source = previewVisualType === "video" ? previewVideoRef.current : previewCanvasRef.current?.querySelector(".visual-media-layer > img:not(.smart-frame-fill-background)");
           const width = source?.videoWidth || source?.naturalWidth;
@@ -1764,7 +1848,7 @@ export function App() {
       {anna.enabled && anna.session.state.recovery && !shouldShowLanguageIntro ? <AnnaRecoveryDialog session={anna.session} language={activeLanguage} /> : null}
       <section className={`editor-grid ${compactRail ? "is-compact-rail" : ""}`}>
         <EditorSidebar model={{
-          activeLanguage, activeTool, anna, analyzeCurrentVisual, analyzeEffectVisual, audioBlob, audioDuration,
+          activeLanguage, activeTool, anna, speech, analyzeCurrentVisual, analyzeEffectVisual, audioBlob, audioDuration,
           builtInAssets, captionPosition, captionSegments, captionSize, captionStyle,
           captionStylePresetId, captionStylePresets,
           captionTargetDuration, captionsEnabled, clearMusicTrack, clearSourceAudioTrack,
@@ -1776,6 +1860,14 @@ export function App() {
           libraryType, libraryQuery, setLibraryQuery, selectLibraryType, libraryStatus, libraryError, retryLibrary, libraryProvider,
           assetDownloadStates, prefetchLibraryAsset,
           notify, openAvatarPanel, previewVisionAnalysis, previewVisionKey, smartMode, setSmartMode,
+          openVoiceSynthesis: () => {
+            setSelectedAudioSegmentId("");
+            setSelectedTrack("");
+            setVoiceTab("synthesis");
+            setMobilePanelOrigin("");
+            setMobileInspectorSection("");
+            if (isCompactViewport) changeMobilePanel("inspector");
+          },
           previewVisionOptions, previewVisualSrc, previewVisualType, progress, script,
           seekTo, segments, selectTool, selectedCaptionSegment, selectedFilterId,
           selectedLibraryAssetId, selectedSegmentId, selectedStickerId, selectedTransitionId,
@@ -1794,6 +1886,11 @@ export function App() {
         }} />
 
         <PreviewStage
+          workflow={speech && {
+            chat: () => { setSmartMode("chatcut"); selectTool("smart"); if (isCompactViewport) changeMobilePanel("tools"); },
+            chatLabel: getChatCutCopy(activeLanguage).title,
+            captions: () => speech.open("browser-captions"),
+          }}
           alignmentPrimaryRange={previewVisualRange}
           alignmentMainRange={previewVisualSegment?.type === "video" ? previewVisualRange : null}
           alignmentLocks={trackLocks}
@@ -1847,6 +1944,7 @@ export function App() {
           previewShellRef={previewShellRef}
           previewCanvasRef={previewCanvasRef}
           previewVideoRef={previewVideoRef}
+          timelineScrubbingRef={timelineScrubbingRef}
           onPreviewVideoTimeUpdate={previewVisionBaseAnalysis?.kind === "video-timeline" ? setPreviewVideoMediaTime : undefined}
           previewVisualSrc={previewVisualSrc}
           previewVisualSegment={previewVisualSegment}
@@ -1951,15 +2049,12 @@ export function App() {
           })}
         />
 
-        {anna.enabled && activeTool === "smart" && smartMode === "remove-pauses" ? <aside className="voice-panel silence-removal-inspector"><SilenceRemovalPanel t={t} tool={silenceRemoval} /></aside> : anna.enabled && activeTool === "smart" && smartMode === "browser-captions" ? <BrowserCaptions language={activeLanguage} assets={userAssets} timelineMedia={[
-          ...visualSegments.map((clip, index) => ({ ...clip, blob: clip.blob || userAssets.find(item => item.id === (clip.assetId || clip.id))?.blob, timelineStart: visualSegments.slice(0, index).reduce((sum, item) => sum + item.duration, 0) })),
-          ...audioSegments.map(clip => ({ ...clip, type: "audio", timelineStart: clip.start || 0, blob: clip.blob || userAssets.find(item => item.id === (clip.assetId || clip.id))?.blob })),
-        ]} preferredClipId={selectedTrack === "audio" ? selectedAudioSegmentId : selectedTrack === "image" ? selectedVisualSegmentId : undefined} projectId={anna.session?.state?.projectId} locked={trackLocks.caption} onCommit={segments => {
-          if (trackLocks.caption) return;
-          setCaptionSegments(items => [...items, ...segments].sort((a,b) => a.start - b.start));
-          setCaptionsEnabled(true); setTrackVisibility(items => ({ ...items, caption: true }));
-          setSelectedTrack("caption"); setSelectedSegmentId(segments[0]?.id || "");
-        }} /> : <VoicePanel
+        {speech && activeTool === "smart" && ["browser-captions", "remove-pauses", "fillers"].includes(smartMode)
+          ? <aside className="voice-panel speech-inspector">
+              <SpeechWorkspace speech={speech} mode={smartMode} onMode={speech.open}
+                onBack={speech.editCaptions} backLabel={t("editCues")} />
+            </aside> : <VoicePanel
+          speech={speech}
           captionHighlightDisabled={trackLocks.caption}
           t={t}
           activeTool={activeTool}
@@ -2114,6 +2209,7 @@ export function App() {
           onOpticalFlowAssetReady={handleOpticalFlowAssetReady}
           generationPlugins={generationPlugins}
           generationAssets={userAssets}
+          importReference={files => handleFiles(files, { autoAdd: false, quiet: true })}
         />}
       </section>
 
@@ -2212,7 +2308,7 @@ export function App() {
         builtInImageCaptionAvailable={autoEdit.support.availability === "available"}
         generateImageCaption={autoEdit.generateImageCaption}
         extractVideoSourceAudio={extractVideoSourceAudio}
-        generateCaptionsFromAudioClip={generateCaptionsFromSourceAudio}
+        generateCaptionsFromAudioClip={speech ? ({ clip }) => speech.open("browser-captions", clip.id) : generateCaptionsFromSourceAudio}
         captionGenerationUnavailableLabel={""}
         separateAudioClipVocals={separateAudioClipVocals}
         audioProcessingBusy={vocalSeparationJob.running || status === "captioning"}

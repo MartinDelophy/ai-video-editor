@@ -1,3 +1,5 @@
+import { resolveAssetDropTrack } from "./assetDragControls.js";
+import { getAvailableAudioLane } from "./timeline.js";
 import { decodeWaveform, extractVideoTrackFrames, getVideoTrackImportFrameBudget } from "./media.js";
 import { getRemoteAssetBlob } from "./remoteAssetCache.js";
 import { getVisualInsertionHover, resolveVisualInsertion } from "./visualDropInsertion.js";
@@ -120,25 +122,39 @@ export function createAssetDropActions(d) {
       d.onFirstVisualDropped?.();
       return;
     }
-    if (track === "music") {
-      await d.selectAsset(asset, { focusAudio: false });
-      return;
-    }
-    if (track === "audio") {
+    if (track === "audio" || track === "music") {
       if (!asset.blob) {
         d.notify(tr("audioAssetUnavailable", "当前音频素材不可用，请重新上传"));
         return;
       }
-      const hasValidDuration = Number.isFinite(Number(asset.duration)) && Number(asset.duration) > 0;
-      const decoded = asset.peaks?.length && hasValidDuration
-        ? { duration: Number(asset.duration), peaks: asset.peaks }
-        : await decodeWaveform(asset.blob, 96);
+      let decoded;
+      try {
+        decoded = asset.peaks?.length && Number.isFinite(Number(asset.duration)) && Number(asset.duration) > 0
+          ? { duration: Number(asset.duration), peaks: asset.peaks }
+          : await decodeWaveform(asset.blob, 96);
+      } catch {
+        d.notify(tr("audioAssetUnavailable", "当前音频素材不可用，请重新上传"));
+        return;
+      }
+      const { trackLocks, trackVisibility } = d.audioDropTracksRef.current;
+      if (trackLocks[track] || trackVisibility[track] === false) return;
       const dropStart = Number.isFinite(Number(options.startTime))
         ? Number(options.startTime)
         : Number.isFinite(Number(options.percent)) && Number.isFinite(Number(d.timelineDuration))
           ? Math.max(0, Number(options.percent) / 100 * Number(d.timelineDuration))
           : undefined;
-      d.replaceAudio(asset.blob, decoded.duration, decoded.peaks, "音频已写入配音轨", {
+      d.checkpointHistory();
+      d.pauseForTimelineEdit();
+      if (track === "music") {
+        d.replaceMusic(asset.blob, decoded.duration, decoded.peaks, asset.name, undefined, { start: dropStart, focusAudio: false });
+        return;
+      }
+      const dropped = Number.isInteger(options.audioLane);
+      d.replaceAudio(asset.blob, decoded.duration, decoded.peaks, tr("audioDroppedOnVoiceTrack", "音频已拖入配音轨"), {
+        seekToStart: !dropped,
+        getLane: segments => getAvailableAudioLane(
+          segments, { start: dropStart ?? d.currentTimeRef.current, duration: decoded.duration }, trackLocks, trackVisibility, options.audioLane,
+        ),
         sourceKind: "upload",
         assetId: asset.id,
         name: asset.name,
@@ -157,7 +173,7 @@ export function createAssetDropActions(d) {
 
   function handleTrackAssetDrop(event, track) {
     const asset = d.getDraggedAsset(event);
-    let targetTrack = asset?.type === "sticker" ? "sticker" : track;
+    const targetTrack = resolveAssetDropTrack(asset, track);
     if (!d.canDropAssetOnTrack(asset, targetTrack)) return;
     event.preventDefault();
     event.stopPropagation();
@@ -178,6 +194,12 @@ export function createAssetDropActions(d) {
     d.setDraggedAssetId("");
     d.setAssetDropTargetTrack("");
     d.setAssetDropPosition({ track: "", percent: 50 });
+    if (asset.type === "audio") {
+      const placement = d.resolveAudioDrop(event, asset, event.currentTarget, targetTrack);
+      d.setSnapGuide(null);
+      void applyAssetToTrack(asset, targetTrack, placement);
+      return;
+    }
     d.triggerAssetDropPulse(targetTrack);
     const startTime = targetTrack === "overlay"
       ? Math.max(0, percent / 100 * Math.max(0, Number(d.timelineDuration) || 0))

@@ -121,7 +121,7 @@ export function createWebMcpAiJobs({ getEditor, capture, guard, publish = () => 
         if (!Array.isArray(output.candidates) || output.candidates.length > 500) fail("AI_EMPTY_RESULT");
         if (!output.candidates.length) fail("AI_NO_PAUSES");
         // Compile the same production review as the manual tool before issuing a receipt.
-        output.review = buildSilenceRemovalReview(state.project, runtime, clip.id, output.candidates, editor.rippleEditing);
+        output.review = buildSilenceRemovalReview(state.project, runtime, clip.id, output.candidates, editor.rippleEditing, { syncCaptions: true });
       } else {
         const asset = output.asset;
         if (!(asset?.blob instanceof Blob) || !asset.blob.size || asset.type !== "video" || !number(asset.sourceDuration, 0.001, MAX_TIMELINE_DURATION_SECONDS) || Math.abs(asset.sourceDuration - (clip.sourceDuration || clip.duration * (clip.playbackRate || 1))) > 0.05) fail("AI_EMPTY_RESULT");

@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { FileArrowDown } from "@phosphor-icons/react";
+import { FileArrowDown, Warning } from "@phosphor-icons/react";
 import { ExportSelect } from "./ExportSelect.jsx";
 import { isAnnaEdition } from "../lib/annaRuntime.js";
 
@@ -42,6 +42,8 @@ export function ExportSettingsPanel({
   ratio,
   imageSrc,
   timelineDuration,
+  captionOverrun,
+  onReviewCaption,
   exportSettings,
   setExportSettings,
   handleExportVideo,
@@ -183,6 +185,13 @@ export function ExportSettingsPanel({
           <span>≈ {formatEstimatedFileSize(estimate.estimatedBytes)}</span>
           <span>{estimate.duration.toFixed(1)}s</span>
         </div>
+        {!isAudio && captionOverrun ? (
+          <div className="workflow-warning export-caption-warning" role="status">
+            <Warning size={17} aria-hidden="true" />
+            <span>{t("captionTailWarning").replace("{seconds}", captionOverrun.seconds.toFixed(2))}</span>
+            <button type="button" onClick={() => { onClose(); onReviewCaption(captionOverrun); }}>{t("reviewLastCue")}</button>
+          </div>
+        ) : null}
         <div className="export-settings-note">
           {t(isAudio ? "audioExportMixHint" : exportSettings.codec === "h264-mov"
             ? runtimeAvailable ? "exportPipelineDeterministicHint" : "exportRuntimeUnavailable"

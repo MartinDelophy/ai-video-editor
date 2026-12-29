@@ -18,8 +18,10 @@ export function usePreviewVideoHandoff({ canvasRef, videoRef, source, type, port
       canvas.style.display = "none";
     };
     video.addEventListener("timelineframepresented", reveal);
+    video.addEventListener("timelineframedecoded", reveal);
     return () => {
       video.removeEventListener("timelineframepresented", reveal);
+      video.removeEventListener("timelineframedecoded", reveal);
       if (video.readyState < 2 || !video.videoWidth || video.style.visibility === "hidden") return;
       try {
         canvas.width = video.videoWidth;

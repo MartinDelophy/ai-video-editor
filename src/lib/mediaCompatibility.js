@@ -10,6 +10,17 @@ export const MEDIA_BACKENDS = Object.freeze({
   FFMPEG: "ffmpeg",
 });
 
+// The compatibility importer can recover a usable WAV even when the original
+// audio codec is unavailable. Never borrow audio from a replaced video.
+export function getSpeechMediaBlob(clip, asset) {
+  const sameSource = !clip.blob || clip.blob === asset?.blob;
+  if (clip.type === "video") {
+    const audio = clip.compatibilityAudioBlob || (sameSource && asset?.compatibilityAudioBlob);
+    if (audio instanceof Blob && audio.size) return audio;
+  }
+  return clip.blob || asset?.blob;
+}
+
 export function getMediaFileExtension(fileOrName) {
   const name = typeof fileOrName === "string" ? fileOrName : fileOrName?.name;
   return (

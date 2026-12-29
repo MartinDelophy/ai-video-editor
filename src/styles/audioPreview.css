@@ -1,0 +1,134 @@
+.voice-sample-preview {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+  margin-block: 12px 16px;
+  padding: 12px 14px;
+  background: linear-gradient(145deg, #35ead909, transparent 68%), #161d23;
+  border: 1px solid #85cbc72e;
+  border-radius: var(--editor-card-radius);
+}
+.voice-sample-preview > header {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--editor-accent);
+}
+.voice-sample-preview > header > svg { flex: none; }
+.voice-sample-preview > header strong {
+  min-width: 0;
+  font-size: 13px;
+  color: var(--editor-title);
+  overflow-wrap: anywhere;
+}
+.voice-sample-preview > header span {
+  max-width: 48%;
+  margin-left: auto;
+  font-size: 12px;
+  color: var(--editor-text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.voice-sample-preview > small { color: var(--editor-muted); line-height: 1.45; font-size: 11px; }
+.audio-preview-player {
+  display: grid;
+  gap: 5px;
+  container-type: inline-size;
+  width: 100%;
+  min-width: 0;
+  font-size: 12px;
+  color: var(--editor-text);
+}
+.audio-preview-player audio[hidden] { display: none; }
+.audio-preview-wave, .audio-preview-controls {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 8px;
+}
+.audio-preview-player :is(button, a, select) {
+  appearance: none;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  margin: 0;
+  padding: 0;
+  height: 28px;
+  width: 28px;
+  border: 0;
+  border-radius: 6px;
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+  color: var(--editor-text);
+  background: none;
+  cursor: pointer;
+}
+.audio-preview-player :is(button, a, select):hover { color: var(--editor-accent); background-color: var(--editor-active); }
+.audio-preview-player .audio-preview-toggle {
+  height: 36px;
+  width: 36px;
+  border: 1px solid var(--editor-active-line);
+  border-radius: 50%;
+  background: var(--editor-active);
+  color: var(--editor-accent);
+}
+.audio-preview-player .audio-preview-toggle:hover { background: #35ead934; }
+.audio-preview-position {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  height: 36px;
+  display: grid;
+  align-items: center;
+  overflow: hidden;
+}
+.audio-preview-position svg { width: 100%; height: 30px; stroke: #4f9d9e; stroke-width: 2.35; stroke-linecap: round; }
+.audio-preview-position .played { clip-path: inset(0 calc(100% - var(--played)) 0 0); stroke: var(--editor-accent); }
+.audio-preview-position i {
+  height: 4px;
+  border-radius: 4px;
+  background: linear-gradient(to right, var(--editor-accent) var(--played), #415158 var(--played));
+}
+.audio-preview-position::after {
+  content: "";
+  pointer-events: none;
+  position: absolute;
+  left: clamp(0px, var(--played), 100% - 2px);
+  top: 3px;
+  bottom: 3px;
+  width: 2px;
+  border-radius: 2px;
+  background: #dafbf8;
+}
+.audio-preview-position:has(i)::after { top: 12px; bottom: 12px; width: 4px; }
+.audio-preview-position input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.audio-preview-position:has(:focus-visible) { outline: 2px solid var(--editor-accent); outline-offset: 1px; border-radius: 5px; }
+.audio-preview-controls time {
+  margin-right: auto;
+  font-variant-numeric: tabular-nums;
+  color: var(--editor-muted);
+  font-size: 11px;
+  white-space: nowrap;
+}
+.audio-preview-controls time b { font-weight: 600; color: var(--editor-title); }
+.audio-preview-controls select { text-align: center; text-align-last: center; font-size: 11px; width: 42px; background: var(--editor-surface); }
+.audio-preview-controls select option { background: #192127; }
+.audio-preview-controls input { width: 24%; min-width: 0; height: 24px; margin: 0; accent-color: var(--editor-accent); cursor: pointer; }
+@container (max-width: 248px) {
+  .audio-preview-controls { gap: 4px; flex-wrap: wrap; }
+  .audio-preview-controls input { flex: 1 1 40px; max-width: 100%; }
+}
+@media (pointer: coarse) {
+  .audio-preview-player :is(button, a, select) { min-height: 36px; min-width: 34px; }
+  .audio-preview-controls { flex-wrap: wrap; }
+}

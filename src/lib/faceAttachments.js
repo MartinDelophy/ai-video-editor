@@ -6,6 +6,7 @@ import { drawCyberVisor } from "./cyberVisorEffect.js";
 import { drawGlassButterflies } from "./glassButterflyEffect.js";
 import { effectKeyTime, resolveEffectParameters } from "./effectKeyframes.js";
 import { drawCatFace } from "./catFaceEffect.js";
+import { drawAngelHalo, drawHeartBlush, drawRabbitEars } from "./faceNoveltyEffects.js";
 import { FACE_EFFECT_IDS, isFaceEffect } from "./faceEffectKinds.js";
 export { FACE_EFFECT_IDS, isFaceEffect } from "./faceEffectKinds.js";
 export function facePoseImageRatios(face, width, height) {
@@ -96,6 +97,9 @@ export function drawFaceAttachment(context, pose, kind, options = {}) {
   if (kind === "moon-crown") return drawMoonCrown(context, pose, options);
   if (kind === "cyber-visor") return drawCyberVisor(context, pose, options);
   if (kind === "cat-face") return drawCatFace(context, pose, options);
+  if (kind === "rabbit-ears") return drawRabbitEars(context, pose, options);
+  if (kind === "angel-halo") return drawAngelHalo(context, pose, options);
+  if (kind === "heart-blush") return drawHeartBlush(context, pose, options);
 
   const { opacity = 1, scale = 1, color, yaw = 0, pitch = 0, rotation = 0 } = options;
   const image = getFaceAttachmentAsset(kind, color);

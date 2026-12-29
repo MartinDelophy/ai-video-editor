@@ -14,7 +14,7 @@ import {
 } from "../lib/effectKeyframes.js";
 import { faceEffectCopy } from "../i18nFaceEffects.js";
 import { FACE_EFFECT_IDS, isFaceEffect, getFaceAttachmentPoseAtTime } from "../lib/faceAttachments.js";
-import { drawEffectCardPreview } from "../lib/effectCardPreview.js";
+import { drawEffectCardPreview, facePreviewPortrait } from "../lib/effectCardPreview.js";
 import { useEffect, useRef, useState } from "react";
 import {
   Sparkle,
@@ -72,7 +72,9 @@ const EFFECT_PREVIEW_IMAGES = Object.freeze({
   "film-orbit": "/assets/effects/vfx/glitch.webp",
   "beat-strip": "/assets/effects/vfx/glitch.webp",
   "memory-vortex": "/assets/effects/vfx/glow.webp",
-  ...Object.fromEntries(FACE_EFFECT_IDS.map((id) => [id, `/assets/effects/vfx/${id}-base.webp`])),
+  ...Object.fromEntries(
+    FACE_EFFECT_IDS.map((id) => [id, `/assets/effects/vfx/${facePreviewPortrait(id)}-base.webp`]),
+  ),
 });
 
 const FACE_OPTIONS = {

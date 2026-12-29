@@ -8,7 +8,7 @@ export const puterManifest = defineGenerationProvider({
   version: "1.0.0",
   runtime: "browser-session",
   auth: "provider-session",
-  capabilities: ["text-to-image", "text-to-video"],
+  capabilities: ["text-to-image", "text-to-video", "video-to-video"],
   outputTypes: ["image", "video"],
   defaultEndpoint: null,
   connectingState: "authorizing",

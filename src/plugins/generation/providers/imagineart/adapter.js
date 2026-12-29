@@ -1,3 +1,4 @@
+import { referenceInput, referenceModels, putSignedMedia, referenceError } from "../../referenceVideo.js";
 import { extensionForImageMime } from "../../host.js";
 import { retryRead } from "../shared/retry.js";
 
@@ -114,6 +115,23 @@ export function createImagineArtAdapter({
     return payload?.data ?? payload ?? {};
   }
 
+  async function uploadReference(apiKey, file, signal) {
+    const upload = await requestJson(apiKey, "/assets/files/uploads", {
+      method: "POST", body: { content_type: file.type, content_length: file.size }, signal,
+    });
+    if (!upload.id) throw referenceError("uploadFailed");
+    await putSignedMedia(fetchImpl, upload.upload_url, file, signal);
+    const id = encodeURIComponent(upload.id);
+    const deadline = Date.now() + maxPollMs;
+    while (Date.now() < deadline) {
+      const asset = await requestJson(apiKey, "/assets/files/" + id + "/status", { signal });
+      if (asset.status === "finished") return "https://asset.imagine.art/processed/" + id;
+      if (asset.status === "error" || !asset.status) break;
+      await sleep(pollIntervalMs, signal);
+    }
+    throw referenceError("uploadFailed");
+  }
+
   return {
     async connect({ config, signal }) {
       const apiKey = String(config?.apiKey || "").trim();
@@ -133,15 +151,29 @@ export function createImagineArtAdapter({
       }
       const prompt = String(request.prompt || "").trim();
       if (!prompt) throw imagineArtError("imagineart_prompt_required", "Describe what to generate first.");
-      const isVideo = request.mode === "text-to-video";
-      const model = isVideo ? IMAGINEART_VIDEO_MODEL : IMAGINEART_IMAGE_MODEL;
+      const reference = referenceInput("imagineart", request, connection);
+      const isVideo = Boolean(reference) || request.mode === "text-to-video";
+      const model = reference ? request.model : isVideo ? IMAGINEART_VIDEO_MODEL : IMAGINEART_IMAGE_MODEL;
       const ratio = String(request.ratio || "16:9");
       const input = { prompt };
       if ((isVideo ? VIDEO_RATIOS : IMAGE_RATIOS).has(ratio)) input.aspect_ratio = ratio;
       if (isVideo) {
         const duration = Number(request.duration);
         if (Number.isFinite(duration)) input.duration = Math.min(45, Math.max(2, Math.round(duration)));
-        input.resolution = "720P";
+        if (reference) {
+          const settings = referenceModels("imagineart").find(item => item.id === model);
+          if (settings.durationString) input.duration = String(duration);
+          if (settings.resolutions.length) input.resolution = request.resolution;
+          if (settings.needsImage) {
+            input.reference_image_urls = [await uploadReference(apiKey, request.referenceImage, signal)];
+            signal?.throwIfAborted();
+          }
+          const url = typeof reference === "string" ? reference : await uploadReference(apiKey, reference, signal);
+          input.reference_video_urls = [url];
+          signal?.throwIfAborted();
+        } else {
+          input.resolution = "720P";
+        }
       }
 
       let generation = await requestJson(apiKey, isVideo ? "/video/generate" : "/image/generate", {

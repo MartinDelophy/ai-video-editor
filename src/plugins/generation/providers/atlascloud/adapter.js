@@ -1,3 +1,4 @@
+import { mediaDataUrl, referenceInput, publicVideoUrl, referenceError } from "../../referenceVideo.js";
 import { extensionForImageMime } from "../../host.js";
 import { retryRead } from "../shared/retry.js";
 
@@ -77,9 +78,9 @@ export function createAtlasCloudAdapter({
         method,
         headers: {
           Authorization: `Bearer ${apiKey}`,
-          ...(body ? { "Content-Type": "application/json" } : {}),
+          ...(body && !(body instanceof FormData) ? { "Content-Type": "application/json" } : {}),
         },
-        ...(body ? { body: JSON.stringify(body) } : {}),
+        ...(body ? { body: body instanceof FormData ? body : JSON.stringify(body) } : {}),
         signal,
       });
     } catch (error) {
@@ -140,11 +141,42 @@ export function createAtlasCloudAdapter({
       }
       const prompt = String(request.prompt || "").trim();
       if (!prompt) throw atlasCloudError("atlascloud_prompt_required", "Describe what to generate first.");
-      const isVideo = request.mode === "text-to-video";
-      const model = isVideo ? ATLASCLOUD_VIDEO_MODEL : ATLASCLOUD_IMAGE_MODEL;
+      const reference = referenceInput("atlascloud", request, connection);
+      const isVideo = Boolean(reference) || request.mode === "text-to-video";
+      const model = reference ? request.model : isVideo ? ATLASCLOUD_VIDEO_MODEL : ATLASCLOUD_IMAGE_MODEL;
       const ratio = String(request.ratio || "16:9");
       const input = { model, prompt };
-      if (isVideo) {
+      if (reference) {
+        let url = reference;
+        if (reference instanceof Blob) {
+          const form = new FormData();
+          form.append("file", reference);
+          const uploaded = await requestJson(apiKey, ATLASCLOUD_API_BASE + "/model/uploadMedia", { method: "POST", body: form, signal });
+          url = uploaded.url;
+          if (!publicVideoUrl(url)) throw referenceError("uploadFailed");
+        }
+        if (request.duration) input.duration = Number(request.duration);
+        if (model.endsWith("/motion-control")) {
+          input.image = await mediaDataUrl(request.referenceImage, signal);
+          input.video = url;
+          input.character_orientation = "video";
+        } else if (model.startsWith("kwaivgi/")) {
+          input.video = url;
+          input.aspect_ratio = ratio;
+        } else {
+          if (model.startsWith("bytedance/")) {
+            input.reference_videos = [url];
+            if (model.includes("seedance-2.5/")) input.omni_reference_task_type = "reference";
+          } else if (model.startsWith("alibaba/wan-2.7/")) {
+            input.videos = [url];
+          } else {
+            input.refers = [{ url, type: "video" }];
+          }
+          input.ratio = ratio;
+          input.resolution = request.resolution;
+        }
+        signal?.throwIfAborted();
+      } else if (isVideo) {
         if (VIDEO_RATIOS.has(ratio)) input.aspect_ratio = ratio;
         const duration = Number(request.duration);
         if (Number.isFinite(duration)) input.duration = Math.min(12, Math.max(2, Math.round(duration)));

@@ -1,3 +1,4 @@
+import { referenceInput } from "../../referenceVideo.js";
 import { puter } from "@heyputer/puter.js";
 import {
   extensionForImageMime,
@@ -107,6 +108,7 @@ export function createPuterAdapter() {
 
     async generate({ request }) {
       const prompt = String(request.prompt || "").trim();
+      const reference = referenceInput("puter", request);
       if (request.mode === "text-to-image") {
         const isXai = String(request.model).startsWith("grok-");
         const outputPath = isXai ? `generated-images/${crypto.randomUUID()}.jpg` : "";
@@ -139,9 +141,13 @@ export function createPuterAdapter() {
         }
       }
       const ratio = request.ratio || "16:9";
-      const duration = Number(request.duration);
+      const duration = Number(request.duration || request.referenceInfo?.duration) || 0;
       const size = ratio === "9:16" ? "720x1280" : "1280x720";
-      const result = await puter.ai.txt2vid(prompt, { model: request.model, seconds: duration, size });
+      const options = reference
+        ? { model: request.model, inputVideo: reference,
+          ...(request.model === "black-forest-labs/flux-3" ? { seconds: duration } : {}) }
+        : { model: request.model, seconds: duration, size };
+      const result = await puter.ai.txt2vid(prompt, options);
       const normalized = await normalizeVideoResult(result);
       try {
         await waitForVideoMetadata(normalized.video);

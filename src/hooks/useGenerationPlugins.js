@@ -4,7 +4,7 @@ import { createIdleGenerationJob, createInitialConnections } from "../plugins/ge
 import { commitGenerationOutputs } from "../plugins/generation/host.js";
 import { GENERATION_PROVIDERS, getGenerationProvider } from "../plugins/generation/registry.js";
 
-export function useGenerationPlugins({ imageUrlRefs, notify, setActiveTool, setMediaTab, setSelectedLibraryAssetId, setUserAssets }) {
+export function useGenerationPlugins({ userAssets = [], imageUrlRefs, onSaved, onOpenAssets, setSelectedLibraryAssetId, setUserAssets }) {
   const mountedRef = useRef(true);
   const connectionAttemptsRef = useRef({});
   const connectionControllersRef = useRef({});
@@ -163,7 +163,7 @@ export function useGenerationPlugins({ imageUrlRefs, notify, setActiveTool, setM
       if (!mountedRef.current || activeJobRef.current?.controller !== controller) return { ok: false, code: "CANCELLED", message: "The generation was cancelled." };
       const committed = await commitGenerationOutputs(result.outputs, {
         imageUrlRefs,
-        notify,
+        onSaved,
         setSelectedLibraryAssetId,
         setUserAssets,
       });
@@ -180,7 +180,7 @@ export function useGenerationPlugins({ imageUrlRefs, notify, setActiveTool, setM
       signal?.removeEventListener("abort", stopFromCaller);
       if (activeJobRef.current?.controller === controller) activeJobRef.current = null;
     }
-  }, [connections, imageUrlRefs, notify, setSelectedLibraryAssetId, setUserAssets]);
+  }, [connections, imageUrlRefs, onSaved, setSelectedLibraryAssetId, setUserAssets]);
 
   const cancelGeneration = useCallback(async () => {
     const active = activeJobRef.current;
@@ -197,11 +197,11 @@ export function useGenerationPlugins({ imageUrlRefs, notify, setActiveTool, setM
   const openGeneratedAsset = useCallback(() => {
     if (!job.assetId) return;
     setSelectedLibraryAssetId(job.assetId);
-    setActiveTool("media");
-    setMediaTab("mine");
-  }, [job.assetId, setActiveTool, setMediaTab, setSelectedLibraryAssetId]);
+    onOpenAssets();
+  }, [job.assetId, onOpenAssets, setSelectedLibraryAssetId]);
 
   return {
+    referenceAssets: userAssets.filter(asset => asset.type === "video" && asset.blob instanceof Blob),
     selectedPluginId,
     setSelectedPluginId,
     connections,

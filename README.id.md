@@ -19,7 +19,7 @@ Alat ini hanya ditujukan untuk penelitian teknis dan pembelajaran. Gunakan foto 
 
 ## Pembaruan proyek
 
-- **2026-12-29** — Hubungkan HaryAI dengan kunci API Anda untuk membuat video dari teks atau gambar. Studio Router mendukung pembuatan gambar dan video.
+- **2026-12-29** — Hubungkan HaryAI dengan kunci API Anda untuk membuat video dari teks atau gambar. Studio Router mendukung pembuatan gambar dan video. Delapan plugin cloud mendukung [video referensi](docs/video-reference.md) untuk mengikuti pergerakan kamera atau aksi. Puter dapat mengedit video dan ComfyUI dapat memuatnya ke alur kerja.
 - **2026-12-28** — Aliran optik memperhalus kedipan mata dan gerakan bibir avatar. Jika WebGPU terputus, editor otomatis mencoba lagi. Dalam mode “Kualitas tinggi”, Anda dapat melanjutkan proses setelah memuat ulang halaman dengan berkas dan pengaturan yang sama di peramban yang sama.
   - Tiga efek baru mengikuti gerakan wajah — Kupu-kupu kaca, Mahkota bulan, dan Visor siber.
   - Gunakan loopling untuk membuat video dari teks atau gambar. Takarir WebVTT yang diimpor kini menampilkan tanda kutip dan karakter yang ditulis sebagai referensi numerik dengan benar.

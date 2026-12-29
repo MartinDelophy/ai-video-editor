@@ -4,7 +4,7 @@ This document is the source-of-truth contract for adding image and video generat
 
 ## Current status
 
-Timeline Studio currently ships source-integrated connectors for Puter.js, ComfyUI, and Stable Diffusion WebUI/Forge. Their manifests and transport adapters live under `src/plugins/generation/providers/`; `src/plugins/generation/registry.js` owns discovery, `src/plugins/generation/host.js` owns media validation and My assets commits, and `src/hooks/useGenerationPlugins.js` coordinates the shared lifecycle. Provider inspectors still compose the existing shared UI in `src/components/GenerationPlugins.jsx` and can be extracted incrementally when a provider needs a materially distinct form.
+Timeline Studio ships 11 built-in connectors. The [video reference guide](video-reference.md) lists each connector, its inputs and the relevant provider documentation. Their manifests and transport adapters live under `src/plugins/generation/providers/`; `src/plugins/generation/registry.js` owns discovery, `src/plugins/generation/host.js` owns media validation and My assets commits, and `src/hooks/useGenerationPlugins.js` coordinates the shared lifecycle. Provider inspectors still compose the existing shared UI in `src/components/GenerationPlugins.jsx` and can be extracted incrementally when a provider needs a materially distinct form.
 
 There is not yet a runtime for downloading and executing arbitrary third-party plugin code. Do not claim that a provider can be installed independently until that runtime, its permissions model, and its compatibility checks exist. Today, “develop a plugin” means contributing a reviewed generation-provider adapter to this repository.
 
@@ -89,7 +89,7 @@ src/plugins/generation/
 - `manifest.js` contains declarative identity and capability metadata only.
 - `adapter.js` contains provider transport and response parsing without React state.
 - `Inspector.jsx` composes shared controls for provider-specific inputs.
-- `copy.js` contains direct feature-specific copy for all 11 languages.
+- `copy.js` contains direct feature-specific copy for all 13 languages.
 
 If this shared host is not present, create the smallest bounded extraction needed for the provider being added. Preserve existing behavior and migrate one provider at a time. Do not rewrite the whole plugin workspace as a prerequisite for a single connector.
 
@@ -125,8 +125,12 @@ Initial capability values:
 - `image-to-image`
 - `text-to-video`
 - `image-to-video`
+- `reference-to-video` for motion, subjects or camera guidance
+- `video-to-video` for source edits
 - `workflow-image`
 - `workflow-video`
+
+Reference modes share `src/components/ReferenceVideo.jsx` and `src/plugins/generation/referenceVideo.js`. A request carries one `referenceVideo` (File or HTTPS URL), optional local `referenceInfo` (width, height and duration in seconds), and a `referenceImage` only when a model needs a still. Validate at the adapter boundary before uploading or creating a job. Missing inputs and unconfirmed uploads must stop submission. Keep provider field names and authentication in the adapter.
 
 Add a new capability value only when its request and result semantics cannot be represented by an existing value.
 
@@ -247,7 +251,7 @@ The host validates that each blob is non-empty, identifies its real media type, 
 Every provider must define direct copy for these locale keys:
 
 ```text
-zh, en, ja, ko, es, fr, de, pt, th, vi, ru
+zh, en, ja, ko, es, fr, de, pt, th, vi, ru, it, id
 ```
 
 At minimum localize the card description, connection instructions, input labels, help text, action labels, connection errors, job errors, cancellation state, and result confirmation. Do not rely on a generic English fallback for provider-specific copy.
@@ -259,7 +263,7 @@ At minimum localize the card description, connection instructions, input labels,
 3. Decide whether the provider is eligible. Stop with a concrete explanation if automatic result retrieval or a safe credential route is missing.
 4. Write a short integration plan naming the shared host changes and provider-isolated files. Do not start by copying an existing provider branch.
 5. Implement the manifest and transport adapter. Keep provider parsing outside React.
-6. Add the inspector with shared controls and all 11 locale dictionaries.
+6. Add the inspector with shared controls and all 13 locale dictionaries.
 7. Normalize and download every output, then let the host commit it to My assets. Never insert it into the timeline.
 8. Verify the real disconnected, connecting or authorization, connected, running, cancelled, complete, and error paths supported by the provider.
 9. Run `npm run lint`, `npm run typecheck`, and `npm run build`. Do not add a persistent automated-test workspace or test media to this repository.
@@ -278,7 +282,7 @@ A connector is complete only when:
 - cancellation semantics are described honestly;
 - every declared output is downloaded, decoded, and added to My assets;
 - no output is inserted into the timeline automatically;
-- feature-specific UI is localized in all 11 supported languages;
+- feature-specific UI is localized in all 13 supported languages;
 - errors are actionable and do not expose raw transport messages or secrets;
 - existing providers still behave correctly;
 - lint, type checking, and production build pass.

@@ -8,7 +8,7 @@ export const comfyuiManifest = defineGenerationProvider({
   version: "1.0.0",
   runtime: "loopback",
   auth: "none",
-  capabilities: ["workflow-image", "workflow-video"],
+  capabilities: ["workflow-image", "workflow-video", "reference-to-video"],
   outputTypes: ["image", "video"],
   defaultEndpoint: "http://127.0.0.1:8188",
   connectingState: "connecting",

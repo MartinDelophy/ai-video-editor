@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import {
   BoundingBox,
@@ -22,7 +22,8 @@ import {
   motionSample,
   normalizeRegion,
 } from "../lib/motionTracks.js";
-import { DEFAULT_REDACTION, redactVisualSource } from "../lib/trackedRedaction.js";
+import { DEFAULT_REDACTION } from "../lib/trackedRedaction.js";
+import { useTrackingPlayback } from "../hooks/useTrackingPlayback.js";
 import { TrackingBox } from "./TrackingBox.jsx";
 
 const modes = [
@@ -92,10 +93,7 @@ export function TrackingDialog({ t, segment, start, end, initial, onSave, onClos
   const [box, setBox] = useState(null);
   const [faces, setFaces] = useState([]);
   const [face, setFace] = useState(false);
-  const [time, setTime] = useState(initial.time);
   const [ratio, setRatio] = useState(16 / 9);
-  const [playing, setPlaying] = useState(false);
-  const [ready, setReady] = useState(false);
   const [busy, setBusy] = useState("");
   const [progress, setProgress] = useState(0);
   const [error, setError] = useState("");
@@ -130,41 +128,17 @@ export function TrackingDialog({ t, segment, start, end, initial, onSave, onClos
     };
   }, []);
 
-  // Render only the processed source while reviewing. The native player
-  // stays mounted as the decoder and clock, including across seeks.
-  useLayoutEffect(() => {
-    const video = media.current,
-      canvas = output.current;
-    if (!ready || !video || !canvas) return;
-    let id,
-      last = -1;
-    const paint = () => {
-      if (!video.seeking && video.readyState >= 2 && video.currentTime !== last) {
-        last = video.currentTime;
-        const width = Math.round(
-          video.videoWidth * Math.min(1, 1440 / Math.max(video.videoWidth, video.videoHeight)),
-        );
-        const height = Math.round(width / ratio);
-        if (canvas.width !== width) canvas.width = width;
-        if (canvas.height !== height) canvas.height = height;
-        const context = canvas.getContext("2d");
-        context.clearRect(0, 0, width, height);
-        context.drawImage(redactVisualSource(video, preview, last, canvas), 0, 0, width, height);
-        if (video.currentTime >= end - 0.001) {
-          video.pause();
-          setTime(end);
-        } else setTime(Math.max(start, last));
-      }
-      if (!video.paused) id = requestAnimationFrame(paint);
-    };
-    paint();
-    return () => cancelAnimationFrame(id);
-  }, [preview, ratio, ready, playing, start, end]);
-
-  useEffect(() => {
-    const video = media.current;
-    return () => video.pause();
-  }, []);
+  const { time, playing, setPlaying, ready, seeking, seek, finishSeek } = useTrackingPlayback({
+    segment,
+    busy,
+    media,
+    output,
+    job,
+    start,
+    end,
+    initialTime: initial.time,
+    preview,
+  });
 
   const select = (region, detected = false) => {
     setBox(region);
@@ -172,24 +146,17 @@ export function TrackingDialog({ t, segment, start, end, initial, onSave, onClos
     setFaces([]);
     setError("");
   };
-  const seek = (next) => {
-    const video = media.current;
-    if (!video || !Number.isFinite(video.duration)) return;
-    video.pause();
-    const target = Math.max(start, Math.min(video.duration - 0.001, end - 0.001, next));
-    select(null);
-    setTime(target);
-    if (Math.abs(video.currentTime - target) > 0.0001 || video.seeking) {
-      setReady(false);
-      video.currentTime = target;
-    }
+  const scrub = (next) => {
+    if (box || faces.length || error) select(null);
+    seek(next);
   };
   const toggle = () => {
     const video = media.current;
     if (!video.paused) return video.pause();
-    if (video.currentTime >= end - 0.025) seek(start);
     select(null);
-    void video.play().catch(() => setError("trackingFailed"));
+    const play = () => void video.play().catch(() => setError("trackingFailed"));
+    if (video.currentTime >= end - 0.025) seek(start, play);
+    else play();
   };
   const correct = () => {
     media.current.pause();
@@ -208,7 +175,7 @@ export function TrackingDialog({ t, segment, start, end, initial, onSave, onClos
   };
   const analyze = async (detect) => {
     const video = media.current;
-    if (!ready || job.current || video.seeking || video.readyState < 2) return;
+    if (!ready || seeking || job.current || video.seeking || video.readyState < 2) return;
     video.pause();
     const controller = new AbortController();
     const signal = controller.signal;
@@ -251,14 +218,11 @@ export function TrackingDialog({ t, segment, start, end, initial, onSave, onClos
       if (job.current === controller && media.current) {
         job.current = null;
         setBusy("");
-        if (Math.abs(video.currentTime - anchor) > 0.001) {
-          setReady(false);
-          video.currentTime = anchor;
-        }
+        if (video.seeking || Math.abs(video.currentTime - anchor) > 0.001) seek(anchor);
       }
     }
   };
-  const canDraw = drawing && ready && !busy && !playing;
+  const canDraw = drawing && ready && !seeking && !busy && !playing;
   return createPortal(
     <dialog
       className="tracking-dialog"
@@ -297,19 +261,11 @@ export function TrackingDialog({ t, segment, start, end, initial, onSave, onClos
                   setRatio(video.videoWidth / video.videoHeight);
                   video.currentTime = Math.min(video.duration - 0.001, initial.time);
                 }}
-                onLoadedData={(event) => {
-                  if (!event.currentTarget.seeking) setReady(true);
-                }}
-                onSeeked={() => setReady(true)}
                 onPlay={() => setPlaying(true)}
                 onPause={() => setPlaying(false)}
                 onError={() => setError("trackingFailed")}
               />
-              <canvas
-                ref={output}
-                aria-hidden="true"
-                style={{ visibility: ready ? "visible" : "hidden" }}
-              />
+              <canvas ref={output} aria-hidden="true" />
               <TrackingBox
                 t={t}
                 disabled={!canDraw}
@@ -329,7 +285,7 @@ export function TrackingDialog({ t, segment, start, end, initial, onSave, onClos
               className="tracking-icon"
               aria-label={t(playing ? "pause" : "play")}
               onClick={toggle}
-              disabled={Boolean(busy) || !ready}
+              disabled={Boolean(busy) || !ready || seeking}
             >
               {playing ? <Pause weight="fill" /> : <Play weight="fill" />}
             </button>
@@ -341,10 +297,13 @@ export function TrackingDialog({ t, segment, start, end, initial, onSave, onClos
                 max={end}
                 step="0.001"
                 value={time}
-                disabled={Boolean(busy)}
+                disabled={Boolean(busy) || !ready}
                 style={{ "--fill": ((time - start) / Math.max(0.001, end - start)) * 100 + "%" }}
                 aria-label={t("trackingTime")}
-                onChange={(event) => seek(Number(event.target.value))}
+                onChange={(event) => scrub(Number(event.target.value))}
+                onPointerUp={finishSeek}
+                onPointerCancel={finishSeek}
+                onKeyUp={finishSeek}
               />
               {track?.samples
                 .filter((s) => s.manual && s.time >= start && s.time <= end)
@@ -462,7 +421,7 @@ export function TrackingDialog({ t, segment, start, end, initial, onSave, onClos
                 <button
                   type="button"
                   className="panel-secondary"
-                  disabled={!ready}
+                  disabled={!ready || seeking}
                   onClick={correct}
                 >
                   <BoundingBox size={17} />

@@ -456,7 +456,6 @@ export function App({ hostSession = null }) {
 
     previousTimelineContentDurationRef.current = estimatedDuration;
   }, [estimatedDuration, setCurrentTime, setTimelineHorizon, setTimelineZoom, trackScrollRef]);
-  const previewFrameSize = usePreviewFrameSize(previewShellRef, ratio, compactRail);
   const selectedVisualSegment = visualSegments[selectedVisualSegmentIndex] ?? previewVisualSegment ?? null;
   const selectedVisualOverlay = visualOverlaySegments.find((item) => item.id === selectedVisualOverlayId) ?? null;
   const selectedEffectSegment = selectedTrack === "overlay" && selectedVisualOverlay
@@ -470,6 +469,29 @@ export function App({ hostSession = null }) {
   const effectProgress = visionJob.key === effectVisionKey ? visionJob.progress : (effectAnalysis?.complete ? 100 : 0);
   const effectPhase = visionJob.key === effectVisionKey ? visionJob.phase : "";
   const selectedVisualRange = visualTimeline[selectedVisualSegmentIndex] ?? previewVisualRange;
+  const setSmartFrameRatio = useCallback((nextRatioId) => {
+    setRatioId(nextRatioId);
+    if (nextRatioId !== ratioId) setFitMode("contain");
+  }, [ratioId, setRatioId, setFitMode]);
+  const smartFrame = useSmartFrame({
+    selectedSegment: selectedVisualSegment,
+    ratioId,
+    setRatioId: setSmartFrameRatio,
+    setVisualSegments,
+    trackLocked: Boolean(trackLocks.image),
+    notify, t, currentTime, checkpointHistory,
+    timelineStart: selectedVisualRange?.start || 0,
+    onSeek: time => seekTo(time, { pause: true }),
+    markers: timelineMarkers, captions: captionSegments, captionTimeline,
+  });
+  const framingEditor = smartMode === "smart-frame" && (inspectorTool === "smart" || (mobilePanel === "inspector" && mobilePanelOrigin === "smart"));
+  const framingPreview = framingEditor && previewVisualSegment?.id === smartFrame.segment?.id;
+  const framingOverride = framingPreview ? smartFrame.previewOverride : undefined;
+  const canvasRatio = framingPreview && smartFrame.dirty ? smartFrame.previewRatio : ratio;
+  const previewFrameSize = usePreviewFrameSize(previewShellRef, canvasRatio, compactRail);
+  const previewEffects = framingOverride === undefined || !previewVisualSegment
+    ? previewVisualSegment
+    : { ...previewVisualSegment, smartFrame: framingOverride || null };
   const previewReferenceSegment = previewFrameReference?.track === "image"
     ? visualSegments.find(item => item.id === previewFrameReference.id)
     : visualOverlaySegments.find(item => item.id === previewFrameReference?.id);
@@ -656,29 +678,17 @@ export function App({ hostSession = null }) {
     notify,
     t,
   });
-  const setSmartFrameRatio = useCallback((nextRatioId) => {
-    setRatioId(nextRatioId);
-    if (nextRatioId !== ratioId) setFitMode("contain");
-  }, [ratioId, setRatioId, setFitMode]);
-  const smartFrame = useSmartFrame({
-    selectedSegment: selectedVisualSegment,
-    ratioId,
-    setRatioId: setSmartFrameRatio,
-    setVisualSegments,
-    trackLocked: Boolean(trackLocks.image),
-    notify, t,
-  });
   const exportElapsedSeconds = useExportElapsed(exporting, exportStartRef);
   const {
     effectiveCaptionPlacement, previewSmartCropRect, previewVisionAnalysis,
     previewVisionMaskUrl, previewVisionOptions,
-    previewSmartBackgroundPosition, previewVisualObjectFit, previewVisualObjectPosition,
+    previewVisualObjectFit, previewVisualObjectPosition,
     previewVisualRenderSrc,
   } = usePreviewModel({
     captionPlacement, captionSize, captionStyle, currentCaption, fitMode, previewFrameSize,
     previewVideoMediaTime, previewVisionBaseAnalysis, previewVisionRecord,
-    previewVisualSourceTime, previewVisualSrc, previewVisualType, ratio,
-    previewVisualSegment, previewSmartFrameOverride: previewVisualSegment?.id === smartFrame.segment?.id ? smartFrame.previewOverride : undefined,
+    previewVisualSourceTime, previewVisualSrc, previewVisualType, ratio: canvasRatio,
+    previewVisualSegment, previewSmartFrameOverride: framingOverride,
   });
 
   const { builtInAssets, filteredVoices, libraryType, libraryQuery, setLibraryQuery,
@@ -1599,7 +1609,7 @@ export function App({ hostSession = null }) {
     assetDragPreview, assetDropTargetTrack, audioBlob, audioDuration, captionSegments,
     captionTargetDuration, captionTimeline, currentTime, draggedAssetId, exportProgress,
     findAssetById, getCurrentVisualAssetSnapshot, imageDuration, imageSrc, musicBlob,
-    musicDuration, musicStart, previewFrameSize, progress, ratio, selectedTrack, sourceAudioBlob,
+    musicDuration, musicStart, previewFrameSize, progress, ratio: canvasRatio, selectedTrack, sourceAudioBlob,
     linkedSourceAudioSegments, sourceAudioDuration, sourceAudioLinked, sourceAudioStart, stickerSegments, timelineClipDrag,
     timelineDuration, visualSegments,
   });
@@ -2289,8 +2299,8 @@ export function App({ hostSession = null }) {
           })}
           previewTransition={previewTransition}
           visualEffects={visualAnimationPreview?.segmentId && visualAnimationPreview.segmentId === previewVisualSegment?.id
-            ? { ...previewVisualSegment, animation: visualAnimationPreview.animation }
-            : previewVisualSegment}
+            ? { ...previewEffects, animation: visualAnimationPreview.animation }
+            : previewEffects}
           subjectEffect={previewVisualSegment?.subjectEffect}
           subjectCutoutUrl={previewVisionAnalysis?.cutoutUrl || ""}
           cinematicDepth={previewVisualSegment?.cinematicDepth}
@@ -2335,7 +2345,6 @@ export function App({ hostSession = null }) {
           }
           smartCropActive={Boolean(previewSmartCropRect)}
           smartFramePresentation={previewSmartCropRect?.presentation}
-          smartFrameBackgroundPosition={previewSmartBackgroundPosition}
           setFitMode={(value) => {
             if (!previewVisualSegment?.fitMode) return setFitModeFromUser(value);
             if (trackLocks.image) return;
@@ -2534,7 +2543,7 @@ export function App({ hostSession = null }) {
           getColorScopeSource={(clipId) => {
             if (!trackVisibility.image || previewVisualSegment?.id !== clipId) return null;
             return previewVisualType === "video" ? previewVideoRef.current
-              : previewCanvasRef.current?.querySelector(".visual-media-layer > img:not(.smart-frame-fill-background)");
+              : previewCanvasRef.current?.querySelector(".visual-media-layer > img");
           }}
           selectedStickerSegment={selectedStickerSegment}
           updateStickerSegment={updateSelectedStickerSegment}

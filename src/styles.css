@@ -5823,9 +5823,6 @@ button:disabled {
 .visual-media-layer > video {
   grid-area: 1 / 1;
 }
-.visual-media-layer > .smart-frame-fill-background { z-index: 0; object-fit: cover; filter: blur(20px) brightness(.58) saturate(1.12); transform: scale(1.1); background: #080a0e; pointer-events: none; }
-.visual-media-layer > .smart-frame-fill-background + img,
-.visual-media-layer > .smart-frame-fill-background + video { z-index: 1; }
 .visual-media-layer > .remaster-preview-frame { z-index: 2; }
 .visual-media-layer > .repair-preview-frame {
   position: absolute;

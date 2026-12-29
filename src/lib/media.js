@@ -918,10 +918,10 @@ function drawVisualUsingLayout(context, visual, layout, isMask = false) {
       layout.smartCropRect.y * scaleY,
       layout.smartCropRect.width * scaleX,
       layout.smartCropRect.height * scaleY,
-      0,
-      0,
-      layout.outputSize.width,
-      layout.outputSize.height,
+      layout.drawRect.x,
+      layout.drawRect.y,
+      layout.drawRect.width,
+      layout.drawRect.height,
     );
     return;
   }
@@ -939,11 +939,12 @@ function drawFittedVisual(context, visual, canvas, fitMode, filter, vision = nul
   const { width, height } = canvas;
   const visualSize = getVisualDimensions(visual);
   const smartCropRect = smartFrameCrop
-    ? smartFrameCropToPixels(smartFrameCrop, visualSize)
+    ? smartFrameCropToPixels(smartFrameCrop, visualSize, canvas)
     : null;
 
   let layout;
-  if (smartCropRect?.presentation === "safe-contain") {
+  const viewport = smartCropRect?.viewport;
+  if (smartCropRect?.presentation === "safe-contain" || viewport) {
     const backgroundRect = getVisualFitRect(visualSize, canvas, "cover");
     const backgroundScale = 1.1;
     const backgroundWidth = backgroundRect.width * backgroundScale;
@@ -964,10 +965,12 @@ function drawFittedVisual(context, visual, canvas, fitMode, filter, vision = nul
       outputSize: { width, height },
     });
     context.restore();
-    const fitRect = getVisualFitRect(visualSize, canvas, "contain");
+    const fitRect = viewport
+      ? { x: viewport.x * width, y: viewport.y * height, width: viewport.width * width, height: viewport.height * height }
+      : getVisualFitRect(visualSize, canvas, "contain");
     layout = {
       sourceSize: visualSize,
-      smartCropRect: null,
+      smartCropRect: viewport ? smartCropRect : null,
       drawRect: { x: fitRect.x, y: fitRect.y, width: fitRect.width, height: fitRect.height },
       fitMode: "contain",
       outputSize: { width, height },

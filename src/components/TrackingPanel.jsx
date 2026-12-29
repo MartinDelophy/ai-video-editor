@@ -9,6 +9,7 @@ import {
   Trash,
   WarningCircle,
 } from "@phosphor-icons/react";
+import { framingRegionTrack } from "../lib/framingTracks.js";
 import { firstMotionGap } from "../lib/motionTracks.js";
 import { getVisualSourceTime } from "../lib/visualEffects.js";
 import { TrackingDialog } from "./TrackingDialog.jsx";
@@ -33,10 +34,11 @@ export function TrackingPanel({ t, tool }) {
       }),
     [segment?.redactions, segment?.motionTracks, start, end],
   );
-  const open = (rule = null) => {
+  const framingTrack = useMemo(() => framingRegionTrack(segment), [segment]);
+  const open = (rule = null, imported = null) => {
     if (!available) return;
     pause();
-    const track = rule && tracks.find((item) => item.id === rule.trackId);
+    const track = imported || (rule && tracks.find((item) => item.id === rule.trackId));
     const gap = rule ? firstMotionGap(track, start, end) : null;
     const time =
       gap ?? Math.min(Math.max(start, end - 0.04), getVisualSourceTime(segment, localTime));
@@ -88,6 +90,12 @@ export function TrackingPanel({ t, tool }) {
             <Plus size={16} weight="bold" />
             {t("trackingAdd")}
           </button>
+          {framingTrack && (
+            <button type="button" className="panel-secondary" disabled={!available}
+              onClick={() => open(null, { ...framingTrack, id: crypto.randomUUID() })}>
+              <BoundingBox size={16} />{t("sfUseTrack")}
+            </button>
+          )}
           {rows.map(({ rule, track, lost }, index) => {
             const name = t("trackingRegion").replace("{n}", index + 1);
             return (

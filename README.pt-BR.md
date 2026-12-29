@@ -33,6 +33,7 @@ O usuário é o único responsável por quaisquer consequências legais decorren
 ## Novidades do projeto
 
 - **2026-12-29** — Conecte o HaryAI com sua própria chave de API para gerar vídeos a partir de texto ou de uma imagem. O Studio Router permite gerar imagens e vídeos. Oito plugins na nuvem aceitam um [vídeo de referência](docs/video-reference.md) para seguir a câmera ou a ação. O Puter permite editar clipes e o ComfyUI pode carregá-los em um fluxo de trabalho.
+  - O [Enquadramento inteligente](docs/smart-framing.md) traz opções para fala, dança, entrevista e esporte. A câmera segue a pessoa e abre o plano em gestos amplos. Os avisos levam aos trechos em que você pode ajustar os quadros-chave. A prévia da ocultação continua visível ao arrastar o controle de tempo.
   - Em **Ocultação inteligente**, detecte um rosto ou marque uma placa ou conversa. O mosaico, o desfoque ou a máscara sólida acompanham o alvo no dispositivo. Se o rastreamento falhar, o quadro inteiro do clipe fica coberto. Marque o alvo novamente e confira o vídeo exportado antes de compartilhar.
 - **2026-12-28** — O fluxo óptico suaviza as piscadas e os movimentos dos lábios do avatar. Se o WebGPU for interrompido, o editor tenta novamente. No modo “Alta qualidade”, você pode retomar a geração após recarregar a página usando os mesmos arquivos e ajustes no mesmo navegador.
   - Três novos efeitos acompanham os movimentos do rosto — Borboletas de vidro, Coroa lunar e Visor cibernético.

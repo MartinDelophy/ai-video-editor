@@ -32,6 +32,7 @@ export function createAssetDropActions(d) {
   }
 
   async function applyAssetToTrack(asset, track, options = {}) {
+    const epoch = d.projectEpoch?.current;
     if (asset?.type === "audio" && asset.kind === "music") track = "music";
     if (!d.canDropAssetOnTrack(asset, track)) {
       d.notify(tr("assetTrackMismatch", "请把素材拖到匹配的轨道"));
@@ -56,6 +57,7 @@ export function createAssetDropActions(d) {
       progressBucket = bucket;
       d.setVisualSegments((segments) => segments.map((segment) => segment.id === pendingSegment.id ? { ...segment, prepareProgress: bucket } : segment));
     } : undefined);
+    if (epoch !== d.projectEpoch?.current) return;
     if (!asset) {
       if (pendingSegment) {
         if (hadVisualBefore) d.setVisualSegments((segments) => segments.filter((segment) => segment.id !== pendingSegment.id));
@@ -136,6 +138,7 @@ export function createAssetDropActions(d) {
         d.notify(tr("audioAssetUnavailable", "当前音频素材不可用，请重新上传"));
         return;
       }
+      if (epoch !== d.projectEpoch?.current) return;
       const { trackLocks, trackVisibility } = d.audioDropTracksRef.current;
       if (trackLocks[track] || trackVisibility[track] === false) return;
       const dropStart = Number.isFinite(Number(options.startTime))
@@ -146,11 +149,11 @@ export function createAssetDropActions(d) {
       d.checkpointHistory();
       d.pauseForTimelineEdit();
       if (track === "music") {
-        d.replaceMusic(asset.blob, decoded.duration, decoded.peaks, asset.name, undefined, { start: dropStart, focusAudio: false });
+        d.replaceMusic(decoded.normalizedBlob || asset.blob, decoded.duration, decoded.peaks, asset.name, undefined, { start: dropStart, focusAudio: false });
         return;
       }
       const dropped = Number.isInteger(options.audioLane);
-      d.replaceAudio(asset.blob, decoded.duration, decoded.peaks, tr("audioDroppedOnVoiceTrack", "音频已拖入配音轨"), {
+      d.replaceAudio(decoded.normalizedBlob || asset.blob, decoded.duration, decoded.peaks, tr("audioDroppedOnVoiceTrack", "音频已拖入配音轨"), {
         seekToStart: !dropped,
         getLane: segments => getAvailableAudioLane(
           segments, { start: dropStart ?? d.currentTimeRef.current, duration: decoded.duration }, trackLocks, trackVisibility, options.audioLane,

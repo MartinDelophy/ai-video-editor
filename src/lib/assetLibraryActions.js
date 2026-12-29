@@ -3,13 +3,15 @@ import { decodeWaveform } from "./media.js";
 export function createAssetLibraryActions(deps) {
   async function selectAsset(asset, options = {}) {
     if (asset.type === "audio") {
-      if (!asset.blob) return void deps.notify("当前音频素材不可用，请重新上传");
+      const epoch = deps.projectEpoch?.current;
+      if (!asset.blob || asset.preparing || asset.mediaUnavailable) return void deps.notify("当前音频素材不可用，请重新上传");
       const hasValidDuration = Number.isFinite(Number(asset.duration)) && Number(asset.duration) > 0;
       const decoded = asset.peaks?.length && hasValidDuration
         ? { duration: Number(asset.duration), peaks: asset.peaks }
         : await decodeWaveform(asset.blob, 96);
+      if (epoch !== deps.projectEpoch?.current) return;
       deps.replaceMusic(
-        asset.blob,
+        decoded.normalizedBlob || asset.blob,
         decoded.duration,
         decoded.peaks,
         asset.name,

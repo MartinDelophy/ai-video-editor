@@ -24,8 +24,11 @@ export function localMediaFile(file) {
 export function getSpeechMediaBlob(clip, asset) {
   const sameSource = !clip.blob || clip.blob === asset?.blob;
   if (clip.type === "video") {
-    const audio = clip.compatibilityAudioBlob || (sameSource && asset?.compatibilityAudioBlob);
+    // Older JSON archives serialized a Blob as {}. Ignore that placeholder.
+    const audio = clip.compatibilityAudioBlob;
     if (audio instanceof Blob && audio.size) return audio;
+    const fallback = sameSource && asset?.compatibilityAudioBlob;
+    if (fallback instanceof Blob && fallback.size) return fallback;
   }
   return clip.blob || asset?.blob;
 }

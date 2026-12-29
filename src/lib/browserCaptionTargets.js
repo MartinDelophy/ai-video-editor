@@ -77,7 +77,7 @@ export function buildCaptionTargets(timelineMedia = [], assets = [], captions = 
     ...item, id: "caption-target-" + item.id, clipId: item.id,
     name: (item.name || "") + (Number.isFinite(item.timelineStart + item.duration) ? " (" + item.timelineStart.toFixed(2) + "–" + (item.timelineStart + item.duration).toFixed(2) + "s)" : ""),
   }));
-  const originals = assets.filter(item => ["video", "audio"].includes(item.type) && !item.preparing && item.blob instanceof Blob)
+  const originals = assets.filter(item => ["video", "audio"].includes(item.type) && !item.preparing && !item.mediaUnavailable && item.blob instanceof Blob)
     .map(item => item.compatibilityAudioBlob ? { ...item, blob: getSpeechMediaBlob(item) } : item);
   const visuals = clips.filter(item => item.type === "video" && item.track !== "overlay");
   return { clips, visuals, missing: missingCaptionVisuals(visuals, captions), media: [...clips, ...originals] };

@@ -1323,13 +1323,16 @@ export function App() {
     sourceAudioStart, sourceAudioLinked, visualSegments, status, t, trackLocks, uiLanguage,
   });
 
+  const projectEpoch = useRef(0);
   const handleFiles = useFileUpload({
+    projectEpoch,
     appendVisualAssetToTimeline, imageUrlRefs, notify, setSelectedLibraryAssetId, setSelectedTrack, setUserAssets,
     updateVisualAssetInTimeline, visualSegments, t,
     onFirstVisualAutoAdded: requestFirstVisualGuide,
   });
 
   const { deleteUserAsset, selectAsset } = createAssetLibraryActions({
+    projectEpoch,
     clearImageTrack, clearMusicTrack, clearSourceAudioTrack, commitVisualSegments,
     extractVideoSourceAudio, getVisualDurationForAsset, imageSrc, imageUrlRefs,
     musicBlob, notify, removeVisionRecordsForAsset, replaceMusic, replaceVisualTimeline,
@@ -1340,7 +1343,7 @@ export function App() {
   const audioDropTracksRef = useRef({ trackLocks, trackVisibility });
   audioDropTracksRef.current = { trackLocks, trackVisibility };
   const { applyAssetToTrack, handleTrackAssetDrop, handleVisualStyleDrop } = createAssetDropActions({
-    audioDropTracksRef, resolveAudioDrop, setSnapGuide, checkpointHistory, pauseForTimelineEdit, replaceMusic, currentTimeRef,
+    projectEpoch, audioDropTracksRef, resolveAudioDrop, setSnapGuide, checkpointHistory, pauseForTimelineEdit, replaceMusic, currentTimeRef,
     addStickerAssetToTimeline, addVisualOverlay: (...args) => addVisualOverlay(...args), appendVisualAssetToTimeline, canDropAssetOnTrack, clearImageTrack,
     draggedAssetIdRef, extractVideoSourceAudio, getDraggedAsset, getTimelineDropPercent, imageUrlRefs,
     notify, onFirstVisualDropped: requestFirstVisualGuide, replaceAudio, selectAsset, setActiveTool, setAssetDropPosition,
@@ -1459,6 +1462,7 @@ export function App() {
   }), [currentTime, depthRecords, previewVisualOverlays]);
 
   const { projectImportProgress, isProjectImporting, handleExportProject, handleImportProject, handleNewProject, getProjectSnapshot, createCurrentArchive, getSessionInput, captureSession, restoreSession, getProjectIntent } = useProjectFiles({
+    onProjectReplaced: () => { projectEpoch.current++; },
     resetProjectHistory, setSelectedLibraryAssetId, sourceAudioPeaks, musicPeaks, setSourceAudioPeaks, setMusicPeaks,
     userAssets, setUserAssets, historyItems, setHistoryItems, recordedVoices, setRecordedVoices, favoriteVoiceIds, setFavoriteVoiceIds, rippleEditing, setRippleEditing,
     sourceVoiceColorOriginalRef, visionRecords, setVisionRecords, visionObjectUrlsRef, depthRecords, setDepthRecords,

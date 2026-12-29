@@ -37,7 +37,7 @@ const fail = code => { throw Object.assign(new Error(code), { code }); };
 export function captionBatchIssue(targets) {
   if (!targets.length) return "empty";
   for (const target of targets) {
-    if (target.preparing || !(target.blob instanceof Blob) || !target.blob.size) return "missing-media";
+    if (target.preparing || target.mediaUnavailable || !(target.blob instanceof Blob) || !target.blob.size) return "missing-media";
     if (target.clipId && (!Number.isFinite(target.timelineStart) || target.timelineStart < 0
       || !(target.duration > 0) || !Number.isFinite(target.duration)
       || !Number.isFinite(target.sourceStart ?? 0) || target.sourceStart < 0

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { getSpeechMediaBlob } from "../lib/mediaCompatibility.js";
 import { getVideoAudioWaveform } from "../lib/videoAudioWaveform.js";
 import { getVisualSourceTime } from "../lib/visualEffects.js";
 import { TimelineGain } from "./TimelineGain.jsx";
@@ -9,7 +10,7 @@ export function VideoClipAudio({ segment, disabled, muted, onChange, t }) {
   const [waveform, setWaveform] = useState(null);
   const [loading, setLoading] = useState(true);
   const canvasRef = useRef(null);
-  const blob = segment.compatibilityAudioBlob || segment.blob;
+  const blob = getSpeechMediaBlob(segment);
   useEffect(() => {
     let canceled = false;
     setLoading(true);

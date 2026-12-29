@@ -32,7 +32,7 @@ export function createAssetDragControls(deps) {
     if (track === "image" || track === "overlay") return asset.type === "image" || asset.type === "video";
     if (track === "sticker") return asset.type === "sticker";
     if (track === "audio" || track === "music") {
-      if (asset.type !== "audio" || deps.trackVisibility?.[track] === false) return false;
+      if (asset.type !== "audio" || asset.preparing || asset.mediaUnavailable || deps.trackVisibility?.[track] === false) return false;
       return asset.kind === "music" ? track === "music" : true;
     }
     return track === "source" && asset.type === "video";

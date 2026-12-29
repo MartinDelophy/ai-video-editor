@@ -1,3 +1,4 @@
+import { repairSessionAudio } from "../lib/playableImport.js";
 import { captureProjectPreview } from "../lib/projectPreview.js";
 import { useCallback, useRef, useState } from "react";
 import { captureAnnaSessionAnalysis, prepareAnnaProjectSession, readAnnaProjectSession, restoreAnnaSessionItems, restoreAnnaSessionMetadata } from "../lib/annaProjectSession.js";
@@ -119,6 +120,7 @@ export function useProjectFiles(deps = {}) {
   const handleNewProject = useCallback((options = {}) => {
     if (importingRef.current) return;
     if (!options.confirmed && !window.confirm("新建工程将清空当前时间线，是否继续？")) return false;
+    deps.onProjectReplaced?.();
     deps.resetProjectHistory?.();
     // Anna saves the outgoing project before invoking this reset. Its media
     // catalog belongs to that saved project, not to the newly created one.
@@ -171,7 +173,12 @@ export function useProjectFiles(deps = {}) {
         // Paint progress before any decode or synchronous archive fallback.
         await waitForProjectPaint();
       }
-      if (options.session) await waitForProjectPaint();
+      if (options.session) {
+        await waitForProjectPaint();
+        const session = await repairSessionAudio(options.session, decodeWaveform, () => generation === importGenerationRef.current);
+        if (generation !== importGenerationRef.current) return false;
+        options = { ...options, session };
+      }
       let archive;
       try { archive = options.session ? readAnnaProjectSession(options.session, mediaUrl) : await readProjectArchive(file, {
         onProgress: ({ loaded, total }) => reportProgress("archive", loaded, total),
@@ -283,7 +290,11 @@ export function useProjectFiles(deps = {}) {
         importAudioContext = null;
       }
       if (generation !== importGenerationRef.current) return false;
-      const restoredAudioSegments = pendingAudioSegments.map(({ segment, blob }) => ({ ...segment, blob, url: mediaUrl(blob), peaks: decoded.get(blob).peaks }));
+      const restoredAudioSegments = pendingAudioSegments.map(({ segment, blob }) => {
+        const item = decoded.get(blob);
+        const playable = item.normalizedBlob || blob;
+        return { ...segment, blob: playable, url: mediaUrl(playable), peaks: item.peaks };
+      });
       // Prepare recovery-only collections before the same guarded project commit.
       const sessionCollections = options.session ? {
         userAssets: restoreAnnaSessionItems(options.session.userAssets, mediaUrl),
@@ -301,6 +312,7 @@ export function useProjectFiles(deps = {}) {
       // can reject edits/unmounts that happened during archive reads or decoding.
       if (generation !== importGenerationRef.current || (options.beforeCommit && options.beforeCommit() !== true)) return false;
       const current = latestDeps.current;
+      current.onProjectReplaced?.();
       current.resetProjectHistory?.();
       const oldAudioUrls = asArray(current.audioSegments).map((segment) => segment.url).filter((url) => url?.startsWith("blob:"));
       commandStateRef.current = data.commandState || { schemaVersion: 1, revision: 0, appliedOperationIds: [] };
@@ -331,18 +343,18 @@ export function useProjectFiles(deps = {}) {
       } else if (audio) {
         const item = decoded.get(audio);
         current.setAudioSegments([]);
-        current.replaceAudio(audio, Number(data.audioDuration) || item.duration, item.peaks, "已恢复工程配音", { start: 0 });
+        current.replaceAudio(item.normalizedBlob || audio, Number(data.audioDuration) || item.duration, item.peaks, "已恢复工程配音", { start: 0 });
       } else {
         current.setAudioSegments([]);
         current.setSelectedAudioSegmentId("");
       }
       if (sourceAudio) {
         const item = decoded.get(sourceAudio);
-        current.replaceSourceAudio(sourceAudio, Number(data.sourceAudioDuration) || item.duration, item.peaks, data.sourceAudioName || "source-audio", "", Number(data.sourceAudioStart) || 0, data.sourceAudioAssetId || "", { focusAudio: false });
+        current.replaceSourceAudio(item.normalizedBlob || sourceAudio, Number(data.sourceAudioDuration) || item.duration, item.peaks, data.sourceAudioName || "source-audio", "", Number(data.sourceAudioStart) || 0, data.sourceAudioAssetId || "", { focusAudio: false });
       } else current.clearSourceAudioTrack("");
       if (music) {
         const item = decoded.get(music);
-        current.replaceMusic(music, Number(data.musicDuration) || item.duration, item.peaks, data.musicName || "background-music", "");
+        current.replaceMusic(item.normalizedBlob || music, Number(data.musicDuration) || item.duration, item.peaks, data.musicName || "background-music", "");
         current.setMusicStart(Math.max(0, Number(data.musicStart) || 0));
         if (restoredMusicSegments) current.setMusicSegments(restoredMusicSegments);
       } else current.clearMusicTrack("");

@@ -1,3 +1,4 @@
+import { makePlayableVideo } from "./playableImport.js";
 import { getDuckingEnvelope, scheduleDuckingGain } from "./audioDucking.js";
 import { applyBeatShakeTransform } from "./beatShakeEffect.js";
 import { drawGlitch } from "./glitchEffect.js";
@@ -511,13 +512,11 @@ export async function decodeWaveform(blob, barCount = 118, options = {}) {
   const audioContext = borrowedAudioContext || new AudioContextClass();
 
   try {
-    const buffer = await blob.arrayBuffer();
-    let decoded;
+    let decoded, normalized = null;
     try {
-      decoded = await audioContext.decodeAudioData(buffer.slice(0));
+      decoded = await audioContext.decodeAudioData(await blob.arrayBuffer());
       emitMediaBackendDiagnostic({ phase: "ready", backend: MEDIA_BACKENDS.NATIVE, operation: "audio-decode" });
     } catch (nativeError) {
-      let normalized = null;
       let backend = MEDIA_BACKENDS.FFMPEG;
       if (isLibavCompatibilityEnabled() && ["ac3", "mka", "mkv"].includes(getMediaFileExtension(blob))) {
         try {
@@ -531,7 +530,7 @@ export async function decodeWaveform(blob, barCount = 118, options = {}) {
       emitMediaBackendDiagnostic({ phase: "fallback", backend, operation: "audio-decode" });
       normalized ??= await transcodeAudioToWav(blob);
       try {
-        decoded = await audioContext.decodeAudioData((await normalized.arrayBuffer()).slice(0));
+        decoded = await audioContext.decodeAudioData(await normalized.arrayBuffer());
       } catch (fallbackError) {
         fallbackError.cause = nativeError;
         throw fallbackError;
@@ -539,6 +538,7 @@ export async function decodeWaveform(blob, barCount = 118, options = {}) {
     }
     return {
       duration: decoded.duration,
+      ...(normalized ? { normalizedBlob: normalized } : {}),
       peaks: await getAudioWaveformPeaks(decoded.getChannelData(0), decoded.duration, barCount),
     };
   } finally {
@@ -2547,29 +2547,15 @@ export async function normalizeVideoForEditing(videoBlob, filename = "source-vid
     const [{ fetchFile }, ffmpeg] = await Promise.all([import("@ffmpeg/util"), getFfmpeg()]);
     const id = makeId("compat-video");
     const extension = filename.split(".").pop()?.toLowerCase().replace(/[^a-z0-9]/g, "") || "mkv";
-    const inputName = `${id}.${extension}`;
+    const inputName = `${id}-input.${extension}`;
     const audioInputName = `${id}-libav-audio.wav`;
     const outputName = `${id}.mp4`;
-    await ffmpeg.writeFile(inputName, await fetchFile(videoBlob));
-    if (decodedAudioBlob) await ffmpeg.writeFile(audioInputName, await fetchFile(decodedAudioBlob));
-    const inputArgs = decodedAudioBlob ? ["-i", inputName, "-i", audioInputName] : ["-i", inputName];
-    const audioMap = decodedAudioBlob ? ["-map", "1:a:0"] : ["-map", "0:a:0?"];
     try {
-      try {
-        await ffmpeg.exec([
-          ...inputArgs, "-map", "0:v:0", ...audioMap,
-          "-c:v", "copy", "-c:a", "aac", "-b:a", "192k", "-movflags", "faststart", outputName,
-        ]);
-      } catch {
-        await ffmpeg.deleteFile(outputName).catch(() => {});
-        await ffmpeg.exec([
-          ...inputArgs, "-map", "0:v:0", ...audioMap,
-          "-c:v", "libx264", "-preset", "veryfast", "-crf", "20", "-pix_fmt", "yuv420p",
-          "-c:a", "aac", "-b:a", "192k", "-movflags", "faststart", outputName,
-        ]);
-      }
-      const data = await ffmpeg.readFile(outputName);
-      return new Blob([data], { type: "video/mp4" });
+      await ffmpeg.writeFile(inputName, await fetchFile(videoBlob));
+      if (decodedAudioBlob) await ffmpeg.writeFile(audioInputName, await fetchFile(decodedAudioBlob));
+      const inputs = ["-i", inputName, ...(decodedAudioBlob ? ["-i", audioInputName] : []),
+        "-map", "0:v:0", "-map", decodedAudioBlob ? "1:a:0" : "0:a:0?"];
+      return await makePlayableVideo(ffmpeg, inputs, outputName);
     } finally {
       await ffmpeg.deleteFile(inputName).catch(() => {});
       if (decodedAudioBlob) await ffmpeg.deleteFile(audioInputName).catch(() => {});
@@ -2631,11 +2617,12 @@ export async function transcodeAudioToWav(audioBlob, filename = "source-audio.bi
     const [{ fetchFile }, ffmpeg] = await Promise.all([import("@ffmpeg/util"), getFfmpeg()]);
     const id = makeId("compat-audio");
     const extension = filename.split(".").pop()?.toLowerCase().replace(/[^a-z0-9]/g, "") || "bin";
-    const inputName = `${id}.${extension}`;
+    const inputName = `${id}-input.${extension}`;
     const outputName = `${id}.wav`;
     await ffmpeg.writeFile(inputName, await fetchFile(audioBlob));
     try {
-      await ffmpeg.exec(["-i", inputName, "-vn", "-ac", "2", "-ar", "48000", "-c:a", "pcm_s16le", outputName]);
+      const code = await ffmpeg.exec(["-i", inputName, "-vn", "-ac", "2", "-ar", "48000", "-c:a", "pcm_s16le", outputName]);
+      if (code !== 0) throw new Error("Audio conversion failed");
       const data = await ffmpeg.readFile(outputName);
       return new Blob([data], { type: "audio/wav" });
     } finally {
@@ -2650,12 +2637,12 @@ export async function extractAudioFromVideo(videoBlob, filename = "source-video.
     const [{ fetchFile }, ffmpeg] = await Promise.all([import("@ffmpeg/util"), getFfmpeg()]);
     const id = makeId("source-audio");
     const extension = filename.split(".").pop()?.toLowerCase().replace(/[^a-z0-9]/g, "") || "mp4";
-    const inputName = `${id}.${extension}`;
+    const inputName = `${id}-input.${extension}`;
     const outputName = `${id}.wav`;
 
     await ffmpeg.writeFile(inputName, await fetchFile(videoBlob));
     try {
-      await ffmpeg.exec([
+      const code = await ffmpeg.exec([
         "-i",
         inputName,
         "-vn",
@@ -2667,6 +2654,7 @@ export async function extractAudioFromVideo(videoBlob, filename = "source-video.
         "wav",
         outputName,
       ]);
+      if (code !== 0) throw new Error("Audio extraction failed");
       const data = await ffmpeg.readFile(outputName);
       return new Blob([data], { type: "audio/wav" });
     } finally {

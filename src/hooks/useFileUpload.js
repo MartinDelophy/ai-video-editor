@@ -12,6 +12,8 @@ export function shouldAutoAddImportedVisual(assets, visualSegments) {
 
 export function useFileUpload(deps) {
   return useCallback((files, { autoAdd = true, quiet = false, onAudioReady } = {}) => {
+    const epoch = deps.projectEpoch?.current;
+    const currentProject = () => deps.projectEpoch?.current === epoch;
     const mediaFiles = Array.from(files ?? []).filter((file) =>
       SUPPORTED_MEDIA_TYPES.some((type) => file.type.startsWith(type)) || isSupportedMediaFile(file));
     if (!mediaFiles.length) return void deps.notify("请选择图片、视频或音频素材");
@@ -21,7 +23,7 @@ export function useFileUpload(deps) {
       const type = getMediaFileKind(file);
       return { id: crypto.randomUUID(), type, src, name: file.name, meta: "读取中", blob: file,
         duration: type === "video" ? 0 : 4, width: 0, height: 0, trackFrames: [],
-        preparing: type === "video", prepareProgress: type === "video" ? 0.08 : 1 };
+        preparing: type !== "image", prepareProgress: type !== "image" ? 0.08 : 1 };
     });
     const primary = assets[0]; deps.setSelectedLibraryAssetId(primary.id); deps.setUserAssets((current) => [...assets, ...current]);
     const primaryVisual = assets.find((asset) => asset.type === "image" || asset.type === "video");
@@ -35,12 +37,25 @@ export function useFileUpload(deps) {
     assets.forEach((asset) => {
       if (asset.type === "audio") {
         decodeWaveform(asset.blob, 96).then(decoded => {
-          const patch = { meta: `音频 · ${formatTime(decoded.duration)}`, duration: decoded.duration, peaks: decoded.peaks };
+          const patch = { meta: `音频 · ${formatTime(decoded.duration)}`, duration: decoded.duration, peaks: decoded.peaks,
+            preparing: false, prepareProgress: 1 };
+          if (decoded.normalizedBlob) {
+            // Reuse the same playable WAV for the library, drop, captions and export.
+            patch.blob = decoded.normalizedBlob;
+            patch.src = URL.createObjectURL(patch.blob);
+            deps.imageUrlRefs.current.add(patch.src);
+            if (deps.imageUrlRefs.current.delete(asset.src)) URL.revokeObjectURL(asset.src);
+          }
           update(asset.id, patch);
-          return onAudioReady?.({ ...asset, ...patch });
+          if (currentProject() && onAudioReady) {
+            // A failed placement must not mark a successfully decoded asset as corrupt.
+            Promise.resolve(onAudioReady({ ...asset, ...patch })).catch(() => {
+              if (currentProject()) deps.notify(deps.t("audioAssetUnavailable"));
+            });
+          }
         }).catch(() => {
-          update(asset.id, { meta: "音频读取失败" });
-          if (onAudioReady) deps.notify(deps.t("audioAssetUnavailable", "音频读取失败"));
+          update(asset.id, { meta: "音频读取失败", preparing: false, prepareProgress: 0, mediaUnavailable: true });
+          if (onAudioReady && currentProject()) deps.notify(deps.t("audioAssetUnavailable", "音频读取失败"));
         });
         return;
       }
@@ -49,7 +64,7 @@ export function useFileUpload(deps) {
           const compatibilityPatch = { meta: deps.t("mediaCompatibilityProcessing"), preparing: true, prepareProgress: 0.16 };
           update(asset.id, compatibilityPatch);
           deps.updateVisualAssetInTimeline(asset.id, compatibilityPatch);
-          deps.notify(deps.t("mediaCompatibilityProcessing"));
+          if (currentProject()) deps.notify(deps.t("mediaCompatibilityProcessing"));
           try {
             let probe = null;
             try {
@@ -70,13 +85,12 @@ export function useFileUpload(deps) {
             const normalizedBlob = await normalizeVideoForEditing(asset.blob, asset.name, { decodedAudioBlob: compatibilityAudioBlob });
             const normalizedSrc = URL.createObjectURL(normalizedBlob); deps.imageUrlRefs.current.add(normalizedSrc);
             applyVideoMetadata({ ...asset, src: normalizedSrc, blob: normalizedBlob, compatibilityAudioBlob }, { probe, backends, originalName: asset.name });
-            deps.notify(deps.t("mediaCompatibilityReady"));
           } catch (error) {
             console.error("Media compatibility fallback failed", error);
-            const failurePatch = { meta: deps.t("mediaCompatibilityFailed"), preparing: false, prepareProgress: 0 };
+            const failurePatch = { meta: deps.t("mediaCompatibilityFailed"), preparing: false, prepareProgress: 0, mediaUnavailable: true };
             update(asset.id, failurePatch);
             deps.updateVisualAssetInTimeline(asset.id, failurePatch);
-            deps.notify(deps.t("mediaCompatibilityFailedHint"));
+            if (currentProject()) deps.notify(deps.t("mediaCompatibilityFailedHint"));
           }
         };
         const applyVideoMetadata = (sourceAsset, compatibility = null) => {
@@ -86,6 +100,13 @@ export function useFileUpload(deps) {
           }
           const video = document.createElement("video"); video.preload = "metadata";
           video.onloadedmetadata = () => {
+            // Some unsupported streams are reported as a successful audio-only
+            // MP4. Never import a blank clip as a valid video.
+            if (!video.videoWidth || !video.videoHeight) {
+              void failed();
+              return;
+            }
+            if (compatibility && currentProject()) deps.notify(deps.t("mediaCompatibilityReady"));
             const duration = Math.min(MAX_TIMELINE_DURATION_SECONDS, Math.max(0.5, video.duration || 1));
             const width = video.videoWidth || 0; const height = video.videoHeight || 0;
             const backendLabel = compatibility?.backends?.probe ? ` · ${compatibility.backends.probe}` : "";
@@ -121,15 +142,17 @@ export function useFileUpload(deps) {
               update(asset.id, failurePatch); deps.updateVisualAssetInTimeline(asset.id, failurePatch);
             });
           };
-          video.onerror = async () => {
+          const failed = async () => {
+            video.onerror = video.onloadedmetadata = null;
             if (compatibility || !shouldProbeWithLibav(asset.blob, { nativeMetadataError: true })) {
-              const failurePatch = { meta: deps.t("mediaCompatibilityFailed"), preparing: false, prepareProgress: 0 };
+              const failurePatch = { meta: deps.t("mediaCompatibilityFailed"), preparing: false, prepareProgress: 0, mediaUnavailable: true };
               update(asset.id, failurePatch);
               deps.updateVisualAssetInTimeline(asset.id, failurePatch);
               return;
             }
             await prepareCompatibleVideo();
           };
+          video.onerror = failed;
           video.src = sourceAsset.src;
         };
         applyVideoMetadata(asset); return;

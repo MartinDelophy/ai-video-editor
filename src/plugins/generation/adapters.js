@@ -3,6 +3,7 @@ import { createComfyUIAdapter } from "./providers/comfyui/adapter.js";
 import { createHaryAIAdapter } from "./providers/haryai/adapter.js";
 import { createImagineArtAdapter } from "./providers/imagineart/adapter.js";
 import { createLooplingAdapter } from "./providers/loopling/adapter.js";
+import { createLiteLLMAdapter } from "./providers/litellm/adapter.js";
 import { createMagicHourAdapter } from "./providers/magichour/adapter.js";
 import { createMartLLMAdapter } from "./providers/martllm/adapter.js";
 import { createStudioRouterAdapter } from "./providers/studiorouter/adapter.js";
@@ -15,6 +16,7 @@ const ADAPTERS = new Map([
   ["haryai", createHaryAIAdapter()],
   ["imagineart", createImagineArtAdapter()],
   ["loopling", createLooplingAdapter()],
+  ["litellm", createLiteLLMAdapter()],
   ["magichour", createMagicHourAdapter()],
   ["martllm", createMartLLMAdapter()],
   ["studiorouter", createStudioRouterAdapter()],

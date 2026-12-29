@@ -21,6 +21,20 @@ const WORKSPACE_PATTERN = /^[a-z0-9][a-z0-9-]{0,62}$/i;
 const API_PATH_PATTERN = /^\/api\/v1\/(?:services\/aigc\/video-generation\/video-synthesis|tasks\/[A-Za-z0-9-]{1,80})$/;
 const FORWARDED_REQUEST_HEADERS = ["authorization", "content-type", "x-dashscope-async"];
 const MAX_BODY = 32 * 1024 * 1024; // a first-frame image may be sent as a base64 data URI
+const MAX_RESULT_REDIRECTS = 5;
+
+// Result files are signed OSS links on Alibaba Cloud storage hosts. Returns the
+// parsed URL when it is one, otherwise null.
+export function parseResultUrl(value) {
+  let target;
+  try {
+    target = new URL(value);
+  } catch {
+    return null;
+  }
+  if (target.protocol !== "https:" || !/(^|\.)aliyuncs\.com$/i.test(target.hostname)) return null;
+  return target;
+}
 
 export function resolveWanHost(region, workspaceId) {
   const entry = WAN_REGIONS[region];
@@ -35,15 +49,8 @@ export function resolveWanHost(region, workspaceId) {
 export function resolveWanTarget(rawUrl) {
   const url = new URL(rawUrl, "http://relay.local");
   if (url.pathname === RESULT_PATH) {
-    let target;
-    try {
-      target = new URL(url.searchParams.get("url") || "");
-    } catch {
-      return null;
-    }
-    // Result files are signed OSS links on Alibaba Cloud storage hosts.
-    if (target.protocol !== "https:" || !/(^|\.)aliyuncs\.com$/i.test(target.hostname)) return null;
-    return { kind: "result", href: target.href };
+    const target = parseResultUrl(url.searchParams.get("url") || "");
+    return target ? { kind: "result", href: target.href } : null;
   }
   if (!url.pathname.startsWith(API_PREFIX)) return null;
   const [region, workspaceId, ...rest] = url.pathname.slice(API_PREFIX.length).split("/");
@@ -62,6 +69,29 @@ async function readBody(req) {
     chunks.push(chunk);
   }
   return chunks.length ? Buffer.concat(chunks) : undefined;
+}
+
+// Downloads a result file, following redirects one hop at a time so every
+// destination is checked against the same Alibaba Cloud allowlist: the relay
+// must never fetch a host it would refuse if the caller had asked for it.
+async function fetchResult(fetchImpl, href) {
+  let current = href;
+  for (let hop = 0; ; hop += 1) {
+    const response = await fetchImpl(current, { method: "GET", headers: {}, redirect: "manual" });
+    if (response.status < 300 || response.status >= 400 || response.status === 304) return response;
+    try { await response.body?.cancel(); } catch { /* the redirect body is not needed */ }
+    const location = response.headers.get("location");
+    let next;
+    try {
+      next = location ? parseResultUrl(new URL(location, current).href) : null;
+    } catch {
+      next = null;
+    }
+    if (!next || hop >= MAX_RESULT_REDIRECTS) {
+      throw Object.assign(new Error("Result redirect rejected."), { status: 502, code: "RelayRejected" });
+    }
+    current = next.href;
+  }
 }
 
 function sendJson(res, status, body) {
@@ -91,7 +121,9 @@ export async function handleWanProxy(req, res, { fetchImpl = fetch } = {}) {
       }
     }
     const body = method === "POST" ? await readBody(req) : undefined;
-    const upstream = await fetchImpl(target.href, { method, headers, body, redirect: target.kind === "result" ? "follow" : "manual" });
+    const upstream = target.kind === "result"
+      ? await fetchResult(fetchImpl, target.href)
+      : await fetchImpl(target.href, { method, headers, body, redirect: "manual" });
     const responseHeaders = { "Cache-Control": "no-store" };
     const type = upstream.headers.get("content-type");
     if (type) responseHeaders["Content-Type"] = type;
@@ -105,8 +137,9 @@ export async function handleWanProxy(req, res, { fetchImpl = fetch } = {}) {
     }
     res.end();
   } catch (error) {
-    if (!res.headersSent) sendJson(res, error?.status || 502, { code: "RelayFailed", message: "Could not reach Alibaba Cloud Model Studio." });
-    else res.end();
+    if (res.headersSent) res.end();
+    else if (error?.code === "RelayRejected") sendJson(res, 502, { code: "RelayRejected", message: "The result download redirected outside Alibaba Cloud, so the relay stopped." });
+    else sendJson(res, error?.status || 502, { code: "RelayFailed", message: "Could not reach Alibaba Cloud Model Studio." });
   }
   return true;
 }

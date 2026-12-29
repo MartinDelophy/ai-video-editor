@@ -10,6 +10,15 @@ export const MEDIA_BACKENDS = Object.freeze({
   FFMPEG: "ffmpeg",
 });
 
+// A drag from a same-origin host window can carry a File from another JS
+// realm. Decode libraries use our realm's Blob constructor. Re-wrap the blob
+// without reading it into an ArrayBuffer, retaining its MIME and filename.
+export function localMediaFile(file) {
+  if (file instanceof Blob) return file;
+  const bytes = Blob.prototype.slice.call(file, 0, file.size, file.type);
+  return new File([bytes], file.name, { type: file.type, lastModified: file.lastModified });
+}
+
 // The compatibility importer can recover a usable WAV even when the original
 // audio codec is unavailable. Never borrow audio from a replaced video.
 export function getSpeechMediaBlob(clip, asset) {

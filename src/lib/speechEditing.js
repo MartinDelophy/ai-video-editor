@@ -1,6 +1,7 @@
 import { MIN_VISUAL_SEGMENT_SECONDS } from "../config/editor.js";
 import { getCaptionTimeline, getTimedSegmentsEnd, getVisualSegmentTimeline, hasExplicitCaptionTiming } from "./timeline.js";
 import { buildSpeechCutReview, canRemovePauses, findPauseCandidates, retainedRanges } from "./silenceRemoval.js";
+import { getSpeechMediaBlob } from "./mediaCompatibility.js";
 import { analyzeVideoPauses, createVideoPauseWorker } from "./sileroVad.js";
 
 const EPS = 1e-6;
@@ -29,8 +30,10 @@ export function speechJoinWindows(videos, cut, checked = [], seconds = 1.5) {
   const cuts = new Map();
   for (const item of [...checked.filter(item => item !== cut), cut]) {
     if (item !== cut && (!item.enabled || item.id === cut.id)) continue;
-    if (!cuts.has(item.clipId)) cuts.set(item.clipId, []);
-    cuts.get(item.clipId).push(item);
+    for (const piece of item.parts || [item]) {
+      if (!cuts.has(piece.clipId)) cuts.set(piece.clipId, []);
+      cuts.get(piece.clipId).push(piece);
+    }
   }
   for (const list of cuts.values()) list.sort((a, b) => a.start - b.start);
   const output = [];
@@ -66,8 +69,30 @@ export function speechJoinWindows(videos, cut, checked = [], seconds = 1.5) {
   return output;
 }
 
-// One local model session per run. Each clip resets the recurrent state,
-// since the next piece may be from another source or a non-contiguous trim.
+// A manual split in an otherwise unedited recording must not reset the VAD
+// in the middle of a word or put two checkboxes on the same pause. Decode a
+// continuous run once. A gap, a real trim or a different source starts anew.
+function continuousSpeechRuns(items) {
+  const runs = [];
+  for (const item of items) {
+    const run = runs.at(-1);
+    const previous = run?.members.at(-1);
+    const a = previous?.clip, b = item.clip;
+    const rate = Number(b.playbackRate) || 1;
+    const sameSource = a && a.assetId === b.assetId && getSpeechMediaBlob(a)
+      && getSpeechMediaBlob(a) === getSpeechMediaBlob(b);
+    if (sameSource && previous.index + 1 === item.index && Math.abs(previous.end - item.start) < EPS
+      && (Number(a.playbackRate) || 1) === rate
+      && Math.abs((Number(a.sourceStart) || 0) + previous.duration * rate - (Number(b.sourceStart) || 0)) < EPS) {
+      run.members.push(item);
+      run.end = item.end;
+      run.duration = run.end - run.start;
+      run.clip = { ...run.clip, duration: run.duration, sourceDuration: run.duration * rate };
+    } else runs.push({ ...item, members: [item] });
+  }
+  return runs;
+}
+
 export async function analyzeSpeechPauses(videos, {
   language, signal, onProgress, analyze = analyzeVideoPauses, createWorker = createVideoPauseWorker,
 }) {
@@ -77,36 +102,70 @@ export async function analyzeSpeechPauses(videos, {
   const worker = createWorker();
   const results = [];
   const total = supported.reduce((sum, item) => sum + item.duration, 0);
-  let elapsed = 0;
+  let elapsed = 0, processed = 0, skipped = videos.length - supported.length;
   try {
-    for (const [index, item] of supported.entries()) {
+    for (const item of continuousSpeechRuns(supported)) {
       signal.throwIfAborted();
       try {
         const probabilities = await analyze(item.clip, {
           worker, language, signal,
-          onProgress: (progress, phase) => onProgress?.((elapsed + progress * item.duration) / total, phase, index + 1, supported.length),
+          onProgress: (progress, phase) => {
+            const time = item.start + progress * item.duration;
+            const piece = item.members.findIndex(member => time < member.end);
+            onProgress?.((elapsed + progress * item.duration) / total, phase,
+              processed + (piece < 0 ? item.members.length : piece + 1), supported.length);
+          },
         });
         signal.throwIfAborted();
         results.push({ ...item, probabilities });
       } catch (error) {
         if (error.code !== "pauseNoAudio") throw error;
+        skipped += item.members.length;
       }
+      processed += item.members.length;
       elapsed += item.duration;
     }
     signal.throwIfAborted();
     if (!results.length) fail("pauseNoAudio");
-    return { results, skipped: videos.length - results.length };
+    return { results, skipped };
   } finally {
     worker.terminate();
   }
 }
 
 export function timelinePauses(results, settings) {
-  return results.flatMap(({ clip, start, probabilities }) =>
-    findPauseCandidates(probabilities, clip, settings).map(item => ({
-      id: clip.id + ":" + item.id, clipId: clip.id, clip, enabled: true,
-      start: start + item.start, end: start + item.end, localStart: item.start, localEnd: item.end,
-    })));
+  const candidates = [];
+  for (const result of results) {
+    const { clip, start, probabilities, members = [result] } = result;
+    let index = 0;
+    for (const item of findPauseCandidates(probabilities, clip, settings)) {
+      const from = start + item.start, to = start + item.end;
+      while (members[index]?.end <= from + EPS) index++;
+      const first = members[index];
+      if (!first) continue;
+      const parts = [];
+      let safe = true;
+      for (let j = index; members[j] && members[j].start < to - EPS; j++) {
+        const span = members[j];
+        const left = Math.max(span.start, from), right = Math.min(span.end, to);
+        // Never drop an entire clip or manufacture a sub-minimum remnant.
+        if ((left < span.start + EPS && right > span.end - EPS)
+          || (left > span.start + EPS && left - span.start < MIN_VISUAL_SEGMENT_SECONDS - EPS)
+          || (right < span.end - EPS && span.end - right < MIN_VISUAL_SEGMENT_SECONDS - EPS)) {
+          safe = false;
+          break;
+        }
+        parts.push({ clipId: span.clip.id, start: left, end: right });
+      }
+      if (!safe || !parts.length) continue;
+      candidates.push({
+        id: clip.id + ":" + item.id, clipId: first.clip.id, clip: first.clip, enabled: true,
+        start: from, end: to, localStart: from - first.start, localEnd: to - first.start,
+        ...(parts.length > 1 ? { parts } : {}),
+      });
+    }
+  }
+  return candidates;
 }
 
 // A match only identifies a caption. Anna supplies no word timestamps, so

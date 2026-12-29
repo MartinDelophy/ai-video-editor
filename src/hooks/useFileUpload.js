@@ -1,7 +1,7 @@
 import { useCallback } from "react";
 import { MAX_TIMELINE_DURATION_SECONDS, SUPPORTED_MEDIA_TYPES } from "../config/editor.js";
 import { decodeWaveform, extractVideoTrackFrames, getVideoTrackImportFrameBudget, normalizeVideoForEditing } from "../lib/media.js";
-import { getMediaFileKind, isSupportedMediaFile, MEDIA_BACKENDS, probeMediaCompatibility, selectMediaBackends, shouldProbeWithLibav } from "../lib/mediaCompatibility.js";
+import { getMediaFileKind, isSupportedMediaFile, localMediaFile, MEDIA_BACKENDS, probeMediaCompatibility, selectMediaBackends, shouldProbeWithLibav } from "../lib/mediaCompatibility.js";
 import { formatClock, formatTime } from "../lib/timeline.js";
 
 export function shouldAutoAddImportedVisual(assets, visualSegments) {
@@ -15,7 +15,8 @@ export function useFileUpload(deps) {
     const mediaFiles = Array.from(files ?? []).filter((file) =>
       SUPPORTED_MEDIA_TYPES.some((type) => file.type.startsWith(type)) || isSupportedMediaFile(file));
     if (!mediaFiles.length) return void deps.notify("请选择图片、视频或音频素材");
-    const assets = mediaFiles.map((file) => {
+    const assets = mediaFiles.map((input) => {
+      const file = localMediaFile(input);
       const src = URL.createObjectURL(file); deps.imageUrlRefs.current.add(src);
       const type = getMediaFileKind(file);
       return { id: crypto.randomUUID(), type, src, name: file.name, meta: "读取中", blob: file,

@@ -166,7 +166,10 @@ export function buildSpeechCutReview(snapshot, runtime, candidates, rippleEditin
   const project = materializeProjectCaptionTimings(snapshot);
   const spans = getVisualSegmentTimeline(runtime.visualSegments);
   const indices = new Map(spans.map((span, index) => [span.id, index]));
-  const cuts = candidates.filter(item => item.enabled !== false).sort((a, b) => a.start - b.start);
+  // One pause can straddle two continuous source pieces. Keep one review
+  // decision, then validate each per-clip range against the live project.
+  const cuts = candidates.filter(item => item.enabled !== false)
+    .flatMap(item => item.parts || [item]).sort((a, b) => a.start - b.start);
   if (!cuts.length) fail("pauseNoSelection");
   if (project.trackLocks?.image || (runtime.sourceAudioBlob && project.sourceAudioLinked !== false && project.trackLocks?.source)) fail("pauseLocked");
   const groups = new Map();

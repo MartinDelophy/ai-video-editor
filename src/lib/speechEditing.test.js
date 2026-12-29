@@ -487,3 +487,54 @@ test("pause review and join audition use the same linked audio trim as transcrip
   assert.equal(main.sourceStart, 10);
   assert.equal(main.blob, movie);
 });
+
+test("a pause split into two short silences stays one audible and reversible edit", async () => {
+  const project = {
+    ...fixture(), captionSegments: [{ id: "b", text: "Second.", start: 3, end: 3.5, visualSegmentId: "b" }],
+    visualSegments: [clip("a", 2, 13), clip("b", 2, 15)], musicSegments: [],
+  };
+  const runtime = { ...project, visualSegments: project.visualSegments.map(item => ({ ...item, blob: movie })) };
+  const videos = speechVideos(runtime.visualSegments);
+  const calls = [];
+  const analysis = await analyzeSpeechPauses(videos, {
+    signal: new AbortController().signal, createWorker: () => ({ terminate() {} }),
+    analyze: async item => {
+      calls.push([item.sourceStart, item.sourceDuration]);
+      const frames = new Float32Array(125).fill(0.99);
+      frames.fill(0, 45, 80); // each side of the cut is quieter for 0.56 s
+      return frames;
+    },
+  });
+  assert.deepEqual(calls, [[13, 4]]);
+  assert.equal(analysis.skipped, 0);
+  const cuts = timelinePauses(analysis.results, { minimum: 0.8, keep: 0.5 });
+  assert.equal(cuts.length, 1);
+  assert.equal(cuts[0].parts.length, 2);
+  assert.equal(cuts[0].parts[0].end, 2);
+  assert.equal(cuts[0].parts[1].start, 2);
+  const windows = speechJoinWindows(videos, cuts[0], cuts);
+  assert.equal(windows.length, 2);
+  assert.ok(Math.abs(windows[0].start + windows[0].duration - 14.69) < 1e-7);
+  assert.ok(Math.abs(windows[1].start - 15.31) < 1e-7);
+  const review = buildSpeechCutReview(project, runtime, cuts, false);
+  assert.ok(Math.abs(review.duration - 3.38) < 1e-7);
+  assert.equal(review.project.visualSegments.length, 2);
+  assert.ok(Math.abs(review.project.visualSegments[1].sourceStart - 15.31) < 1e-7);
+  assert.ok(Math.abs(review.project.captionSegments[0].start - 2.38) < 1e-7);
+  assert.equal(project.visualSegments[1].sourceStart, 15);
+  assert.throws(() => buildSpeechCutReview(project, runtime, [{ ...cuts[0], enabled: false }], false), { code: "pauseNoSelection" });
+});
+
+test("real jump cuts, new audio, excluded clips and speed changes start a new pause analysis", async () => {
+  const a = { ...clip("a", 2, 1), blob: movie };
+  const b = { ...clip("b", 2, 3), blob: movie };
+  for (const list of [[a, { ...b, sourceStart: 5 }], [a, { ...b, blob: new Blob(["other"]) }],
+    [a, { ...b, assetId: "other" }], [a, { ...b, playbackRate: 0.5 }],
+    [a, { id: "gap", type: "image", duration: 2 }, b]]) {
+    const result = await analyzeSpeechPauses(speechVideos(list), {
+      signal: new AbortController().signal, createWorker: () => ({ terminate() {} }),
+      analyze: async () => new Float32Array(62).fill(0.98),
+    });
+    assert.equal(result.results.length, 2);
+  }
+});

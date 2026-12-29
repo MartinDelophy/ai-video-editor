@@ -11,6 +11,16 @@ test("parseSrt still reads SRT files", () => {
   assert.deepEqual(captions.map((caption) => caption.text), ["Hello there", "AT &amp; T"]);
 });
 
+test("SRT comparisons survive import and export alongside formatting tags", () => {
+  const source = "1\n00:00:01,000 --> 00:00:03,000\n2 < 3 and 5 > 4\nx < <b>10</b>\n";
+  const { captions } = parseSrt(source);
+  const expected = "2 < 3 and 5 > 4\nx < 10";
+  assert.equal(captions[0].text, expected);
+  assert.equal(parseSrt(serializeSrt(captions, 4)).captions[0].text, expected);
+  const vtt = "WEBVTT\n\n00:01.000 --> 00:03.000\n<c.red>Count</c> <00:01.500>down\n";
+  assert.equal(parseSrt(vtt).captions[0].text, "Count down");
+});
+
 test("parseSrt reads WebVTT cues without counting metadata blocks as skipped", () => {
   const vtt = [
     "WEBVTT - demo",

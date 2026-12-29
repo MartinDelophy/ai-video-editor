@@ -32,7 +32,8 @@ function decodeVttEntities(text) {
 function cleanSrtText(lines, isVtt) {
   const text = lines.join("\n")
     .replace(/<br\s*\/?>/gi, "\n")
-    .replace(/<[^>]+>/g, "")
+    // Strip tags and WebVTT inline timestamps without swallowing comparisons like "2 < 3 and 5 > 4".
+    .replace(/<(?:\/?[a-z][^<>]*|(?:\d{2,}:)?\d{2}:\d{2}\.\d{3})>/gi, "")
     .replace(/\{\\[^}]+}/g, "");
   return (isVtt ? decodeVttEntities(text) : text).trim();
 }

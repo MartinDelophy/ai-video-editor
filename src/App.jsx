@@ -488,7 +488,7 @@ export function App({ hostSession = null }) {
   const framingPreview = framingEditor && previewVisualSegment?.id === smartFrame.segment?.id;
   const framingOverride = framingPreview ? smartFrame.previewOverride : undefined;
   const canvasRatio = framingPreview && smartFrame.dirty ? smartFrame.previewRatio : ratio;
-  const previewFrameSize = usePreviewFrameSize(previewShellRef, canvasRatio, compactRail);
+  const [previewFrameSize, attachInlinePreview] = usePreviewFrameSize(previewShellRef, canvasRatio.width / canvasRatio.height);
   const previewEffects = framingOverride === undefined || !previewVisualSegment
     ? previewVisualSegment
     : { ...previewVisualSegment, smartFrame: framingOverride || null };
@@ -2277,6 +2277,7 @@ export function App({ hostSession = null }) {
           }}
           t={t}
           previewShellRef={previewShellRef}
+          attachInlinePreview={attachInlinePreview}
           previewCanvasRef={previewCanvasRef}
           previewVideoRef={previewVideoRef}
           onPreviewVideoTimeUpdate={previewVisionBaseAnalysis?.kind === "video-timeline" ? setPreviewVideoMediaTime : undefined}

@@ -1,3 +1,4 @@
+import { usePreviewFrameSize } from "../hooks/usePreviewFrameSize.js";
 import { StudioStart } from "./StudioStart.jsx";
 import { hasRedactions } from "../lib/trackedRedaction.js";
 import { isMaskTransition, maskTransitionAppearance } from "../lib/maskTransitions.js";
@@ -227,6 +228,7 @@ export function PreviewStage({
   proxyBusy = false,
   t,
   previewShellRef,
+  attachInlinePreview,
   previewCanvasRef,
   previewVideoRef,
   onPreviewVideoTimeUpdate,
@@ -349,9 +351,9 @@ export function PreviewStage({
     window.addEventListener("editor-preview-command", handlePreviewCommand);
     return () => window.removeEventListener("editor-preview-command", handlePreviewCommand);
   }, []);
-  const [focusPreviewFrameSize, setFocusPreviewFrameSize] = useState({ width: 0, height: 0 });
   const [previewRatioWidth, previewRatioHeight] = String(previewRatio).split("/").map((value) => Number(value.trim()));
   const previewRatioValue = previewRatioWidth > 0 && previewRatioHeight > 0 ? previewRatioWidth / previewRatioHeight : 16 / 9;
+  const [focusPreviewFrameSize, attachFocusPreview] = usePreviewFrameSize(previewShellRef, previewRatioValue);
   const focusPreviewOrientation = previewRatioValue > 1.1 ? "landscape" : previewRatioValue < 0.9 ? "portrait" : "square";
   const visibleStickers = stickers;
   const hasStickerOverlay = visibleStickers.some((sticker) => sticker?.src || sticker?.text);
@@ -711,30 +713,6 @@ export function PreviewStage({
 
   useEffect(() => {
     if (!isFocusPreviewOpen) return undefined;
-    const shell = previewShellRef.current;
-    if (!shell) return undefined;
-    const updateFocusFrameSize = () => {
-      const style = getComputedStyle(shell);
-      const availableWidth = Math.max(1, shell.clientWidth - parseFloat(style.paddingLeft || 0) - parseFloat(style.paddingRight || 0));
-      const availableHeight = Math.max(1, shell.clientHeight - parseFloat(style.paddingTop || 0) - parseFloat(style.paddingBottom || 0));
-      const [ratioWidth, ratioHeight] = String(previewRatio).split("/").map((value) => Number(value.trim()));
-      const ratio = Math.max(0.01, ratioWidth > 0 && ratioHeight > 0 ? ratioWidth / ratioHeight : 16 / 9);
-      const width = Math.max(1, Math.floor(Math.min(availableWidth, availableHeight * ratio)));
-      const height = Math.max(1, Math.floor(width / ratio));
-      setFocusPreviewFrameSize((current) => current.width === width && current.height === height ? current : { width, height });
-    };
-    updateFocusFrameSize();
-    const observer = window.ResizeObserver ? new ResizeObserver(updateFocusFrameSize) : null;
-    observer?.observe(shell);
-    window.addEventListener("resize", updateFocusFrameSize);
-    return () => {
-      observer?.disconnect();
-      window.removeEventListener("resize", updateFocusFrameSize);
-    };
-  }, [isFocusPreviewOpen, previewRatio, previewShellRef]);
-
-  useEffect(() => {
-    if (!isFocusPreviewOpen) return undefined;
     const handleKeyDown = (event) => {
       if (event.key === "Escape") setIsFocusPreviewOpen(false);
     };
@@ -853,7 +831,7 @@ export function PreviewStage({
         </button>
       </header> : null}
       <div
-        ref={previewShellRef}
+        ref={isFocusPreviewOpen ? attachFocusPreview : attachInlinePreview}
         className={`preview-canvas fit-${fitMode} ${hasPreviewContent ? "" : "is-empty"} ${
           previewVisualSrc && !trackVisibility.image ? "is-image-hidden" : ""
         }`}

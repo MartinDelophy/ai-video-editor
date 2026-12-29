@@ -1183,9 +1183,6 @@ button:disabled {
 .focus-preview-close:active { color: #f3ffff; background: rgba(255, 255, 255, .08); }
 .focus-preview-close:focus-visible { outline: 2px solid #35ead9; outline-offset: -2px; }
 .preview-stage.is-focus-preview .preview-canvas { padding: 12px; }
-.preview-stage.is-focus-preview .preview-empty { width: auto; min-width: min(420px, 78%); }
-.preview-stage.is-focus-preview .preview-empty strong,
-.preview-stage.is-focus-preview .preview-empty span { max-width: min(520px, 82%); text-align: center; }
 .preview-stage.is-focus-preview .preview-frame { box-shadow: 0 20px 64px rgba(0, 0, 0, .5); }
 
 .media-panel {

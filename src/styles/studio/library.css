@@ -74,14 +74,29 @@
   color: #e1e5ea;
   background: var(--studio-float);
 }
-.app-shell .media-panel .drop-zone:is(:hover, .is-dragging, :focus-visible) {
+.app-shell .media-panel .drop-zone:is(:hover, :focus-visible) {
   border-color: var(--editor-active-line);
-  background: var(--editor-active);
+  background-color: #ffffff04;
+  box-shadow: inset 0 1px 0 #ffffff08;
 }
-.app-shell .media-panel .drop-zone:hover svg {
+.app-shell .media-panel .drop-zone.is-dragging {
+  border-color: var(--editor-accent);
+  background-color: var(--editor-active);
+}
+.app-shell .media-panel .drop-zone:is(:hover, .is-dragging, :focus-visible) svg {
   color: var(--editor-accent);
   filter: none;
   transform: none;
+}
+/* Resizing a panel should reveal more items, not stretch a pair of
+   thumbnails across a wide monitor. Keep two columns at narrow widths. */
+@media (min-width: 1280px) {
+  .media-panel :is(.asset-list:not(.sound-library-list), .subject-effect-capability-grid, .smart-hub-grid) {
+    grid-template-columns: repeat(auto-fill, minmax(min(136px, 50% - 5px), 1fr));
+  }
+  .voice-panel .voice-list {
+    grid-template-columns: repeat(auto-fill, minmax(min(152px, 50% - 5px), 1fr));
+  }
 }
 .app-shell .media-panel .asset-list:has(> .empty-state:only-child) {
   padding: 0;
@@ -203,16 +218,16 @@
   background: #ffffff06;
 }
 .voice-panel .studio-ratios button.is-active {
-  color: #e5fffa;
-  background: linear-gradient(145deg, #39474a, #2c383b);
-  border-color: #b8ebdf3b;
+  color: var(--editor-title);
+  background: var(--studio-float);
+  border-color: var(--editor-active-line);
   box-shadow:
-    inset 0 1px 0 #dcffff10,
+    inset 0 1px 0 #ffffff10,
     0 2px 5px #0002;
 }
 .voice-panel .studio-ratios button.is-active i {
   color: var(--editor-accent);
-  background: #a5ebe50b;
+  background: var(--editor-active);
 }
 .studio-shortcuts {
   border-top: 1px solid var(--editor-line);

@@ -64,7 +64,7 @@
 .preview-stage .studio-drop.is-receiving {
   border-color: var(--editor-active-line);
   box-shadow:
-    inset 0 0 32px #b4e7e20d,
+    inset 0 0 32px #ffffff0d,
     0 14px 26px -8px #000c;
 }
 .studio-drop .ripple-field {

@@ -78,6 +78,7 @@ export const WaveformStrip = memo(function WaveformStrip({
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!timeline || !canvas) return undefined;
+    const color = getComputedStyle(canvas).color;
     return observeViewportCanvas(canvas, ({ context: ctx, width, height, offset, fullWidth }) => {
       if (placeholder) return;
       const gain = hidden ? 0 : Math.max(0, Math.min(4, volume));
@@ -104,7 +105,6 @@ export const WaveformStrip = memo(function WaveformStrip({
         ));
         return peak * gain * fadeGain;
       });
-      const color = getComputedStyle(canvas).getPropertyValue("--waveform-color").trim() || "#20d2bf";
       const step = width / count;
       const barWidth = Math.max(1, step - 1);
       amplitudes.forEach((value, i) => {

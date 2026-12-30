@@ -125,7 +125,7 @@
 }
 .transport .playback-controls .icon-button.is-active:hover:enabled {
   color: #171819;
-  background: #fff;
+  background-color: #fff;
 }
 .transport .playback-controls .icon-button:disabled {
   color: #797e86;
@@ -136,7 +136,9 @@
   background: #ffffff0c;
   box-shadow: none;
 }
-@container transport (min-width: 490px) {
+/* Keep the transport centred while either sidebar is dragged. The
+   smallest desktop preview has 372px of usable space inside its insets. */
+@container transport (min-width: 370px) {
   .transport .transport-row {
     position: relative;
     min-height: 37px;
@@ -155,9 +157,17 @@
     max-width: calc(50% - 125px);
   }
 }
+@container transport (min-width: 370px) and (max-width: 489px) {
+  .transport .transport-row > span {
+    font-size: min(12.5px, 2.75cqi);
+  }
+  .transport .transport-row .playback-controls {
+    gap: 5px;
+  }
+}
 @container transport (max-width: 489px) {
   .transport .transport-row .fit-button {
-    max-width: 96px;
+    max-width: 90px;
     padding-inline: 8px;
   }
 }
@@ -179,7 +189,7 @@
   }
   .transport .transport-row > span {
     min-width: 100px;
-    font-size: 11px;
+    font-size: clamp(10.25px, 2.75cqi, 11px);
   }
 }
 .preview-stage.is-focus-preview {

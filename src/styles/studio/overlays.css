@@ -39,7 +39,7 @@
 .popover .menu-list button.is-selected,
 .popover .file-menu-action.is-primary,
 .popover .desktop-menu-items [aria-checked="true"] {
-  color: #e6fff8;
+  color: var(--editor-title);
   background: var(--editor-active);
 }
 :root
@@ -105,7 +105,7 @@
 .export-settings-card .export-settings-heading > span {
   color: var(--editor-accent);
   background: var(--editor-active);
-  border: 1px solid #bdfaf119;
+  border: 1px solid var(--editor-line);
   border-radius: 18px;
   padding: 4px 10px;
   font-weight: 550;
@@ -314,7 +314,7 @@
   border-radius: 10px;
   box-shadow:
     0 0 0 3px var(--editor-active),
-    0 0 20px #9be0d712;
+    0 0 20px var(--editor-active);
 }
 .first-visual-guide .first-visual-guide-demo-box i {
   background: var(--editor-accent);

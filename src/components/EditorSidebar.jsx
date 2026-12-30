@@ -9,6 +9,19 @@ import { createEffectClip } from "../lib/timelineEffects.js";
 import { MediaPanel, ToolPanel } from "./panels.jsx";
 import { PluginCatalogPanel } from "./GenerationPlugins.jsx";
 
+function moveToolReflection(event) {
+  if (event.pointerType === "touch" || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const button = event.currentTarget;
+  const box = button.getBoundingClientRect();
+  button.style.setProperty("--rail-light-x", `${Math.round(100 * (event.clientX - box.left) / box.width)}%`);
+  button.style.setProperty("--rail-light-y", `${Math.round(100 * (event.clientY - box.top) / box.height)}%`);
+}
+
+function clearToolReflection(event) {
+  event.currentTarget.style.removeProperty("--rail-light-x");
+  event.currentTarget.style.removeProperty("--rail-light-y");
+}
+
 export function EditorSidebar({ model: d }) {
   const toolRailRef = useRef(null);
   const toolLabel = (id, label) => {
@@ -81,6 +94,9 @@ export function EditorSidebar({ model: d }) {
               data-tool={id}
               title={toolLabel(id, label)}
               aria-pressed={d.activeTool === id}
+              onPointerMove={d.activeTool === id ? moveToolReflection : undefined}
+              onPointerLeave={clearToolReflection}
+              onPointerCancel={clearToolReflection}
               aria-label={toolLabel(id, label)}
               onClick={() => {
                 d.selectTool(id);

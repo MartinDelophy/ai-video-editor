@@ -53,6 +53,8 @@ import {
   settleTimelineDrag,
 } from "../lib/timelineEdgeAutoScroll.js";
 import { ClickRippleInspector } from "./SubjectEffectsPanel.jsx";
+import { EditorRange } from "./EditorRange.jsx";
+import { formatTime } from "../lib/timeline.js";
 import "./TimelineEffects.css";
 
 const EFFECT_PREVIEW_IMAGES = Object.freeze({
@@ -351,9 +353,12 @@ export function TimelineEffectInspector({
     .sort((a, b) => a - b);
   return (
     <aside
-      ref={panelRef}
       className={`voice-panel timeline-effect-inspector is-special-effect-inspector ${isFaceEffect(clip) ? "is-face-effect-inspector" : ""}`}
     >
+      <header className="effect-inspector-heading">
+        <h3><Sparkle size={16} aria-hidden="true" />{c[clip.effect]}</h3>
+        <span title={c.duration}>{formatTime(clip.duration)}</span>
+      </header>
       {isFaceEffect(clip) ? (
         <div className="face-attachment-status" role="status">
           <CheckCircle size={18} />
@@ -388,260 +393,258 @@ export function TimelineEffectInspector({
           )}
         </div>
       ) : null}
-      <fieldset disabled={locked}>
-        <details className="effect-timing-details">
-          <summary>{c.timing}</summary>
-          <label>
-            {c.start}
-            <input
-              type="number"
-              min="0"
-              max={MAX_TIMELINE_DURATION_SECONDS}
-              step="0.1"
-              value={Number(clip.start.toFixed(2))}
-              onChange={(event) => patch({ start: Number(event.target.value) })}
-            />
-          </label>
-          <label>
-            {c.duration}
-            <input
-              type="number"
-              min="0.1"
-              max={MAX_TIMELINE_DURATION_SECONDS}
-              step="0.1"
-              value={Number(clip.duration.toFixed(2))}
-              onChange={(event) => patch({ duration: Number(event.target.value) })}
-            />
-          </label>
-        </details>
-        {isFaceEffect(clip) ? (
-          <details className="face-alignment-section" open>
-            <summary>
-              {c.alignment}
-              <CaretUp size={14} />
-            </summary>
-            <FaceAlignmentArcs
-              locked={locked}
-              onStart={onAlignmentStart}
-              yaw={{
-                label: c.yaw,
-                tracked: trackedYaw,
-                value: resolved.alignmentYaw || 0,
-                limit: 45,
-                onChange: (value) => updateParameter("alignmentYaw", value),
-                keyframe: keyButton("alignmentYaw", c.yaw),
-              }}
-              pitch={{
-                label: c.pitch,
-                tracked: trackedPitch,
-                value: resolved.alignmentPitch || 0,
-                limit: 30,
-                onChange: (value) => updateParameter("alignmentPitch", value),
-                keyframe: keyButton("alignmentPitch", c.pitch),
-              }}
-            />
-            {faceOption && (
-              <button
-                type="button"
-                className="face-effect-option"
-                aria-pressed={optionEnabled}
-                onClick={() => patch({ [faceOption.key]: !optionEnabled })}
-              >
-                <faceOption.icon size={16} />
-                {c[faceOption.key]}
-              </button>
-            )}
-          </details>
-        ) : null}
-        {usesBeat || clip.effect === "shape-flash" ? <div className="beat-effect-fields">
-          {usesBeat ? <>
-            <label>{c.beatSource}
-              <select value={beat.source} onChange={(event) => patchBeat({ source: event.target.value })}>
-                {BEAT_SOURCES.map((source) => <option key={source} value={source}>{c[source]}</option>)}
-              </select>
-            </label>
-            {beat.source === "tempo" ? <>
-              <label>BPM
-                <BeatTempoInput key={clip.id} bpm={beat.bpm} onChange={(bpm) => patchBeat({ bpm })} />
-              </label>
-              <label>{c.beatDivision}
-                <select value={beat.subdivision} onChange={(event) => patchBeat({ subdivision: Number(event.target.value) })}>
-                  <option value="1">{c.quarter}</option><option value="2">{c.eighth}</option>
+      <div className="effect-inspector-body" ref={panelRef}>
+        <fieldset disabled={locked}>
+          {isFaceEffect(clip) ? (
+            <details className="face-alignment-section" open>
+              <summary>
+                {c.alignment}
+                <CaretUp size={14} />
+              </summary>
+              <FaceAlignmentArcs
+                locked={locked}
+                onStart={onAlignmentStart}
+                yaw={{
+                  label: c.yaw,
+                  tracked: trackedYaw,
+                  value: resolved.alignmentYaw || 0,
+                  limit: 45,
+                  onChange: (value) => updateParameter("alignmentYaw", value),
+                  keyframe: keyButton("alignmentYaw", c.yaw),
+                }}
+                pitch={{
+                  label: c.pitch,
+                  tracked: trackedPitch,
+                  value: resolved.alignmentPitch || 0,
+                  limit: 30,
+                  onChange: (value) => updateParameter("alignmentPitch", value),
+                  keyframe: keyButton("alignmentPitch", c.pitch),
+                }}
+              />
+              {faceOption && (
+                <button
+                  type="button"
+                  className="face-effect-option"
+                  aria-pressed={optionEnabled}
+                  onClick={() => patch({ [faceOption.key]: !optionEnabled })}
+                >
+                  <faceOption.icon size={16} />
+                  {c[faceOption.key]}
+                </button>
+              )}
+            </details>
+          ) : null}
+          {usesBeat || clip.effect === "shape-flash" ? <div className="beat-effect-fields">
+            {usesBeat ? <>
+              <label>{c.beatSource}
+                <select value={beat.source} onChange={(event) => patchBeat({ source: event.target.value })}>
+                  {BEAT_SOURCES.map((source) => <option key={source} value={source}>{c[source]}</option>)}
                 </select>
               </label>
-            </> : null}
-          </> : <label>{c.shape}
-            <select value={clip.shape} onChange={(event) => patch({ shape: event.target.value })}>
-              {FLASH_SHAPES.map((shape) => <option key={shape} value={shape}>{c[shape]}</option>)}
-            </select>
-          </label>}
-        </div> : null}
-        {clip.effect !== "ripple" ? (
-          <label className="effect-intensity-field">
-            {isFaceEffect(clip) ? c.size : c.intensity}
-            {keyButton("intensity", isFaceEffect(clip) ? c.size : c.intensity)}
-            <output>
-              {isFaceEffect(clip)
-                ? (0.7 + resolved.intensity * 0.6).toFixed(2)
-                : `${Math.round(resolved.intensity * 100)}%`}
-            </output>
-            <input
-              type="range"
-              min="0"
-              max="1"
-              step="0.01"
-              value={resolved.intensity}
-              style={{
-                background: `linear-gradient(to right, #6be7df 0%, #6be7df ${resolved.intensity * 100}%, #303940 ${resolved.intensity * 100}%, #303940 100%)`,
-              }}
-              onChange={(event) => updateParameter("intensity", Number(event.target.value))}
-            />
-          </label>
-        ) : null}
-        {["glitch", "halo", "beat-backdrop", "shape-flash", ...REFERENCE_FRAME_EFFECTS].includes(clip.effect) || isFaceEffect(clip) ? (
-          <label className="effect-color-field">
-            {c.color}
-            {keyButton("color", c.color)}
-            <span className="face-color-picker">
-              <input
-                type="color"
-                value={resolved.color}
-                onChange={(event) => updateParameter("color", event.target.value)}
+              {beat.source === "tempo" ? <>
+                <label>BPM
+                  <BeatTempoInput key={clip.id} bpm={beat.bpm} onChange={(bpm) => patchBeat({ bpm })} />
+                </label>
+                <label>{c.beatDivision}
+                  <select value={beat.subdivision} onChange={(event) => patchBeat({ subdivision: Number(event.target.value) })}>
+                    <option value="1">{c.quarter}</option><option value="2">{c.eighth}</option>
+                  </select>
+                </label>
+              </> : null}
+            </> : <label>{c.shape}
+              <select value={clip.shape} onChange={(event) => patch({ shape: event.target.value })}>
+                {FLASH_SHAPES.map((shape) => <option key={shape} value={shape}>{c[shape]}</option>)}
+              </select>
+            </label>}
+          </div> : null}
+          {clip.effect !== "ripple" ? (
+            <label className="effect-intensity-field">
+              {isFaceEffect(clip) ? c.size : c.intensity}
+              {keyButton("intensity", isFaceEffect(clip) ? c.size : c.intensity)}
+              <output>
+                {isFaceEffect(clip)
+                  ? (0.7 + resolved.intensity * 0.6).toFixed(2)
+                  : `${Math.round(resolved.intensity * 100)}%`}
+              </output>
+              <EditorRange
+                aria-label={isFaceEffect(clip) ? c.size : c.intensity}
+                min={0}
+                max={1}
+                step={0.01}
+                value={resolved.intensity}
+                onChange={(event) => updateParameter("intensity", Number(event.target.value))}
               />
-              <CaretDown size={13} />
-            </span>
-          </label>
-        ) : null}
-        <section className="effect-keyframe-section">
-          <span>{t("visualKeyframes")}</span>
-          <button
-            type="button"
-            className="effect-keyframe-add"
-            aria-label={t("visualAddAllKeyframes")}
-            onClick={() => {
-              let next = { ...clip };
-              for (const key of isFaceEffect(clip)
-                ? ["intensity", "color", "alignmentYaw", "alignmentPitch", "alignmentRoll"]
-                : clip.effect === "ripple"
-                  ? ["ripple", "color"]
-                  : ["intensity", "color"]) {
-                if (
-                  !effectPropertyFrames(next, key).some(
-                    (frame) => Math.abs(frame.time - keyTime) < 0.025,
-                  )
-                )
-                  next.parameterKeyframes = toggleEffectKeyframe(next, key, keyTime, resolved[key]);
-              }
-              patch({ parameterKeyframes: next.parameterKeyframes });
-            }}
-          >
-            <Diamond size={14} />
-          </button>
-          <div className="effect-keyframe-rail" aria-label={t("visualKeyframes")}>
-            <input
-              type="range"
-              min="0"
-              max={clip.duration}
-              step="0.01"
-              aria-label={t("visualKeyframes")}
-              value={Math.max(0, Math.min(clip.duration, currentTime - clip.start))}
-              onChange={(event) => onSeek?.(clip.start + Number(event.target.value))}
-            />
-            {frameTimes.map((time) => (
-              <button
-                type="button"
-                key={time}
-                aria-label={`${(time - (clip.sourceOffset || 0)).toFixed(2)}s · ${t("visualKeyframes")}`}
-                onClick={() => onSeek?.(clip.start + time - (clip.sourceOffset || 0))}
-                style={{ left: `${(100 * (time - (clip.sourceOffset || 0))) / clip.duration}%` }}
-              >
-                <Diamond size={13} weight="fill" />
-              </button>
-            ))}
-          </div>
-        </section>
-        {clip.effect === "ripple" ? (
-          <div>
-            <ClickRippleInspector
-              bare
-              t={t}
-              segment={{
-                clickRipple: { ...resolved.ripple, enabled: true, color: resolved.color },
-              }}
-              onChange={(ripple) => {
-                if (ripple.enabled === false) {
-                  setClips((items) => items.filter((item) => item.id !== clip.id));
-                  onClose();
-                } else {
-                  const change = updateEffectParameter(clip, "ripple", keyTime, ripple);
-                  patch({
-                    ...change,
-                    ...updateEffectParameter(
-                      { ...clip, ...change },
-                      "color",
-                      keyTime,
-                      ripple.color || resolved.color,
-                    ),
-                  });
-                }
-              }}
-            />
-          </div>
-        ) : null}
-        <div className="timeline-effect-actions">
-          {isFaceEffect(clip) ? (
+            </label>
+          ) : null}
+          {["glitch", "halo", "beat-backdrop", "shape-flash", ...REFERENCE_FRAME_EFFECTS].includes(clip.effect) || isFaceEffect(clip) ? (
+            <label className="effect-color-field">
+              {c.color}
+              {keyButton("color", c.color)}
+              <span className="face-color-picker">
+                <input
+                  type="color"
+                  value={resolved.color}
+                  onChange={(event) => updateParameter("color", event.target.value)}
+                />
+                <CaretDown size={13} />
+              </span>
+            </label>
+          ) : null}
+          {clip.effect === "ripple" ? (
+            <div>
+              <ClickRippleInspector
+                bare
+                t={t}
+                segment={{
+                  clickRipple: { ...resolved.ripple, enabled: true, color: resolved.color },
+                }}
+                onChange={(ripple) => {
+                  if (ripple.enabled === false) {
+                    setClips((items) => items.filter((item) => item.id !== clip.id));
+                    onClose();
+                  } else {
+                    const change = updateEffectParameter(clip, "ripple", keyTime, ripple);
+                    patch({
+                      ...change,
+                      ...updateEffectParameter(
+                        { ...clip, ...change },
+                        "color",
+                        keyTime,
+                        ripple.color || resolved.color,
+                      ),
+                    });
+                  }
+                }}
+              />
+            </div>
+          ) : null}
+          <section className="effect-keyframe-section">
+            <span>{t("visualKeyframes")}</span>
             <button
               type="button"
-              aria-label={c.reset}
-              onClick={() =>
-                patch({
-                  alignmentYaw: 0,
-                  alignmentPitch: 0,
-                  alignmentRoll: 0,
-                  ...(clip.effect === "glass-butterfly" ? { swapSides: false } : {}),
-                  parameterKeyframes: (clip.parameterKeyframes || [])
-                    .map((frame) => ({
-                      ...frame,
-                      values: Object.fromEntries(
-                        Object.entries(frame.values).filter(
-                          ([key]) => !key.startsWith("alignment"),
-                        ),
-                      ),
-                    }))
-                    .filter((frame) => Object.keys(frame.values).length),
-                })
-              }
+              className="effect-keyframe-add"
+              aria-label={t("visualAddAllKeyframes")}
+              onClick={() => {
+                let next = { ...clip };
+                for (const key of isFaceEffect(clip)
+                  ? ["intensity", "color", "alignmentYaw", "alignmentPitch", "alignmentRoll"]
+                  : clip.effect === "ripple"
+                    ? ["ripple", "color"]
+                    : ["intensity", "color"]) {
+                  if (
+                    !effectPropertyFrames(next, key).some(
+                      (frame) => Math.abs(frame.time - keyTime) < 0.025,
+                    )
+                  )
+                    next.parameterKeyframes = toggleEffectKeyframe(next, key, keyTime, resolved[key]);
+                }
+                patch({ parameterKeyframes: next.parameterKeyframes });
+              }}
             >
-              <ArrowCounterClockwise size={16} />
-              {c.reset}
+              <Diamond size={14} />
             </button>
-          ) : null}
-          <button
-            type="button"
-            onClick={() => {
-              const next = {
-                ...structuredClone(clip),
-                id: crypto.randomUUID(),
-                start: clip.start + clip.duration,
-              };
-              setClips((items) => [...items, next]);
-            }}
-          >
-            <CopySimple size={16} />
-            {t("duplicateClip")}
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              setClips((items) => items.filter((item) => item.id !== clip.id));
-              onClose();
-            }}
-          >
-            <Trash size={16} />
-            {t("delete")}
-          </button>
-        </div>
-      </fieldset>
+            <div className="effect-keyframe-rail" aria-label={t("visualKeyframes")}>
+              <EditorRange
+                min={0}
+                max={clip.duration}
+                step="0.01"
+                aria-label={t("visualKeyframes")}
+                value={Math.max(0, Math.min(clip.duration, currentTime - clip.start))}
+                onChange={(event) => onSeek?.(clip.start + Number(event.target.value))}
+              />
+              {frameTimes.map((time) => (
+                <button
+                  type="button"
+                  key={time}
+                  aria-label={`${(time - (clip.sourceOffset || 0)).toFixed(2)}s · ${t("visualKeyframes")}`}
+                  onClick={() => onSeek?.(clip.start + time - (clip.sourceOffset || 0))}
+                  style={{ left: `${(100 * (time - (clip.sourceOffset || 0))) / clip.duration}%` }}
+                >
+                  <Diamond size={13} weight="fill" />
+                </button>
+              ))}
+            </div>
+          </section>
+          <details className="effect-timing-details">
+            <summary>{c.timing}</summary>
+            <label>
+              {c.start}
+              <input
+                type="number"
+                min="0"
+                max={MAX_TIMELINE_DURATION_SECONDS}
+                step="0.1"
+                value={Number(clip.start.toFixed(2))}
+                onChange={(event) => patch({ start: Number(event.target.value) })}
+              />
+            </label>
+            <label>
+              {c.duration}
+              <input
+                type="number"
+                min="0.1"
+                max={MAX_TIMELINE_DURATION_SECONDS}
+                step="0.1"
+                value={Number(clip.duration.toFixed(2))}
+                onChange={(event) => patch({ duration: Number(event.target.value) })}
+              />
+            </label>
+          </details>
+          <div className="timeline-effect-actions">
+            {isFaceEffect(clip) ? (
+              <button
+                type="button"
+                aria-label={c.reset}
+                onClick={() =>
+                  patch({
+                    alignmentYaw: 0,
+                    alignmentPitch: 0,
+                    alignmentRoll: 0,
+                    ...(clip.effect === "glass-butterfly" ? { swapSides: false } : {}),
+                    parameterKeyframes: (clip.parameterKeyframes || [])
+                      .map((frame) => ({
+                        ...frame,
+                        values: Object.fromEntries(
+                          Object.entries(frame.values).filter(
+                            ([key]) => !key.startsWith("alignment"),
+                          ),
+                        ),
+                      }))
+                      .filter((frame) => Object.keys(frame.values).length),
+                  })
+                }
+              >
+                <ArrowCounterClockwise size={16} />
+                {c.reset}
+              </button>
+            ) : null}
+            <button
+              type="button"
+              onClick={() => {
+                const next = {
+                  ...structuredClone(clip),
+                  id: crypto.randomUUID(),
+                  start: clip.start + clip.duration,
+                };
+                setClips((items) => [...items, next]);
+              }}
+            >
+              <CopySimple size={16} />
+              {t("duplicateClip")}
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setClips((items) => items.filter((item) => item.id !== clip.id));
+                onClose();
+              }}
+            >
+              <Trash size={16} />
+              {t("delete")}
+            </button>
+          </div>
+        </fieldset>
+      </div>
     </aside>
   );
 }

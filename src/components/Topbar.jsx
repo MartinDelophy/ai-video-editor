@@ -43,6 +43,7 @@ import {
   Play,
   ShieldCheck,
   SidebarSimple,
+  Layout,
   X,
   XLogo,
 } from "@phosphor-icons/react";
@@ -195,7 +196,7 @@ export function Topbar({
     desktopSelectAll: SelectionAll, desktopSplit: Scissors, desktopTrim: ArrowsInLineHorizontal,
     desktopSlip: ArrowsHorizontal, desktopSlide: Cursor, desktopSpeed: Gauge, desktopSeparate: SpeakerHigh,
     desktopLink: Link, desktopUnlink: LinkBreak, desktopZoomIn: MagnifyingGlassPlus, desktopZoomOut: MagnifyingGlassMinus,
-    desktopFit: FrameCorners, desktopFullscreen: CornersOut, proxyAuto: Gauge, proxyOriginal: FilmSlate,
+    resetWorkspaceLayout: Layout, desktopFit: FrameCorners, desktopFullscreen: CornersOut, proxyAuto: Gauge, proxyOriginal: FilmSlate,
     proxyCacheManage: Database, proxyCancel: StopCircle, desktopGuide: BookOpen, desktopShortcuts: Keyboard,
     desktopFeedback: Bug, desktopAbout: Info,
   };
@@ -233,6 +234,7 @@ export function Topbar({
       ...(proxyPending ? [item("proxyCancel", () => cancelVideoProxy(proxySource))] : []), null,
       item("proxyCacheManage", () => setShowProxyCache(true)),
       item("desktopFullscreen", () => window.dispatchEvent(new CustomEvent("editor-preview-command", { detail: "fullscreen" })), !hasVisuals),
+      ...(desktopActions.resetLayout ? [item("resetWorkspaceLayout", desktopActions.resetLayout)] : []),
       { key: "proxyExportHint", kind: "note" },
     ] },
     { id: "help", label: t("desktopHelp"), items: [

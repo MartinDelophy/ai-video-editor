@@ -23,8 +23,9 @@ function VideoAudioWaveform({ segment, muted, fadeIn, fadeOut, t }) {
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas || !waveform) return undefined;
+    const color = getComputedStyle(canvas).color;
     return observeViewportCanvas(canvas, ({ context, width, height, offset, fullWidth }) => {
-      context.fillStyle = muted ? "#647a7c" : "#27b6b4";
+      context.fillStyle = color;
       const count = Math.min(2048, Math.max(1, Math.floor(width / 3)));
       const gain = muted ? 0 : Math.max(0, Math.min(4, segment.volume ?? 1));
       for (let i = 0; i < count; i += 1) {
@@ -39,7 +40,6 @@ function VideoAudioWaveform({ segment, muted, fadeIn, fadeOut, t }) {
           fadeOut > 0 ? (1 - position) / fadeOut : 1));
         peak *= fadeGain;
         const amplitude = Math.min(1, peak * gain) * (height - 3);
-        context.fillStyle = muted ? "#647a7c" : "#27b6b4";
         if (amplitude <= 0) continue;
         const barWidth = Math.max(1, width / count - 1);
         context.save();

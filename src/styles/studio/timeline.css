@@ -1,19 +1,82 @@
+@media (min-width: 1280px) and (max-height: 760px) {
+  .app-shell {
+    --timeline-track-row-height: 48px;
+  }
+}
+
 /* Keep the ruler and media in their existing coordinate system. No
    transforms on the scrollports or the editable clips. */
 .app-shell .timeline {
   --timeline-clip-selection-filter: none;
   --playhead-color: #edf1f6;
-  background: #191a1e;
+  background: #1b1d21;
 }
 @media (min-width: 761px) {
   .app-shell .timeline {
     grid-template-rows: 47px minmax(0, 1fr);
   }
+  /* Keep playback centred as the contextual return button appears. */
+  .app-shell .timeline-tools {
+    display: grid;
+    grid-template-columns: minmax(max-content, 1fr) max-content minmax(max-content, 1fr);
+  }
+  .timeline-tools .timeline-icon-group:last-child {
+    justify-self: end;
+  }
+}
+.timeline .timeline-return-playhead {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 10px;
+  border: 1px solid #ffffff20;
+  border-radius: 9px;
+  background: var(--studio-float);
+  box-shadow: var(--studio-raised);
+  color: var(--editor-title);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 530;
+  cursor: pointer;
+}
+.timeline .timeline-return-playhead > svg {
+  display: block;
+  flex: none;
+  color: var(--playhead-color);
+}
+.timeline .timeline-return-playhead:is(:hover, :focus-visible) {
+  border-color: var(--editor-active-line);
+  background: #454545;
+}
+.timeline .timeline-return-playhead:active {
+  background: #29292a;
+  box-shadow: var(--studio-recess);
+}
+@media (min-width: 1280px) and (max-width: 1359px) {
+  .app-shell .timeline-tools {
+    padding-inline: 12px;
+    column-gap: 8px;
+  }
+  .timeline .timeline-segment-tools .timeline-play-button kbd {
+    display: none;
+  }
+}
+@media (max-width: 1279px) {
+  .timeline .timeline-return-playhead {
+    width: 32px;
+    padding: 0;
+  }
+  .timeline .timeline-return-playhead > span {
+    display: none;
+  }
 }
 .app-shell .timeline-tools {
   border-radius: var(--studio-radius) var(--studio-radius) 0 0;
   border-color: #fff1;
-  background: linear-gradient(170deg, #292b2f, #212327 74%);
+  background: linear-gradient(170deg, #292c31, #222429 74%);
   box-shadow: inset 0 1px 0 #ffffff0b;
 }
 .timeline
@@ -24,7 +87,7 @@
     .timeline-marker-trigger,
     .timeline-marker-expand
   ) {
-  color: #bec2ca;
+  color: #c7cbd1;
   box-shadow: none;
 }
 .timeline .timeline-tools :is(.icon-button, .timeline-selection-trigger) {
@@ -53,7 +116,7 @@
 }
 .timeline .timeline-segment-tools > button,
 .timeline .zoom-readout {
-  color: #d7dae1;
+  color: #dddcd9;
   border: 1px solid #ffffff0d;
   border-radius: 9px;
   background: #ffffff07;
@@ -74,9 +137,9 @@
   margin-right: 3px;
 }
 .timeline .timeline-segment-tools .timeline-play-button kbd {
-  background: #0002;
-  color: #ced3d8;
-  box-shadow: inset 0 1px 1px #0002;
+  background: #0006;
+  color: #d3d2d1;
+  box-shadow: inset 0 1px 1px #0006;
   font-family: inherit;
   font-size: 10px;
   letter-spacing: 0.02em;
@@ -86,7 +149,7 @@
   line-height: 1.35;
 }
 .timeline .timeline-segment-tools .timeline-play-button:hover:enabled {
-  background: linear-gradient(145deg, #40444b, #323438);
+  background: linear-gradient(145deg, #414142, #343435);
 }
 .timeline .timeline-segment-tools .timeline-play-button:disabled {
   background: #ffffff08;
@@ -95,21 +158,21 @@
   box-shadow: none;
 }
 .timeline .zoom-readout {
-  color: #b9bec6;
+  color: #bdc3cb;
   font-variant-numeric: tabular-nums;
 }
 .timeline .timeline-board {
   border-radius: 0 0 var(--studio-radius) var(--studio-radius);
   max-height: none;
-  background: #17181b;
+  background: var(--studio-ink);
 }
 .timeline
   :is(.track-labels-ruler-spacer, .timeline-ruler-viewport, .timeline-ruler-canvas, .ruler) {
-  background: #1d1f22;
-  border-color: #ffffff0a;
+  background: #1f2226;
+  border-color: #ffffff0e;
 }
 .timeline .ruler-tick {
-  color: #a9aeb7;
+  color: #b9bec7;
   font-family: inherit;
   font-size: 10.5px;
   font-weight: 480;
@@ -121,34 +184,50 @@
   padding-left: 10px;
 }
 .timeline .ruler-tick::before {
-  background: #565b61;
+  background: #575656;
 }
 .timeline .ruler-tick.is-major::before {
-  background: #979ca3;
+  background: #979694;
 }
 .timeline .track-labels {
-  background: #1e2023;
+  background: #1f2226;
   border-color: #ffffff0c;
 }
 .timeline .track-labels div {
   border-color: #ffffff0c;
-  color: #c0c4cc;
+  color: #c5cad1;
 }
 .timeline .track-labels div.is-selected {
-  background: #ffffff09;
-  color: #f1f3f7;
+  background: color-mix(in srgb, var(--media-color) 10%, transparent);
+  color: var(--editor-title);
+}
+@media (min-width: 761px) {
+  .timeline .track-labels [data-track-kind]:not(.is-track-disabled) .track-name-button::before {
+    content: "";
+    flex: none;
+    width: 3px;
+    height: 1em;
+    border-radius: 2px;
+    background: var(--media-color);
+  }
+  .timeline .track-labels [data-track-kind] .track-name-button {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    min-width: 0;
+  }
 }
 .timeline .track-labels .track-name-button {
   font-weight: 520;
 }
 .timeline .track-labels svg {
-  color: #9ea3ac;
+  color: #a7aeb9;
 }
 .timeline .track-labels button:hover svg {
   color: #fff;
 }
 .timeline .track-labels .is-selected svg {
-  color: #c7cdd3;
+  color: #ced6df;
 }
 .timeline
   :is(
@@ -157,7 +236,7 @@
     .sticker-track,
     .visual-overlay-track,
     .audio-track,
-    .timeline-effect-track
+    .timeline-effect-lane
   ) {
   border-color: #ffffff0b;
 }
@@ -169,14 +248,15 @@
     .sticker-track,
     .visual-overlay-track,
     .audio-track,
-    .timeline-effect-track
-  ).is-selected:not(.is-track-disabled) {
-  background: #ffffff04;
+    .timeline-effect-lane
+  ).is-selected:not(.is-track-disabled, .is-track-locked, .is-drop-target, .is-source-audio-drop-target) {
+  background: color-mix(in srgb, var(--media-color) 4%, transparent);
 }
 .timeline .playhead,
 .timeline .playhead-ruler {
   background: var(--playhead-color);
-  box-shadow: 0 0 0 1px #0002;
+  /* Keep the cursor visible across bright frames and selected clips. */
+  box-shadow: 0 0 0 1px #0c1119b8;
 }
 .timeline .playhead-ruler::after {
   width: 14px;
@@ -191,19 +271,57 @@
 .timeline[data-empty-timeline] .track-scroll .playhead {
   opacity: 0.55;
 }
+.timeline :is(.image-track, .visual-overlay-track, [data-track-kind="image"], [data-track-kind="overlay"]) {
+  --media-color: var(--studio-video);
+}
+.timeline :is(.audio-track, [data-track-kind="audio"], [data-track-kind="source"], [data-track-kind="music"]) {
+  --media-color: var(--studio-audio);
+}
+.timeline :is(.caption-track, [data-track-kind="caption"]) {
+  --media-color: var(--studio-caption);
+}
+.timeline :is(.timeline-effect-lane, .sticker-track, [data-track-kind="effects"], [data-track-kind="sticker"]) {
+  --media-color: var(--studio-effect);
+}
 .timeline .image-track .image-clip.is-video:not(.is-preparing),
 .timeline .visual-overlay-track .visual-overlay-clip.is-video {
-  background-color: #294449;
+  /* Leave the name rail and waveform stable while selecting and scrubbing. */
+  background: var(--studio-video-fill);
   border-radius: 7px;
-  border-color: #80a4a855;
+  border-color: var(--clip-outline, var(--studio-video-edge));
   box-shadow: inset 0 0 0 1px #ffffff05;
 }
-.timeline .video-clip-audio:not(.is-selected) {
-  background: #223a3f;
-  border-top-color: #8ba9ab55;
+.timeline .video-clip-audio canvas {
+  color: var(--studio-audio);
+}
+.timeline .video-clip-audio-status {
+  color: var(--editor-text);
 }
 .timeline :is(.image-clip, .visual-overlay-clip).is-video > .video-clip-name {
-  color: #e5f3f3;
+  color: var(--studio-video-text);
+  font-weight: 530;
+}
+.timeline :is(.image-clip, .visual-overlay-clip).is-video > .clip-mute-toggle {
+  color: var(--studio-audio);
+  background: var(--studio-ink);
+}
+.timeline :is(.image-clip, .visual-overlay-clip).is-video > .clip-mute-toggle:is(:hover, :focus-visible) {
+  color: var(--studio-video-text);
+  background: var(--editor-field);
+  border-color: var(--studio-audio);
+}
+.timeline :is(.image-clip, .visual-overlay-clip).is-video > .image-clip-duration {
+  color: var(--studio-video-text);
+  background: #10151ad9;
+  font-weight: 650;
+}
+.timeline .image-resize-handle::before,
+.timeline .image-resize-handle::after,
+.timeline .visual-overlay-resize {
+  background: var(--clip-outline, var(--studio-audio));
+}
+.timeline :is(.image-clip, .visual-overlay-clip).is-video {
+  --selection-color: var(--studio-video);
 }
 .timeline .image-clip-duration {
   border-radius: 4px;
@@ -214,8 +332,9 @@
   :where(:not(.is-track-locked):not(.is-track-disabled))
   > [data-timeline-segment-track]:is(.is-selected-segment, .is-selected),
 .app-shell .timeline [data-timeline-segment-track][data-range-selected="true"] {
-  border-color: #a6e2dc;
-  outline: 1px solid #b8e8e2;
+  --clip-outline: var(--selection-color, color-mix(in srgb, var(--media-color, var(--editor-accent)) 70%, white));
+  border-color: var(--clip-outline);
+  outline: 1px solid var(--clip-outline);
   outline-offset: -2px;
   box-shadow:
     0 0 0 1px #0004,
@@ -223,7 +342,7 @@
 }
 .app-shell .timeline .mobile-empty-visual-entry {
   border: 1px dashed var(--editor-active-line);
-  background: #9be0d709;
+  background: var(--editor-surface);
   border-radius: 10px;
   color: var(--editor-accent);
 }

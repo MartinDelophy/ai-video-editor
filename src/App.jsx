@@ -20,6 +20,7 @@ import { LanguageIntro } from "./components/LanguageIntro.jsx";
 import { PreviewStage } from "./components/PreviewStage.jsx";
 import { VoicePanel } from "./components/VoicePanel.jsx";
 import { Timeline } from "./components/Timeline.jsx";
+import { WorkspaceDividers } from "./components/WorkspaceDividers.jsx";
 import { Topbar } from "./components/Topbar.jsx";
 import { HostServicePanel } from "./components/HostServicePanel.jsx";
 import { AssetDragPreview, ExportProgressOverlay } from "./components/EditorOverlays.jsx";
@@ -135,6 +136,7 @@ export function App({ hostSession = null }) {
   const [mobilePanel, setMobilePanel] = useState("");
   const [mobilePanelClosing, setMobilePanelClosing] = useState(false);
   const mobilePanelTimerRef = useRef(null);
+  const workspaceLayoutRef = useRef(null);
   const [mobilePanelOrigin, setMobilePanelOrigin] = useState("");
   const [mobileInspectorSection, setMobileInspectorSection] = useState("");
   const [desktopInspectorRequest, setDesktopInspectorRequest] = useState(null);
@@ -530,7 +532,7 @@ export function App({ hostSession = null }) {
   useEffect(() => {
     const updatePreviewVisualFocus = (event) => {
       const target = event.target instanceof Element ? event.target : null;
-      if (target?.closest(".preview-frame")) return;
+      if (target?.closest(".preview-frame, .workspace-divider")) return;
       const clip = target?.closest('[data-timeline-segment-track="image"], [data-timeline-segment-track="overlay"]');
       setPreviewVisualFocus(clip ? `timeline:${clip.dataset.timelineSegmentId}` : "");
     };
@@ -2063,6 +2065,10 @@ export function App({ hostSession = null }) {
         proxySource={previewVisualType === "video" ? previewVisualSrc : ""}
         proxyPlaybackSrc={previewPlaybackSrc}
         desktopActions={{
+          resetLayout: isCompactViewport ? null : () => {
+            workspaceLayoutRef.current?.reset();
+            setCompactRail(false);
+          },
           importMedia: () => fileInputRef.current?.click(),
           duplicate: handleDuplicateTrack, delete: handleDeleteTrack, split: handleCutTrack,
           hasClips: Boolean(visualSegments.length || visualOverlaySegments.length || captionSegments.length || audioSegments.length || stickerSegments.length || musicSegments.length || sourceAudioBlob),
@@ -2586,6 +2592,7 @@ export function App({ hostSession = null }) {
           onOpticalFlowAssetReady={handleOpticalFlowAssetReady}
           generationPlugins={generationPlugins}
         />}
+        {!isCompactViewport && <WorkspaceDividers ref={workspaceLayoutRef} t={t} compactRail={compactRail} />}
       </section>
 
       <Timeline

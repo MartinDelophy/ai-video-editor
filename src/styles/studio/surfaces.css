@@ -1,35 +1,53 @@
 /* Light falls across the chrome from the upper left. Media, effects and
    caption render targets keep their own color space and focus geometry. */
 :root {
-  --studio-base: #111214;
-  --studio-panel: linear-gradient(136deg, #25272b 0%, #1e2023 37%, #1a1b1e 88%);
+  --studio-base: #111315;
+  --studio-ink: #16181b;
+  --studio-surface: #212429;
+  --studio-elevated: #33373e;
+  --studio-mid: #75a9cb;
+  --studio-panel: linear-gradient(136deg, #2b2d33 0%, #222429 37%, #191b1e 88%);
   --studio-panel-edge: #ffffff0a;
   --studio-bevel:
     inset 0 1px 0 #ffffff12, inset 1px 0 0 #ffffff05, inset 0 -1px 0 #00000032, 0 2px 3px #00000029,
     0 9px 22px #00000021;
-  --studio-float: linear-gradient(155deg, #3a3e43, #2a2d31 67%, #27292d);
+  --studio-float: linear-gradient(155deg, #3c4047, #2e3238 67%, #292c32);
   --studio-raised:
     inset 0 1px 0 #ffffff22, inset 1px 0 0 #ffffff06, inset 0 -1px 0 #ffffff04, 0 1px 2px #0006,
     0 4px 8px #0003;
   --studio-recess: inset 0 1px 3px #0004, 0 1px 0 #ffffff0a;
-  --studio-accent-rgb: 155, 224, 215;
+  /* Keep the timeline in the same cool spectrum as the controls. Track
+     labels and thumbnails retain their meaning independently of color. */
+  --studio-accent-rgb: 161, 213, 245;
+  --studio-video: #82c8f4;
+  --studio-audio: #a1d5f5;
+  --studio-caption: #bfc9fa;
+  --studio-effect: #d2b8ed;
+  --studio-video-fill: #2c3945;
+  --studio-video-edge: #516a7e;
+  --studio-video-text: #edf7ff;
+  --studio-audio-fill: #202a33;
+  --studio-caption-fill: linear-gradient(110deg, #414b69, #353e58);
+  --studio-effect-fill: linear-gradient(110deg, #504264, #403650);
   --studio-radius: 18px;
   --studio-gutter: 9px;
   --studio-ease: cubic-bezier(0.22, 0.75, 0.25, 1);
   --editor-inset: 16px;
   --editor-gap: 12px;
   --editor-card-radius: 14px;
+  --editor-control-height: 38px;
   --editor-control-radius: 11px;
-  --editor-title: #f2f3f5;
-  --editor-text: #d5d7dc;
-  --editor-muted: #a2a7b0;
+  --editor-title: #f1f3f6;
+  --editor-text: #dbdfe5;
+  --editor-muted: #abb1ba;
   --editor-line: #ffffff14;
   --editor-surface: #ffffff08;
-  --editor-field: #141619;
+  --editor-field: #15171a;
   --editor-accent: rgb(var(--studio-accent-rgb));
-  --editor-active: rgba(var(--studio-accent-rgb), 0.09);
+  --editor-active: rgba(var(--studio-accent-rgb), 0.075);
   --editor-active-line: rgba(var(--studio-accent-rgb), 0.36);
-  --editor-primary: linear-gradient(155deg, #f9fafb 0%, #e0e4e8 66%, #cfd5da 100%);
+  /* Keep the highlight mounted. Only the opaque base changes on hover. */
+  --editor-primary: linear-gradient(155deg, #ffffffe0, #ffffff5c 66%, #fff0) #cfd5da;
   --editor-warning: #ffd696;
   --scrollbar-thumb: #62676e;
   color: var(--editor-title);
@@ -44,7 +62,7 @@ body,
 }
 .app-shell {
   background:
-    radial-gradient(ellipse at 22% -35%, #2c2f34 0, #191b1e 33%, transparent 64%),
+    radial-gradient(ellipse at 22% -35%, #30333a 0, #1b1d20 33%, transparent 64%),
     var(--studio-base);
 }
 .app-shell .editor-grid {
@@ -133,12 +151,13 @@ body,
   background: #ffffff19;
 }
 .topbar .export-button:enabled:hover {
-  background: #f7f9fb;
+  background-color: #f7f9fb;
+  filter: none;
   color: #07080a;
   box-shadow: 0 3px 10px #0005;
 }
 .topbar .export-button:enabled:active {
-  background: #d7dade;
+  background-color: #bfc5cd;
   box-shadow: var(--studio-recess);
 }
 
@@ -188,43 +207,16 @@ body,
     color: var(--editor-title);
   }
 }
-.app-shell .tool-rail .rail-tool {
-  color: #aeb2bb;
-  border: 0;
-  background: transparent;
-  box-shadow: none;
-  border-radius: 13px;
-}
-.tool-rail .rail-tool span {
-  font-weight: 500;
-}
-.app-shell .tool-rail .rail-tool:is(:hover, :focus-visible) {
-  color: white;
-  background: #ffffff0a;
-}
-.app-shell .tool-rail .rail-tool.is-active {
-  color: #f5f7fa;
-  background: var(--studio-float);
-  box-shadow: var(--studio-raised);
-}
-.app-shell .tool-rail .rail-tool.is-active svg {
-  color: var(--editor-accent);
-}
-.app-shell .tool-rail .rail-tool.is-active span {
-  color: inherit;
-}
 @media (min-width: 1280px) {
   .app-shell {
-    --timeline-panel-height: clamp(218px, 32dvh, 462px);
+    --timeline-panel-height: var(--studio-timeline-size, 38dvh);
     grid-template-rows: 60px minmax(0, 1fr) var(--timeline-panel-height);
   }
   .app-shell .editor-grid {
     --rail-width: clamp(70px, 5.35vw, 82px);
-    grid-template-columns: var(--rail-width) clamp(272px, 21vw, 380px) minmax(0, 1fr) clamp(
-        340px,
-        25vw,
-        460px
-      );
+    grid-template-columns:
+      var(--rail-width) var(--studio-media-width, 21vw)
+      minmax(0, 1fr) var(--studio-inspector-width, 25vw);
   }
   .app-shell .editor-grid.is-compact-rail {
     --rail-width: 50px;
@@ -273,17 +265,10 @@ body,
     --studio-gutter: 11px;
     --studio-radius: 20px;
   }
-  .app-shell .editor-grid {
-    grid-template-columns: var(--rail-width) clamp(340px, 21vw, 400px) minmax(0, 1fr) clamp(
-        390px,
-        24vw,
-        480px
-      );
-  }
 }
 @media (min-width: 1280px) and (max-height: 670px) {
   .app-shell {
-    --timeline-panel-height: clamp(156px, 32dvh, 206px);
+    --timeline-panel-height: var(--studio-timeline-size, clamp(156px, 36dvh, 240px));
     grid-template-rows: 50px minmax(0, 1fr) var(--timeline-panel-height);
   }
 }
@@ -313,5 +298,66 @@ body,
   .topbar .editor-main-menu .project-file-button {
     padding-inline: 5px;
     gap: 4px;
+  }
+}
+
+/* Absolute grid children occupy only the existing gutters. Their hit
+   targets span the whole panel edge without moving the media surfaces. */
+.workspace-divider {
+  display: none;
+}
+@media (min-width: 1280px) {
+  .editor-grid:has(> .preview-stage) .workspace-divider {
+    display: grid;
+    position: absolute;
+    z-index: 3;
+    place-items: center;
+    cursor: col-resize;
+    touch-action: none;
+    user-select: none;
+  }
+  .workspace-divider[aria-orientation="vertical"] {
+    grid-area: 1 / 3 / 2 / 4;
+    inset-block: 0;
+    width: var(--studio-gutter);
+  }
+  .media-divider {
+    left: calc(-1 * var(--studio-gutter));
+  }
+  .inspector-divider {
+    right: calc(-1 * var(--studio-gutter));
+  }
+  .editor-grid .timeline-divider {
+    inset-inline: var(--studio-gutter);
+    bottom: 0;
+    height: var(--studio-gutter);
+  }
+  .editor-grid:has(> .preview-stage) .timeline-divider {
+    cursor: row-resize;
+  }
+  .workspace-divider::before {
+    content: "";
+    width: 3px;
+    height: 38px;
+    border-radius: 3px;
+    background: #ffffff29;
+    transition: background-color 120ms, box-shadow 120ms;
+  }
+  .timeline-divider::before {
+    width: 44px;
+    height: 3px;
+  }
+  .workspace-divider:is(:hover, :focus-visible, :active)::before {
+    background: var(--editor-accent);
+    box-shadow: 0 0 8px rgba(var(--studio-accent-rgb), 0.48);
+  }
+  .workspace-divider:focus-visible {
+    outline: 1px solid var(--editor-active-line);
+    outline-offset: -1px;
+  }
+}
+@media (max-height: 479px) {
+  .editor-grid:has(> .preview-stage) .timeline-divider {
+    display: none;
   }
 }

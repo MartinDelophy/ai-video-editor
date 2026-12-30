@@ -8,7 +8,7 @@
   max-width: calc(100vw - 24px);
   max-height: calc(100dvh - 100px);
   overflow: hidden;
-  border: 1px solid rgba(154, 181, 195, 0.2);
+  border: 1px solid rgba(var(--studio-accent-rgb), 0.2);
   border-radius: 14px;
   background: #12171e;
   color: #eef5f7;
@@ -34,7 +34,7 @@
 }
 
 .timeline-marker-panel :is(button, input, textarea, select):focus-visible {
-  outline: 2px solid var(--desktop-focus, #59eadf);
+  outline: 2px solid var(--desktop-focus, var(--editor-accent));
   outline-offset: 2px;
 }
 
@@ -52,7 +52,7 @@
 }
 
 .timeline-marker-panel :is(input, textarea, select):focus {
-  border-color: rgba(89, 234, 223, 0.5);
+  border-color: rgba(var(--studio-accent-rgb), 0.5);
 }
 
 .timeline-marker-panel :is(input, textarea)[aria-invalid="true"] {
@@ -88,7 +88,7 @@
 
 .timeline-marker-panel-heading > svg {
   flex-shrink: 0;
-  color: #61e9de;
+  color: var(--editor-accent);
 }
 
 .timeline-marker-panel-heading h2 {
@@ -102,8 +102,8 @@
   min-width: 22px;
   padding: 1px 6px;
   border-radius: 5px;
-  background: rgba(89, 234, 223, 0.08);
-  color: #95b8bc;
+  background: rgba(var(--studio-accent-rgb), 0.08);
+  color: var(--editor-accent);
   font-size: var(--desktop-meta, 11px);
   text-align: center;
   font-variant-numeric: tabular-nums;
@@ -152,9 +152,9 @@
   gap: 6px;
   min-height: 32px;
   padding: 6px 8px;
-  border: 1px solid rgba(133, 174, 185, 0.16);
+  border: 1px solid rgba(var(--studio-accent-rgb), 0.16);
   border-radius: 7px;
-  background: rgba(84, 142, 158, 0.07);
+  background: rgba(var(--studio-accent-rgb), 0.07);
   color: #c5d8de;
   font-size: 12px;
   font-weight: 550;
@@ -162,13 +162,13 @@
 
 .timeline-marker-panel-add > button > svg {
   flex-shrink: 0;
-  color: #62c8c4;
+  color: var(--editor-accent);
 }
 
 .timeline-marker-panel-add > button:hover {
-  border-color: var(--desktop-hover-border, rgba(76, 238, 222, 0.34));
-  background: var(--desktop-hover-fill, rgba(53, 234, 217, 0.075));
-  color: #e1fffc;
+  border-color: var(--desktop-hover-border, rgba(var(--studio-accent-rgb), 0.34));
+  background: var(--desktop-hover-fill, rgba(var(--studio-accent-rgb), 0.075));
+  color: var(--editor-title);
 }
 
 .timeline-marker-panel-body {
@@ -255,7 +255,7 @@
 
 .timeline-marker-panel-item > svg {
   margin-top: 1px;
-  color: var(--marker-color, #59eadf);
+  color: var(--marker-color, var(--editor-accent));
 }
 
 .timeline-marker-panel-item:hover {
@@ -263,8 +263,8 @@
 }
 
 .timeline-marker-panel-item.is-selected {
-  border-color: rgba(82, 226, 213, 0.23);
-  background: rgba(67, 215, 207, 0.075);
+  border-color: rgba(var(--studio-accent-rgb), 0.23);
+  background: rgba(var(--studio-accent-rgb), 0.075);
 }
 
 .timeline-marker-panel-item-copy {
@@ -404,12 +404,12 @@
   width: 17px;
   height: 17px;
   border-radius: 50%;
-  background: var(--marker-color, #59eadf);
-  color: #102327;
+  background: var(--marker-color, var(--editor-accent));
+  color: var(--studio-ink);
 }
 
 .timeline-marker-panel-color.is-selected {
-  border-color: var(--marker-color, #59eadf);
+  border-color: var(--marker-color, var(--editor-accent));
 }
 
 .timeline-marker-panel-time-heading {
@@ -427,13 +427,13 @@
   padding: 0;
   border: 0;
   border-radius: 4px;
-  background: rgba(85, 211, 205, 0.06);
-  color: #75b9b9;
+  background: rgba(var(--studio-accent-rgb), 0.06);
+  color: var(--editor-accent);
 }
 
 .timeline-marker-panel-playhead:hover {
-  background: rgba(85, 211, 205, 0.13);
-  color: #9cfff1;
+  background: rgba(var(--studio-accent-rgb), 0.13);
+  color: var(--editor-accent);
 }
 
 .timeline-marker-panel-time {
@@ -495,12 +495,12 @@
 }
 
 .timeline-marker-panel-save {
-  background: #55dfd0;
-  color: #072b2b;
+  background: var(--editor-accent);
+  color: var(--studio-ink);
 }
 
 .timeline-marker-panel-save:hover:not(:disabled) {
-  background: #72eee0;
+  background: var(--editor-accent);
 }
 
 .timeline-marker-panel-export-backdrop {
@@ -522,7 +522,7 @@
   max-height: 100%;
   padding: 16px;
   overflow-y: auto;
-  border: 1px solid rgba(154, 181, 195, 0.2);
+  border: 1px solid rgba(var(--studio-accent-rgb), 0.2);
   border-radius: 12px;
   background: #171d25;
   box-shadow: 0 18px 50px rgba(0, 0, 0, 0.45);
@@ -562,7 +562,7 @@
 .timeline-marker-panel-export-actions > button {
   min-height: 32px;
   padding: 6px 12px;
-  border: 1px solid rgba(133, 174, 185, 0.16);
+  border: 1px solid rgba(var(--studio-accent-rgb), 0.16);
   border-radius: 7px;
   background: transparent;
   color: #c5d8de;
@@ -571,20 +571,20 @@
 }
 
 .timeline-marker-panel-export-actions > button:hover {
-  border-color: var(--desktop-hover-border, rgba(76, 238, 222, 0.34));
-  color: #e1fffc;
+  border-color: var(--desktop-hover-border, rgba(var(--studio-accent-rgb), 0.34));
+  color: var(--editor-title);
 }
 
 .timeline-marker-panel-export-actions > .timeline-marker-panel-export-primary {
   border-color: transparent;
-  background: #55dfd0;
-  color: #072b2b;
+  background: var(--editor-accent);
+  color: var(--studio-ink);
 }
 
 .timeline-marker-panel-export-actions > .timeline-marker-panel-export-primary:hover {
   border-color: transparent;
-  background: #72eee0;
-  color: #072b2b;
+  background: var(--editor-accent);
+  color: var(--studio-ink);
 }
 
 .timeline-marker-panel-export .timeline-marker-panel-import-text {
@@ -610,7 +610,7 @@
   gap: 6px;
   min-height: 30px;
   padding: 5px 10px;
-  border: 1px solid rgba(133, 174, 185, 0.16);
+  border: 1px solid rgba(var(--studio-accent-rgb), 0.16);
   border-radius: 7px;
   background: transparent;
   color: #c5d8de;
@@ -619,8 +619,8 @@
 }
 
 .timeline-marker-panel-import-file > button:hover {
-  border-color: var(--desktop-hover-border, rgba(76, 238, 222, 0.34));
-  color: #e1fffc;
+  border-color: var(--desktop-hover-border, rgba(var(--studio-accent-rgb), 0.34));
+  color: var(--editor-title);
 }
 
 .timeline-marker-panel-import-file > span {

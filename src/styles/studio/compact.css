@@ -1,7 +1,7 @@
 @media (min-width: 761px) and (max-width: 1279px) {
   .app-shell {
     --studio-header-height: 56px;
-    --timeline-panel-height: clamp(156px, 32dvh, 340px);
+    --timeline-panel-height: clamp(156px, 36dvh, 360px);
     grid-template-rows: var(--studio-header-height) minmax(0, 1fr) var(--timeline-panel-height);
     --studio-gutter: 8px;
     --studio-radius: 16px;
@@ -170,7 +170,7 @@
   .app-shell {
     --studio-gutter: 6px;
     --studio-radius: 13px;
-    --timeline-panel-height: clamp(105px, 35dvh, 182px);
+    --timeline-panel-height: var(--studio-timeline-size, clamp(105px, 35dvh, 182px));
     --studio-header-height: 44px;
     grid-template-rows: var(--studio-header-height) minmax(0, 1fr) var(--timeline-panel-height);
   }

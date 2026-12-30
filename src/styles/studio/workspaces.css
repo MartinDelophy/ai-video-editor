@@ -108,12 +108,13 @@
   background: #ffffff0e;
 }
 .voice-panel .voice-card.is-selected {
-  background: linear-gradient(145deg, #334042, #263335);
+  background: var(--studio-float);
   border-color: var(--editor-active-line);
 }
 .voice-panel .voice-card.is-selected .voice-avatar {
+  border-color: var(--editor-accent);
   box-shadow:
-    0 0 0 2px #283234,
+    0 0 0 2px #303237,
     0 0 0 3px var(--editor-accent);
 }
 .voice-panel .audio-preview-wave .audio-preview-toggle {
@@ -123,7 +124,7 @@
   border: 0;
 }
 .voice-panel .audio-preview-wave .audio-preview-toggle:hover {
-  background: #fff;
+  background-color: #fff;
 }
 .voice-panel .voice-filter {
   border-radius: 20px;
@@ -166,12 +167,12 @@
   ) {
   border-color: var(--editor-active-line);
   box-shadow:
-    inset 0 1px 0 #dcffff0e,
+    inset 0 1px 0 #ffffff0e,
     0 3px 9px #0002;
   background-color: var(--editor-active);
 }
 .app-shell .media-panel .plugin-card.is-selected {
-  background: linear-gradient(145deg, #303c3e, #253033);
+  background: var(--studio-float);
 }
 .app-shell .media-panel .plugin-state {
   border: 0;
@@ -179,9 +180,9 @@
   padding: 4px 8px;
 }
 .app-shell .media-panel .plugin-browser-tools :is(input, select):focus {
-  border-color: #a2e0d7b3;
+  border-color: var(--editor-active-line);
   outline: 0;
-  box-shadow: 0 0 0 2px #a2e0d714;
+  box-shadow: 0 0 0 2px var(--editor-active);
 }
 .voice-panel .plugin-connect-view :is(p, small) {
   color: var(--editor-muted);
@@ -189,7 +190,7 @@
 .voice-panel .plugin-secure-note {
   color: var(--editor-text);
   background: var(--editor-active);
-  border: 1px solid #c0eae315;
+  border: 1px solid var(--editor-line);
   border-radius: var(--editor-control-radius);
 }
 .media-panel .subject-outline-entry-copy strong {
@@ -234,8 +235,8 @@
 .voice-panel
   .smart-frame-panel
   button:is([aria-pressed="true"], .is-active):not(:disabled, .sf-key) {
-  color: #dbf6f3;
-  background: linear-gradient(150deg, #384649, #2c393c);
+  color: var(--editor-title);
+  background: var(--studio-float);
   border-color: var(--editor-active-line);
 }
 @media (prefers-reduced-motion: reduce) {
@@ -244,6 +245,30 @@
   }
 }
 
+/* Size the script area against the actual inspector, including manual resizes. */
+@media (min-width: 1280px) {
+  .voice-panel .voice-tab-body:has(.studio-script) {
+    container: narration / size;
+  }
+  .voice-tab-body .field-label[for="script-input"] {
+    margin-top: 4px;
+  }
+  @container narration (max-height: 350px) {
+    .studio-script .studio-script-field textarea {
+      height: clamp(68px, 100cqh - 190px, 134px);
+    }
+  }
+  @container narration (max-height: 270px) {
+    .studio-script .studio-script-field textarea,
+    .studio-script .studio-script-ghost {
+      padding-block: 9px;
+    }
+    .voice-list .voice-card {
+      min-height: 59px;
+      padding-block: 7px;
+    }
+  }
+}
 .studio-script .studio-script-field {
   position: relative;
   isolation: isolate;
@@ -368,7 +393,7 @@
 }
 .voice-panel
   :is(.caption-context-empty, .auto-edit-intro, .smart-frame-intro, .visual-editor-heading)
-  svg,
+  > svg,
 .media-panel .plugin-catalog-heading svg {
   color: var(--editor-accent);
 }
@@ -378,14 +403,14 @@
   border-radius: var(--editor-card-radius);
 }
 .media-panel .smart-hub-grid button svg {
-  color: #c4dad9;
-  border-color: #e7ffff1a;
-  background: #24282a8c;
+  color: var(--editor-text);
+  border-color: #ffffff1a;
+  background: #24262a8c;
   border-radius: 11px;
 }
 .media-panel .smart-hub-grid button:is(:hover, .is-active) svg {
   color: var(--editor-accent);
-  background: #364445;
+  background: #383b41;
   border-color: var(--editor-active-line);
   box-shadow: var(--studio-raised);
 }

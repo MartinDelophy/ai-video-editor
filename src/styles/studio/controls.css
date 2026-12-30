@@ -100,7 +100,7 @@
     .preview-start
   )
   :is(button, input, textarea, a, select, [role="button"]):focus-visible {
-  outline: 2px solid #b2e7df;
+  outline: 2px solid var(--editor-accent);
   outline-offset: 2px;
 }
 :root
@@ -131,8 +131,8 @@
   letter-spacing: -0.012em;
 }
 :root .panel-title-row .status-pill:not(.is-unavailable):not(.is-inactive) {
-  border: 1px solid #b4e9e411;
-  background: #9fe9dd0f;
+  border: 1px solid var(--editor-line);
+  background: var(--editor-surface);
   border-radius: 30px;
   padding: 5px 9px;
   color: var(--editor-accent);
@@ -219,7 +219,7 @@
     --range-shadow: 0 1px 2px #0006, 0 0 0 1px #0002;
   }
   :root input.studio-range:enabled:is(:hover, :focus-visible, :active) {
-    --range-knob: linear-gradient(#defff9, var(--editor-accent));
+    --range-knob: linear-gradient(#fff, var(--editor-accent));
     --range-shadow: 0 1px 3px #0005, 0 0 0 4px rgba(var(--studio-accent-rgb), 0.12);
   }
   .studio-range::-webkit-slider-runnable-track {
@@ -329,17 +329,11 @@
   box-shadow: none;
 }
 @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  /* A translated hit area can toggle :hover at its bottom edge. */
   :root
-    :is(
-      .panel-primary,
-      .export-confirm-button,
-      .generate-button,
-      .panel-secondary,
-      .plugin-button,
-      .preview-button,
-      .export-button
-    ):enabled:hover {
-    transform: translateY(-1px);
+    :is(.media-panel, .voice-panel, .popover, dialog, .tool-panel)
+    :is(.panel-primary, .export-confirm-button, .generate-button, .plugin-button.primary):enabled:hover {
+    background-color: #f7f9fb;
   }
   :root
     :is(
@@ -358,7 +352,7 @@
       transform 0.2s var(--studio-ease),
       color 0.2s;
   }
-  .app-shell .tool-rail .rail-tool:hover svg {
+  .app-shell .tool-rail .rail-tool:not(.is-active):hover svg {
     transform: translateY(-1px);
   }
 }

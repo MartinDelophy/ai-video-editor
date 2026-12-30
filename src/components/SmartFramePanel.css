@@ -103,7 +103,7 @@
 }
 .smart-frame-panel :is(.sf-modes, .sf-presets, .sf-motions, .sf-key-editor) button:enabled:hover {
   color: var(--sf-fg);
-  background: rgba(174, 212, 229, 0.08);
+  background: rgba(var(--studio-accent-rgb), 0.08);
 }
 .smart-frame-panel button[aria-pressed="true"]:not(.smart-frame-compare button),
 .smart-frame-panel .sf-key-editor button.is-active {

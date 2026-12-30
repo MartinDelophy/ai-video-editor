@@ -1935,9 +1935,9 @@ export function Timeline({
       rulerScaleZoom,
       rulerVisibleStart,
       rulerVisibleEnd,
-      { minimumMajorStep: mobileRulerMinimumMajorStep },
+      { minimumMajorStep: mobileRulerMinimumMajorStep, secondsPerPixel },
     ),
-    [timelineDuration, rulerScaleZoom, mobileRulerMinimumMajorStep, rulerVisibleEnd, rulerVisibleStart],
+    [timelineDuration, rulerScaleZoom, mobileRulerMinimumMajorStep, secondsPerPixel, rulerVisibleEnd, rulerVisibleStart],
   );
   const zoomReadout = getTimelineZoomLabel(localTimelineZoom);
   const fitTimelineZoom = getTimelineAutoFitZoom(timelineDuration, 0.9);
@@ -3320,6 +3320,7 @@ export function Timeline({
                   !rowVisible ? "is-track-disabled" : ""
                 } ${rowLocked ? "is-track-locked" : ""}`}
                 key={rowId}
+                data-track-kind={track}
                 onContextMenu={rowVisible ? (event) => showTrackContextMenu(event, track, "", visibilityKey, lockKey) : undefined}
               >
               <button

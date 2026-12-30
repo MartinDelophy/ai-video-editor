@@ -1,0 +1,99 @@
+.app-shell .tool-rail .rail-tool {
+  color: #aeb2bb;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  border-radius: 13px;
+}
+.tool-rail .rail-tool span {
+  font-weight: 500;
+  color: inherit;
+}
+.app-shell .tool-rail .rail-tool:is(:hover, :focus-visible) {
+  color: white;
+  background: #ffffff0a;
+}
+
+/* Move only the light on the selected lens. Its content and hit box never
+   follow the pointer. Registering the positions softens entry and exit. */
+@property --rail-light-x {
+  syntax: "<percentage>";
+  initial-value: 22%;
+  inherits: true;
+}
+@property --rail-light-y {
+  syntax: "<percentage>";
+  initial-value: 4%;
+  inherits: true;
+}
+.app-shell .tool-rail .rail-tool.is-active {
+  position: relative;
+  isolation: isolate;
+  color: #fff;
+  filter: none;
+  background: transparent;
+  text-shadow: 0 1px 2px #0008;
+}
+.tool-rail .rail-tool.is-active::before,
+.tool-rail .rail-tool.is-active::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  pointer-events: none;
+}
+.tool-rail .rail-tool.is-active::before {
+  background:
+    radial-gradient(ellipse 84% 76% at var(--rail-light-x) var(--rail-light-y), #ffffff17, transparent),
+    radial-gradient(ellipse 85% 35% at 65% 107%, #ffffff63, transparent),
+    radial-gradient(ellipse 73% 20% at 34% 0%, #ffffff3b, transparent),
+    linear-gradient(165deg, #ffffff21, #ffffff08 47%, #ffffff0e);
+  -webkit-backdrop-filter: blur(3px) brightness(1.15);
+  backdrop-filter: blur(3px) brightness(1.15);
+  box-shadow:
+    inset 0 1px 1px #ffffff55, inset 0 -1px 1px #ffffff44,
+    inset 0 0 4px #ffffff38, inset 0 0 4px 3px #0003,
+    0 1px 2px #0008, 0 4px 8px #0004;
+}
+.tool-rail .rail-tool.is-active::after {
+  padding: 1px;
+  background:
+    radial-gradient(ellipse 50% 70% at var(--rail-light-x) var(--rail-light-y), white, transparent),
+    radial-gradient(ellipse 55% 65% at calc(100% - var(--rail-light-x)) calc(100% - var(--rail-light-y)), #ffffffc9, transparent),
+    linear-gradient(135deg, white 4%, #ffffff1f 24%, #ffffff13 65%, #ffffffed 95%);
+  -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  mask-composite: exclude;
+}
+.tool-rail .rail-tool.is-active:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .tool-rail .rail-tool.is-active::before,
+  .tool-rail .rail-tool.is-active::after {
+    transition:
+      --rail-light-x 150ms ease-out,
+      --rail-light-y 150ms ease-out,
+      transform 340ms cubic-bezier(.22, 1.55, .38, 1);
+  }
+  .tool-rail .rail-tool.is-active:active::before,
+  .tool-rail .rail-tool.is-active:active::after {
+    transform: scale(.95, .94);
+    transition-duration: 90ms;
+  }
+}
+@media (prefers-reduced-transparency: reduce), (forced-colors: active) {
+  .app-shell .tool-rail .rail-tool.is-active {
+    background: #414141;
+    outline: 1px solid currentColor;
+    outline-offset: -1px;
+    text-shadow: none;
+  }
+  .tool-rail .rail-tool.is-active::before,
+  .tool-rail .rail-tool.is-active::after {
+    content: none;
+  }
+}

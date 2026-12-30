@@ -1,24 +1,5 @@
 /* Editing controls share geometry and state colors. Timeline handles, icons,
    canvas transforms and the compact transport keep their own hit targets. */
-:root {
-  --editor-gap: 12px;
-  --editor-inset: 16px;
-  --editor-card-radius: 10px;
-  --editor-control-radius: 8px;
-  --editor-control-height: 38px;
-  --editor-title: #edf5f7;
-  --editor-text: #c8d5db;
-  --editor-muted: #9caeb9;
-  --editor-line: #ffffff1c;
-  --editor-surface: #ffffff09;
-  --editor-field: #0f141a;
-  --editor-accent: #59e9da;
-  --editor-active: #35ead916;
-  --editor-active-line: #46e5d965;
-  --editor-primary: linear-gradient(120deg, #80eddf, #42d8ca);
-  --editor-warning: #ffd191;
-}
-
 @media (min-width: 1280px) {
   .app-shell :is(.media-panel, .voice-panel) { padding: var(--editor-inset); }
   .app-shell .media-panel { padding: 12px; }
@@ -83,7 +64,7 @@
 .export-confirm-button:not(:disabled) {
   border-color: transparent;
   background: var(--editor-primary);
-  color: #071b1c;
+  color: var(--studio-ink);
   font-weight: 750;
   box-shadow: none;
 }
@@ -227,7 +208,7 @@
   border: 1px solid var(--editor-line);
   background: var(--editor-surface);
 }
-.sentence-review { background: #35ead909; border-color: var(--editor-active-line); }
+.sentence-review { background: rgba(var(--studio-accent-rgb), 0.035); border-color: var(--editor-active-line); }
 .sentence-cut { scroll-margin-block: 10px; }
 .sentence-review header { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .sentence-review output, .sentence-range, .cut-impact { color: var(--editor-accent); font-variant-numeric: tabular-nums; }

@@ -140,7 +140,7 @@
   background-color: #ffffff0d;
 }
 .language-grid .language-preferred:enabled:hover {
-  background: #fff;
+  background-color: #fff;
 }
 .language-grid button:enabled:active {
   box-shadow: var(--studio-recess);

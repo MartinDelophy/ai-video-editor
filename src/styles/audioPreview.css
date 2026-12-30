@@ -4,8 +4,8 @@
   min-width: 0;
   margin-block: 12px 16px;
   padding: 12px 14px;
-  background: linear-gradient(145deg, #35ead909, transparent 68%), #161d23;
-  border: 1px solid #85cbc72e;
+  background: linear-gradient(145deg, rgba(var(--studio-accent-rgb), 0.035), transparent 68%), var(--studio-surface);
+  border: 1px solid rgba(var(--studio-accent-rgb), 0.18);
   border-radius: var(--editor-card-radius);
 }
 .voice-sample-preview > header {
@@ -74,7 +74,7 @@
   background: var(--editor-active);
   color: var(--editor-accent);
 }
-.audio-preview-player .audio-preview-toggle:hover { background: #35ead934; }
+.audio-preview-player .audio-preview-toggle:hover { background: rgba(var(--studio-accent-rgb), 0.204); }
 .audio-preview-position {
   position: relative;
   flex: 1;
@@ -84,7 +84,7 @@
   align-items: center;
   overflow: hidden;
 }
-.audio-preview-position svg { width: 100%; height: 30px; stroke: #4f9d9e; stroke-width: 2.35; stroke-linecap: round; }
+.audio-preview-position svg { width: 100%; height: 30px; stroke: var(--editor-muted); stroke-width: 2.35; stroke-linecap: round; }
 .audio-preview-position .played { clip-path: inset(0 calc(100% - var(--played)) 0 0); stroke: var(--editor-accent); }
 .audio-preview-position i {
   height: 4px;
@@ -100,7 +100,7 @@
   bottom: 3px;
   width: 2px;
   border-radius: 2px;
-  background: #dafbf8;
+  background: var(--editor-title);
 }
 .audio-preview-position:has(i)::after { top: 12px; bottom: 12px; width: 4px; }
 .audio-preview-position input {
@@ -122,7 +122,7 @@
 }
 .audio-preview-controls time b { font-weight: 600; color: var(--editor-title); }
 .audio-preview-controls select { text-align: center; text-align-last: center; font-size: 11px; width: 42px; background: var(--editor-surface); }
-.audio-preview-controls select option { background: #192127; }
+.audio-preview-controls select option { background: var(--studio-surface); }
 .audio-preview-controls input { width: 24%; min-width: 0; height: 24px; margin: 0; accent-color: var(--editor-accent); cursor: pointer; }
 @container (max-width: 248px) {
   .audio-preview-controls { gap: 4px; flex-wrap: wrap; }

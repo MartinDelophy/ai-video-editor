@@ -153,7 +153,7 @@ function restoreSnapshot(snapshot, d) {
     return blobUrls.get(blob);
   };
   const visuals = [...(d.visualSegments || []), ...(d.visualOverlaySegments || [])];
-  const liveVisuals = new Map(visuals.map(clip => [clip.id, clip]));
+  const liveSources = new Map(visuals.map(clip => [clip.src, clip.blob]));
   const media = [...(d.userAssets || []), ...visuals];
   const restoreAsset = (saved) => {
     // Decode progress and filmstrip refinements belong to the media, not the
@@ -166,9 +166,8 @@ function restoreSnapshot(snapshot, d) {
     if (!item.blob) return { ...item };
     // Analysis keys include the source URL. Keep it across parameter-only
     // undo/redo, but never resurrect an old URL or reuse it for another blob.
-    const live = liveVisuals.get(item.id);
-    const sameSource = item.src && live?.blob === item.blob &&
-      live.src === item.src && d.imageUrlRefs.current.has(item.src);
+    const sameSource = item.src && liveSources.get(item.src) === item.blob &&
+      d.imageUrlRefs.current.has(item.src);
     const nextUrl = sameSource ? item.src : getBlobUrl(item.blob);
     if (nextUrl) d.imageUrlRefs.current.add(nextUrl);
     return { ...item, src: item.src ? nextUrl : item.src, url: item.url ? nextUrl : item.url };

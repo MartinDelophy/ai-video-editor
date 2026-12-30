@@ -1928,6 +1928,7 @@ export function VoicePanel({
         {isLineArtContext ? <LineArtPanel t={t} segment={effectSegment} localTime={lineArtLocalTime} onAssetReady={onLineArtAssetReady} /> : null}
         {isCinematicDepthContext ? <CinematicDepthPanel
           relight={effectsPanelMode === "relight"}
+          overlay={selectedTrack === "overlay" && Boolean(selectedVisualOverlay)}
           depthMap={effectsPanelMode === "depth-map"}
           t={t}
           segment={effectSegment}

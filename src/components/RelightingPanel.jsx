@@ -1,6 +1,6 @@
 import { EditorRange } from "./EditorRange.jsx";
 import { useContext, useEffect, useEffectEvent, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
-import { RelightColorContext } from "../lib/relightColorPreview.js";
+import { getRelightClipKey, RelightColorContext } from "../lib/relightColorPreview.js";
 import { ArrowCounterClockwise, CheckCircle, CircleNotch, Eye, Sun } from "@phosphor-icons/react";
 import { getDepthAnalysisSignature, normalizeCinematicDepth } from "../lib/depthOfField.js";
 import { RelightSphere } from "./RelightSphere.jsx";
@@ -53,11 +53,12 @@ function RelightColorInput({ id, color, label, active, onCommit }) {
   return <input ref={ref} type="color" aria-label={label} defaultValue={color} />;
 }
 
-export function RelightingPanel({ t, segment, analysis, job, onAnalyze, onCancel, onChange }) {
+export function RelightingPanel({ t, segment, overlay, analysis, job, onAnalyze, onCancel, onChange }) {
   const effect = normalizeCinematicDepth(segment?.cinematicDepth);
   const light = effect.relight;
+  const relightKey = getRelightClipKey(segment?.id, overlay);
   const preview = useContext(RelightColorContext);
-  const tint = useSyncExternalStore(preview.subscribe, () => preview.read(segment?.id) ?? light.color);
+  const tint = useSyncExternalStore(preview.subscribe, () => preview.read(relightKey) ?? light.color);
   const ready = analysis?.complete === true && (!analysis.signature || analysis.signature === getDepthAnalysisSignature(segment, effect.quality));
   const running = Boolean(job?.running);
   const editable = ready && !running && Boolean(onChange);
@@ -68,9 +69,9 @@ export function RelightingPanel({ t, segment, analysis, job, onAnalyze, onCancel
     const visibility = () => { if (document.hidden) release(); };
     document.addEventListener("visibilitychange", visibility);
     return () => { window.removeEventListener("blur", release); document.removeEventListener("visibilitychange", visibility); setRelightCompare(null); };
-  }, [segment?.id]);
+  }, [relightKey]);
   const update = (patch) => onChange?.({ ...effect, output: "relight", enabled: ready && !running, relight: { ...light, ...patch } });
-  const compare = (pressed) => { setHolding(pressed); setRelightCompare(pressed ? segment?.id : null); };
+  const compare = (pressed) => { setHolding(pressed); setRelightCompare(pressed ? relightKey : null); };
   return <div className="relight-panel"><div className="relight-scroll">
     <label className="relight-enable"><Sun size={19} /><strong>{t("relightEnable")}</strong><input type="checkbox" checked={effect.enabled && effect.output === "relight"} disabled={!editable} onChange={(event) => onChange?.({ ...effect, output: "relight", enabled: event.target.checked })} /></label>
     <div className="relight-status"><span>{ready ? <CheckCircle size={16} weight="fill" /> : <CircleNotch size={16} className={running ? "is-spinning" : ""} />}{t(ready ? "relightReady" : "depthAnalysisNeeded")}</span>{editable ? <button type="button" onClick={() => onAnalyze?.({ output: "relight", reanalyze: true })}>{t("depthReanalyze")}</button> : null}</div>
@@ -87,8 +88,8 @@ export function RelightingPanel({ t, segment, analysis, job, onAnalyze, onCancel
       <div className="relight-color">
         <strong>{t("relightColor")}</strong>
         <RelightColorInput
-          key={segment?.id}
-          id={segment?.id}
+          key={`${relightKey}:${segment?.src}`}
+          id={relightKey}
           label={t("relightColor")}
           color={light.color}
           active={effect.enabled && effect.output === "relight" && editable}

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { createRelightColorPreview } from "./relightColorPreview.js";
+import { createRelightColorPreview, getRelightClipKey } from "./relightColorPreview.js";
 import { DEFAULT_RELIGHT, repaintRelightColor, renderRelighting } from "./videoRelighting.js";
 
 function frameClock() {
@@ -17,6 +17,14 @@ function frameClock() {
     },
   };
 }
+
+test("an imported overlay can share an ID without sharing the main clip's tint", () => {
+  const preview = createRelightColorPreview(frameClock());
+  preview.stage(getRelightClipKey("same", true), "#8642ce");
+  assert.equal(preview.read(getRelightClipKey("same")), undefined);
+  assert.equal(preview.read(getRelightClipKey("same", true)), "#8642ce");
+  assert.equal(getRelightClipKey(undefined), null);
+});
 
 test("a color drag paints only the newest tint per frame in the owning editor", () => {
   const clock = frameClock();

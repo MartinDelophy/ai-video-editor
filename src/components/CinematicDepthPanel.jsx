@@ -14,7 +14,7 @@ function DepthRange({ label, value, min, max, step, display, low, high, onChange
   );
 }
 
-export function CinematicDepthPanel({ t, segment, analysis, job, onAnalyze, onCancel, onChange, depthMap = false, relight = false }) {
+export function CinematicDepthPanel({ t, segment, analysis, job, onAnalyze, onCancel, onChange, depthMap = false, relight = false, overlay = false }) {
   const effect = normalizeCinematicDepth(segment?.cinematicDepth);
   const preview = analysis?.samples?.[Math.max(0, analysis.samples.length - 1)] || null;
   const running = Boolean(job?.running);
@@ -29,7 +29,7 @@ export function CinematicDepthPanel({ t, segment, analysis, job, onAnalyze, onCa
     onChange?.({ ...effect, output, enabled, ...patch });
   };
 
-  if (relight) return <RelightingPanel {...{ t, segment, analysis, job, onAnalyze, onCancel, onChange }} />;
+  if (relight) return <RelightingPanel {...{ t, segment, overlay, analysis, job, onAnalyze, onCancel, onChange }} />;
 
   return (
     <div className="cinematic-depth-panel">

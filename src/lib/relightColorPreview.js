@@ -4,6 +4,11 @@ import { createContext } from "react";
 // see picker input. Committed project state remains the source for exports.
 export const RelightColorContext = createContext(null);
 
+// Imported projects can reuse an ID across main and picture-in-picture tracks.
+export function getRelightClipKey(id, overlay = false) {
+  return id == null ? null : `${overlay ? "overlay" : "image"}:${id}`;
+}
+
 export function createRelightColorPreview(view = globalThis) {
   const listeners = new Set();
   let draft = null;

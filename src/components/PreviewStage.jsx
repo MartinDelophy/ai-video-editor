@@ -8,7 +8,7 @@ import { cancelVideoProxy } from "../lib/videoProxy.js";
 import { useVideoProxyController, useVideoProxySource } from "../hooks/useVideoProxy.js";
 import { cancelLatestVideoFrameRequest, requestLatestVideoFrame } from "../lib/videoFrameSync.js";
 import { repaintRelightColor, useRelightCompare } from "../lib/videoRelighting.js";
-import { RelightColorContext } from "../lib/relightColorPreview.js";
+import { getRelightClipKey, RelightColorContext } from "../lib/relightColorPreview.js";
 import { Fragment, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import {
@@ -149,6 +149,13 @@ function PreparedPreviewVideo({ activeRef, prepareTime, src, onLoadedMetadata, .
   return <video {...props} ref={attach} src={src} onLoadedMetadata={onLoadedMetadata} />;
 }
 
+function depthSourceReady(source) {
+  if (!source || (source.currentSrc && source.currentSrc !== source.src)) return false;
+  return source.tagName === "VIDEO"
+    ? !source.seeking && source.readyState >= 2
+    : source.complete && source.naturalWidth > 0;
+}
+
 // A subscription belongs to one successfully rendered frame. Seeking,
 // replacing the source, comparing or changing the effect tears it down.
 function drawDepthPreview(preview, id, context, source, canvas, options) {
@@ -177,7 +184,8 @@ function VisualOverlayMedia({ overlay, src, style, isPlaying, localTime, timelin
   const imageRef = useRef(null);
   const canvasRef = useRef(null);
   const relightPreview = useContext(RelightColorContext);
-  const comparing = useRelightCompare(overlay.id);
+  const relightKey = getRelightClipKey(overlay.id, true);
+  const comparing = useRelightCompare(relightKey);
   const depthEffect = useMemo(() => normalizeCinematicDepth({ ...overlay.cinematicDepth, enabled: comparing && overlay.cinematicDepth?.output === "relight" ? false : overlay.cinematicDepth?.enabled }), [overlay.cinematicDepth, comparing]);
   const parallaxEffect = useMemo(() => normalizePhotoParallax(overlay.photoParallax), [overlay.photoParallax]);
   const depthUrl = overlay.depthAnalysis?.depthUrl || "";
@@ -209,7 +217,7 @@ function VisualOverlayMedia({ overlay, src, style, isPlaying, localTime, timelin
     return () => video.removeEventListener("loadedmetadata", sync);
   }, [isPlaying, localTime, overlay, src, playbackSrc, standby, timelineScrubbingRef]);
   useEffect(() => {
-    if (!depthRenderActive || !canvasRef.current) return undefined;
+    if (standby || !depthRenderActive || !canvasRef.current) return undefined;
     let canceled = false;
     let unsubscribe;
     loadPreviewDepthFrame({ depthUrl, nextDepthUrl: overlay.depthAnalysis?.nextDepthUrl, depthMix: overlay.depthAnalysis?.depthMix }).then((depthFrame) => {
@@ -217,7 +225,7 @@ function VisualOverlayMedia({ overlay, src, style, isPlaying, localTime, timelin
       if (canceled) return;
       const canvas = canvasRef.current;
       const source = overlay.type === "video" ? videoRef.current : imageRef.current;
-      if (!canvas || !source || source.seeking) return;
+      if (!canvas || !depthSourceReady(source)) return;
       canvas.previewDepthFrame = depthFrame;
       const rect = canvas.getBoundingClientRect();
       const width = Math.max(2, Math.round(rect.width * Math.max(1, window.devicePixelRatio || 1)));
@@ -226,10 +234,10 @@ function VisualOverlayMedia({ overlay, src, style, isPlaying, localTime, timelin
       if (canvas.height !== height) canvas.height = height;
       const context = canvas.getContext("2d", { alpha: true });
       if (parallaxActive && !(depthEffect.enabled && depthEffect.output !== "cinematic")) drawPhotoParallaxFrame(context, source, canvas, { effect: parallaxEffect, depthVisual: depthImage, fitMode: "contain", filter: style?.filter, time: localTime });
-      else unsubscribe = drawDepthPreview(relightPreview, overlay.id, context, source, canvas, { effect: depthEffect, ...depthFrame, depthVisual: depthImage, fitMode: "contain", filter: style?.filter });
+      else unsubscribe = drawDepthPreview(relightPreview, relightKey, context, source, canvas, { effect: depthEffect, ...depthFrame, depthVisual: depthImage, fitMode: "contain", filter: style?.filter });
     }).catch(() => {});
     return () => { canceled = true; unsubscribe?.(); };
-  }, [relightPreview, overlay.id, depthEffect, depthRenderActive, depthUrl, overlay.depthAnalysis?.nextDepthUrl, overlay.depthAnalysis?.depthMix, localTime, overlay.type, parallaxActive, parallaxEffect, style?.filter, decodedFrameRevision]);
+  }, [relightPreview, relightKey, src, playbackSrc, standby, depthEffect, depthRenderActive, depthUrl, overlay.depthAnalysis?.nextDepthUrl, overlay.depthAnalysis?.depthMix, localTime, overlay.type, parallaxActive, parallaxEffect, style?.filter, decodedFrameRevision]);
   return <>
     {overlay.type === "video"
       ? <PreparedPreviewVideo activeRef={standby ? null : videoRef} prepareTime={standby ? getVisualSourceTime(overlay, 0) : null}
@@ -239,7 +247,9 @@ function VisualOverlayMedia({ overlay, src, style, isPlaying, localTime, timelin
           src={playbackSrc} crossOrigin="anonymous" muted={standby || playbackSrc !== src || overlay.muted === true}
           playsInline preload={isPlaying || standby ? "auto" : "metadata"}
           style={{ ...style, opacity: depthRenderActive ? 0 : style?.opacity }} />
-      : <img ref={imageRef} src={src} alt="" crossOrigin="anonymous" draggable={false} style={{ ...style, opacity: depthRenderActive ? 0 : style?.opacity }} />}
+      : <img ref={imageRef} src={src} alt="" crossOrigin="anonymous" draggable={false}
+          onLoad={depthRenderActive ? () => setDecodedFrameRevision((revision) => revision + 1) : undefined}
+          style={{ ...style, opacity: depthRenderActive ? 0 : style?.opacity }} />}
     {!standby && overlay.type === "video" && playbackSrc !== src ? <ProxySourceAudio source={src} segment={overlay} videoRef={videoRef} localTime={localTime} isPlaying={isPlaying} muted={overlay.muted === true} /> : null}
     {depthRenderActive ? <canvas ref={canvasRef} className="cinematic-depth-preview-canvas photo-parallax-preview-canvas" /> : null}
   </>;
@@ -408,7 +418,8 @@ export function PreviewStage({
   );
   const normalizedSubjectEffect = normalizeSubjectEffect(subjectEffect);
   const relightPreview = useContext(RelightColorContext);
-  const comparing = useRelightCompare(visualEffects?.id);
+  const relightKey = getRelightClipKey(visualEffects?.id);
+  const comparing = useRelightCompare(relightKey);
   const normalizedCinematicDepth = useMemo(() => normalizeCinematicDepth({ ...cinematicDepth, enabled: comparing && cinematicDepth?.output === "relight" ? false : cinematicDepth?.enabled }), [cinematicDepth, comparing]);
   const cinematicDepthActive = normalizedCinematicDepth.enabled && Boolean(depthAnalysis?.depthUrl);
   const normalizedPhotoParallax = useMemo(() => normalizePhotoParallax(photoParallax), [photoParallax]);
@@ -497,7 +508,7 @@ export function PreviewStage({
       if (canceled) return;
       const canvas = depthCanvasRef.current;
       const source = previewVisualType === "video" ? previewVideoRef.current : previewImageRef.current;
-      if (!canvas || !source || source.seeking) return;
+      if (!canvas || !depthSourceReady(source)) return;
       canvas.previewDepthFrame = depthFrame;
       const width = Math.max(2, Math.round(frameWidth * previewPixelRatio));
       const height = Math.max(2, Math.round(frameHeight * previewPixelRatio));
@@ -511,7 +522,7 @@ export function PreviewStage({
         filter: selectedFilterCss,
         time: visualLocalTime,
       });
-      else unsubscribe = drawDepthPreview(relightPreview, visualEffects?.id, context, source, canvas, {
+      else unsubscribe = drawDepthPreview(relightPreview, relightKey, context, source, canvas, {
         effect: normalizedCinematicDepth,
         ...depthFrame,
         depthVisual: depthImage,
@@ -520,7 +531,7 @@ export function PreviewStage({
       });
     }).catch(() => {});
     return () => { canceled = true; unsubscribe?.(); };
-  }, [relightPreview, visualEffects?.id, activeObjectFit, depthAnalysis?.depthUrl, depthAnalysis?.nextDepthUrl, depthAnalysis?.depthMix, depthRenderActive, frameHeight, frameWidth, normalizedCinematicDepth, normalizedPhotoParallax, photoParallaxActive, previewPixelRatio, previewVideoRef, previewVisualType, selectedFilterCss, visualLocalTime, decodedFrameRevision]);
+  }, [relightPreview, relightKey, primaryPreviewKey, previewVisualSrc, renderedVisualSrc, playbackSrc, activeObjectFit, depthAnalysis?.depthUrl, depthAnalysis?.nextDepthUrl, depthAnalysis?.depthMix, depthRenderActive, frameHeight, frameWidth, normalizedCinematicDepth, normalizedPhotoParallax, photoParallaxActive, previewPixelRatio, previewVideoRef, previewVisualType, selectedFilterCss, visualLocalTime, decodedFrameRevision]);
   const startMaskEdit = (event, mode) => {
     const frame = previewCanvasRef.current;
     if (!frame || !onUpdateVisualMask) return;
@@ -940,6 +951,7 @@ export function PreviewStage({
               >
                 {previewVisualType === "image" ? <img
                   ref={previewImageRef}
+                  onLoad={depthRenderActive ? () => setDecodedFrameRevision((revision) => revision + 1) : undefined}
                   src={renderedVisualSrc}
                   alt={t("currentMediaAlt")}
                   crossOrigin="anonymous"
@@ -989,6 +1001,7 @@ export function PreviewStage({
                   onTimeUpdate={standby ? undefined : (event) => {
                     if (!event.currentTarget.seeking && !event.currentTarget.__timelineFramePending) onPreviewVideoTimeUpdate?.(event.currentTarget.currentTime);
                   }}
+                  onLoadedData={!standby && depthRenderActive ? () => setDecodedFrameRevision((revision) => revision + 1) : undefined}
                   onSeeked={standby ? undefined : (event) => {
                     setDecodedFrameRevision((revision) => revision + 1);
                     // Native seek completion is sufficient to resume decoding,

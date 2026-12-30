@@ -14,7 +14,7 @@ import { applyProcessedSourceMedia, getSourceProcessingLane } from "./lib/source
 import { getAudioProcessingCopy } from "./i18nAudioProcessing.js";
 import { getAvailableAudioLane, isTimedSegmentLaneLocked } from "./lib/timeline.js";
 import { getMediaFileKind } from "./lib/mediaCompatibility.js";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createRelightColorPreview, RelightColorContext } from "./lib/relightColorPreview.js";
 import { X } from "@phosphor-icons/react";
 
@@ -1510,9 +1510,19 @@ export function App({ hostSession = null }) {
     }));
   };
 
+  // An analysis may finish after a track was locked or its source replaced.
+  // Check the original target against the latest timeline, not the new selection.
+  const depthTargets = useRef(null);
+  useLayoutEffect(() => {
+    depthTargets.current = { image: visualSegments, overlay: visualOverlaySegments, trackLocks };
+  }, [visualSegments, visualOverlaySegments, trackLocks]);
   const updateSelectedCinematicDepth = (nextEffect) => {
+    const track = trackingOverlay ? "overlay" : "image";
+    const targets = depthTargets.current;
+    const live = targets[track].find(clip => clip.id === selectedEffectSegment?.id);
+    if (!live || targets.trackLocks[track] || getVisionKey(live) !== effectVisionKey) return;
     const cinematicDepth = normalizeCinematicDepth(nextEffect);
-    if (selectedTrack === "overlay" && selectedVisualOverlay) {
+    if (trackingOverlay) {
       updateSelectedVisualOverlayEffects({ cinematicDepth });
       return;
     }

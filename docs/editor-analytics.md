@@ -8,6 +8,8 @@ The official production build reads the public `VITE_GA4_MEASUREMENT_ID` at buil
 
 Use a dedicated GA4 stream. Keep Enhanced Measurement, advertising, Google signals, and user-provided data collection disabled. Avoid a second tag or a script injected by the hosting provider. Register the parameters below as event-scoped dimensions to use them in reports. Mark `video_export_success` as a key event.
 
+The production host also injects Simple Analytics separately from the app bundle. Its page views and automated link events can occur independently of the GA4 toggle. Verify the deployed HTML when auditing the two services. A website link click cannot establish a completed render. Update the [hosted privacy notice](../public/privacy/index.html) if either service changes.
+
 ## Choice and data boundaries
 
 The prompt appears on the empty editor after language selection. Settings → Google Analytics is available during edits. The tag loads only after an affirmative choice, including a previously saved one. Global Privacy Control, Do Not Track and unavailable storage disable measurement. No events are replayed for the period before consent.

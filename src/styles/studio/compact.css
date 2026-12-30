@@ -13,7 +13,8 @@
     border-radius: 11px;
   }
   .app-shell :is(.media-panel, .voice-panel) {
-    padding: 64px 14px 14px;
+    --panel-inset: 14px;
+    padding: 64px var(--panel-inset) 14px;
   }
   .app-shell .mobile-sheet-nav {
     top: calc(var(--studio-header-height) + 1px);
@@ -29,6 +30,7 @@
     --studio-gutter: 6px;
     --studio-radius: 16px;
     --editor-inset: 14px;
+    --panel-inset: 18px;
   }
   .app-shell {
     grid-template-rows: auto minmax(0, 51dvh) minmax(0, 1fr) auto;
@@ -352,7 +354,8 @@
     inset: var(--studio-header-height) var(--studio-gutter) var(--studio-gutter) auto;
     width: var(--compact-drawer-width);
     height: auto;
-    padding: 56px 12px 10px;
+    --panel-inset: 12px;
+    padding: 56px var(--panel-inset) 10px;
   }
   .app-shell .mobile-sheet-nav {
     height: 46px;

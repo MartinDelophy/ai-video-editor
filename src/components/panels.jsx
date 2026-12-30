@@ -1,18 +1,17 @@
+import { ScrollableStudioTabs, StudioTabs } from "./StudioTabs.jsx";
 import { EditorRange } from "./EditorRange.jsx";
 import { VoiceScriptInput } from "./VoiceScriptInput.jsx";
 import { AudioPreviewPlayer } from "./AudioPreviewPlayer.jsx";
 import { ColorGradeScope } from "./ColorGradeScope.jsx";
 import { AudioWorkspace } from "./AudioWorkspace.jsx";
 import { getCaptionEditingCopy, getCaptionSpacingCopy } from "../i18nCaptionEditing.js";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal, flushSync } from "react-dom";
 
 import {
   ArrowCounterClockwise,
   ArrowsClockwise,
   CaretDown,
-  CaretLeft,
-  CaretRight,
   Check,
   CloudArrowUp,
   ImagesSquare,
@@ -207,17 +206,16 @@ export function MediaPanel({
 
   return (
     <>
-      <div className="tabs">
-        {[
+      <StudioTabs
+        label={t("media")}
+        value={mediaTab}
+        onChange={setMediaTab}
+        tabs={[
           ["upload", t("uploadTab")],
           ["library", t("libraryTab")],
           ["mine", t("mineTab")],
-        ].map(([id, label]) => (
-          <button className={mediaTab === id ? "is-active" : ""} type="button" key={id} onClick={() => setMediaTab(id)}>
-            {label}
-          </button>
-        ))}
-      </div>
+        ]}
+      />
 
       {mediaTab === "upload" ? (
         <>
@@ -610,89 +608,19 @@ function AiVectorDesignDialog({ language, onClose, onGenerated }) {
 }
 
 function LibraryTypeTabs({ t, activeType, onSelect, soundLabel }) {
-  const viewportRef = useRef(null);
-  const [edges, setEdges] = useState({ left: false, right: false });
-  const updateEdges = useCallback(() => {
-    const viewport = viewportRef.current;
-    if (!viewport) return;
-    const maxScroll = Math.max(0, viewport.scrollWidth - viewport.clientWidth);
-    setEdges({
-      left: viewport.scrollLeft > 2,
-      right: viewport.scrollLeft < maxScroll - 2,
-    });
-  }, []);
-
-  useEffect(() => {
-    const viewport = viewportRef.current;
-    if (!viewport) return undefined;
-    updateEdges();
-    const observer = new ResizeObserver(updateEdges);
-    observer.observe(viewport);
-    viewport.addEventListener("scroll", updateEdges, { passive: true });
-    return () => {
-      observer.disconnect();
-      viewport.removeEventListener("scroll", updateEdges);
-    };
-  }, [updateEdges]);
-
-  useEffect(() => {
-    const viewport = viewportRef.current;
-    const active = viewport?.querySelector('[aria-selected="true"]');
-    if (viewport && active) {
-      const viewportRect = viewport.getBoundingClientRect();
-      const activeRect = active.getBoundingClientRect();
-      const maxScroll = Math.max(0, viewport.scrollWidth - viewport.clientWidth);
-      if (activeRect.left < viewportRect.left + 4) {
-        viewport.scrollTo({ left: Math.max(0, viewport.scrollLeft + activeRect.left - viewportRect.left - 36), behavior: "smooth" });
-      } else if (activeRect.right > viewportRect.right - (maxScroll > 2 ? 36 : 4)) {
-        viewport.scrollTo({ left: Math.min(maxScroll, viewport.scrollLeft + activeRect.right - viewportRect.right + 36), behavior: "smooth" });
-      }
-    }
-    const timer = setTimeout(updateEdges, 220);
-    return () => clearTimeout(timer);
-  }, [activeType, updateEdges]);
-
-  const scroll = (direction) => {
-    const viewport = viewportRef.current;
-    if (!viewport) return;
-    const maxScroll = Math.max(0, viewport.scrollWidth - viewport.clientWidth);
-    const target = Math.max(0, Math.min(maxScroll, viewport.scrollLeft + direction * Math.max(120, viewport.clientWidth * 0.72)));
-    viewport.scrollTo({ left: target, behavior: "smooth" });
-  };
-
-  const showForwardArrow = edges.right;
-  const showBackArrow = !showForwardArrow && edges.left;
-
   return (
-    <div className={`library-type-tabs-shell ${edges.left ? "has-left-shadow" : ""} ${edges.right ? "has-right-shadow" : ""}`}>
-      {showBackArrow ? (
-        <button
-          className="library-type-arrow is-left"
-          type="button"
-          aria-label={t("scrollTabsLeft")}
-          onClick={() => scroll(-1)}
-        >
-          <CaretLeft size={16} weight="bold" />
-        </button>
-      ) : null}
-      <div className="library-type-tabs has-sound-library" role="tablist" aria-label={t("libraryMediaType")} ref={viewportRef}>
-        {["image", "video", "audio", "sound", "vector"].map((type) => (
-          <button type="button" role="tab" aria-selected={activeType === type} className={activeType === type ? "is-active" : ""} key={type} onClick={() => onSelect(type)}>
-            {type === "sound" ? soundLabel : t(`library${type[0].toUpperCase()}${type.slice(1)}`)}
-          </button>
-        ))}
-      </div>
-      {showForwardArrow ? (
-        <button
-          className="library-type-arrow is-right"
-          type="button"
-          aria-label={t("scrollTabsRight")}
-          onClick={() => scroll(1)}
-        >
-          <CaretRight size={16} weight="bold" />
-        </button>
-      ) : null}
-    </div>
+    <ScrollableStudioTabs
+      label={t("libraryMediaType")}
+      value={activeType}
+      onChange={onSelect}
+      previous={t("scrollTabsLeft")}
+      next={t("scrollTabsRight")}
+      listClassName="has-sound-library"
+      tabs={["image", "video", "audio", "sound", "vector"].map((type) => [
+        type,
+        type === "sound" ? soundLabel : t(`library${type[0].toUpperCase()}${type.slice(1)}`),
+      ])}
+    />
   );
 }
 
@@ -1260,10 +1188,16 @@ export function ToolPanel(props) {
             <button className="caption-style-save-row" type="button" onClick={saveCurrentCaptionStyle}><Plus size={15} weight="bold" />{t("captionSaveAsStyle")}</button>
           </div> : null}
         </div>
-        <div className="caption-edit-target" role="tablist" aria-label={t("captionEditTarget")}>
-          <button type="button" className={captionEditTarget === "master" ? "is-active" : ""} onClick={() => setCaptionEditTarget("master")}>{t("captionDefaultStyleTab")}</button>
-          <button type="button" disabled={!selectedCaptionSegment} className={editingCurrentCaption ? "is-active" : ""} onClick={() => setCaptionEditTarget("current")}>{t("captionCurrentCaption")}</button>
-        </div>
+        <StudioTabs
+          className="caption-edit-target"
+          label={t("captionEditTarget")}
+          value={editingCurrentCaption ? "current" : "master"}
+          onChange={setCaptionEditTarget}
+          tabs={[
+            ["master", t("captionDefaultStyleTab")],
+            ["current", t("captionCurrentCaption"), !selectedCaptionSegment],
+          ]}
+        />
         <div className={`caption-edit-scope-note ${editingCurrentCaption ? "is-current" : "is-master"}`}><Diamond size={14} weight={editingCurrentCaption ? "fill" : "duotone"} /><span>{editingCurrentCaption ? t("captionEditingCurrentHint") : t("captionEditingMasterHint").replace("{count}", captionSegments.length)}</span></div>
         <div className="caption-position-heading">
           <span className="caption-field-title">{t("captionPositionLabel")}</span>
@@ -1891,8 +1825,7 @@ export function VisualEffectsPanel({
   singleSection = "",
 }) {
   const [activeTab, setActiveTab] = useState("transform");
-  const [tabEdges, setTabEdges] = useState({ atStart: true, atEnd: false });
-  const tabsRef = useRef(null);
+  const tabBody = useRef(null);
   const [animationSection, setAnimationSection] = useState("in");
   const [hoveredAnimation, setHoveredAnimation] = useState(null);
   const keyframes = normalizeVisualKeyframes(segment?.keyframes ?? []);
@@ -1933,22 +1866,6 @@ export function VisualEffectsPanel({
     hasVectorEditor: Boolean(vectorEditor),
     isMobile: isMobileFocusedSection,
   }).concat(isMobileFocusedSection && isVideo && audioEditor ? ["audio"] : []).map((id) => [id, tabLabels[id]]);
-  const updateTabEdges = useCallback(() => {
-    const node = tabsRef.current;
-    if (!node) return;
-    setTabEdges({
-      atStart: node.scrollLeft <= 6,
-      atEnd: node.scrollLeft + node.clientWidth >= node.scrollWidth - 2,
-    });
-  }, []);
-  const scrollVisualTabs = (direction) => {
-    const node = tabsRef.current;
-    if (!node) return;
-    node.scrollBy({
-      left: direction * Math.max(148, node.clientWidth * 0.68),
-      behavior: "smooth",
-    });
-  };
   useEffect(() => {
     if (!tabs.some(([id]) => id === activeTab)) setActiveTab(tabs[0]?.[0] || "transform");
   }, [activeTab, isMobileFocusedSection, isOverlay, isVector, isVideo, vectorEditor]);
@@ -1961,27 +1878,8 @@ export function VisualEffectsPanel({
     onCanvasEditModeChange?.(activeTab === "mask" ? "mask" : "transform");
   }, [activeTab, onCanvasEditModeChange]);
   useEffect(() => {
-    tabsRef.current
-      ?.closest(".visual-effects-panel")
-      ?.querySelector(".visual-context-tab-body")
-      ?.scrollTo({ top: 0, behavior: "auto" });
+    tabBody.current?.scrollTo({ top: 0, behavior: "auto" });
   }, [activeTab, segment?.id]);
-  useEffect(() => {
-    const frame = requestAnimationFrame(() => {
-      const node = tabsRef.current;
-      const activeButton = node?.querySelector('[aria-selected="true"]');
-      if (node && activeButton) {
-        const start = activeButton.offsetLeft;
-        const end = start + activeButton.offsetWidth;
-        if (start < node.scrollLeft + 4) node.scrollTo({ left: Math.max(0, start - 4), behavior: "smooth" });
-        else if (end > node.scrollLeft + node.clientWidth - 28) {
-          node.scrollTo({ left: end - node.clientWidth + 28, behavior: "smooth" });
-        }
-      }
-      requestAnimationFrame(updateTabEdges);
-    });
-    return () => cancelAnimationFrame(frame);
-  }, [activeTab, segment?.id, updateTabEdges]);
   useEffect(() => {
     if (!hoveredAnimation || !segment || !onPreviewAnimation) return undefined;
     let frame = 0;
@@ -2016,38 +1914,18 @@ export function VisualEffectsPanel({
     <div className={`tool-panel visual-effects-panel ${contextMode ? "is-context-mode" : ""} ${singleSection ? "is-single-section" : ""}`}>
       {!contextMode ? <h2>{t("imageTrack")}</h2> : null}
       {!segment ? <div className="empty-state">{t("visualSelectClip")}</div> : <>
-        {!singleSection ? <div className={`visual-context-tabs-shell ${tabEdges.atStart ? "" : "has-left-shadow"} ${tabEdges.atEnd ? "" : "has-right-shadow"}`}>
-          {!tabEdges.atStart ? (
-            <button
-              className="visual-context-tabs-arrow is-left"
-              type="button"
-              aria-label={t("visualTabsPrevious")}
-              title={t("visualTabsPrevious")}
-              onClick={() => scrollVisualTabs(-1)}
-            >
-              <CaretLeft size={16} weight="bold" />
-            </button>
-          ) : null}
-          <div
-            ref={tabsRef}
-            className="visual-context-tabs"
-            role="tablist"
-            aria-label={t("imageTrack")}
-            onScroll={updateTabEdges}
-          >{tabs.map(([id, label]) => <button type="button" role="tab" aria-selected={activeTab === id} className={activeTab === id ? "is-active" : ""} key={id} onClick={() => setActiveTab(id)}>{label}</button>)}</div>
-          {!tabEdges.atEnd ? (
-            <button
-              className="visual-context-tabs-arrow is-right"
-              type="button"
-              aria-label={t("visualTabsNext")}
-              title={t("visualTabsNext")}
-              onClick={() => scrollVisualTabs(1)}
-            >
-              <CaretRight size={16} weight="bold" />
-            </button>
-          ) : null}
-        </div> : null}
-        <div className="visual-context-tab-body">
+        {!singleSection ? (
+          <ScrollableStudioTabs
+            visual
+            label={t("imageTrack")}
+            tabs={tabs}
+            value={activeTab}
+            onChange={setActiveTab}
+            previous={t("visualTabsPrevious")}
+            next={t("visualTabsNext")}
+          />
+        ) : null}
+        <div className="visual-context-tab-body" ref={tabBody}>
         {activeTab === "transform" ?
         <section className="visual-editor-card visual-transform-card">
           <div className="visual-editor-heading"><span><Diamond size={16} weight="fill" />{t("visualKeyframes")}</span><em>{localTime.toFixed(2)}s · {keyframes.length} {t("visualFrames")}</em></div>
@@ -2086,9 +1964,13 @@ export function VisualEffectsPanel({
         {activeTab === "filters" ? <VisualChoicePanel title={t("visualEffects")} hideTitle={Boolean(singleSection)} previewImage={getSegmentFilterPreview(segment)} allowFallbackPreview={false} kind="filter" options={FILTER_OPTIONS} selectedId={selectedFilterId} trOption={trOption} onSelect={onSelectFilter} /> : null}
         {activeTab === "animation" ? <section className="visual-editor-card visual-animation-card">
           {!singleSection ? <div className="visual-editor-heading"><strong>{t("visualAnimation")}</strong><em>{t("visualAnimationHoverHint")}</em></div> : null}
-          <div className="visual-animation-sections" role="tablist" aria-label={t("visualAnimation")}>
-            {[['in', t('visualAnimationIn')], ['out', t('visualAnimationOut')]].map(([id, label]) => <button type="button" role="tab" aria-selected={animationSection === id} className={animationSection === id ? 'is-active' : ''} key={id} onClick={() => setAnimationSection(id)}>{label}</button>)}
-          </div>
+          <StudioTabs
+            className="visual-animation-sections"
+            label={t("visualAnimation")}
+            value={animationSection}
+            onChange={setAnimationSection}
+            tabs={[["in", t("visualAnimationIn")], ["out", t("visualAnimationOut")]]}
+          />
           <div className="visual-animation-grid">
             {VISUAL_CLIP_ANIMATION_OPTIONS.map((option) => <button
               type="button"

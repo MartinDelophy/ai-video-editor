@@ -1,3 +1,4 @@
+import { StudioTabs } from "./components/StudioTabs.jsx";
 import { isUntouchedTemplateSource } from "./lib/beatMontage.js";
 import { CARD_ROTATION_ID } from "./lib/cardRotationTemplate.js";
 import { getTimelineTemplate } from "./lib/templateCatalog.js";
@@ -2820,10 +2821,15 @@ export function App({ hostSession = null }) {
                     ? t("caption")
                     : activeTool === "specialEffects" ? SPECIAL_EFFECTS_LABELS[activeLanguage] : activeTool === "templates" ? templateCopy(activeLanguage).title : t(activeTool))}</strong>
           <div className="mobile-sheet-nav-actions">
-            {!mobilePanelOrigin.endsWith("-clip") ? <div className="mobile-sheet-tabs" role="tablist" aria-label={t("mobilePanelView")}>
-              <button className={mobilePanel === "tools" ? "is-active" : ""} type="button" role="tab" aria-selected={mobilePanel === "tools"} onClick={() => changeMobilePanel("tools")}>{t("mobileDrawerTools")}</button>
-              <button className={mobilePanel === "inspector" ? "is-active" : ""} type="button" role="tab" aria-selected={mobilePanel === "inspector"} onClick={() => changeMobilePanel("inspector")}>{t("properties")}</button>
-            </div> : null}
+            {!mobilePanelOrigin.endsWith("-clip") ? (
+              <StudioTabs
+                className="mobile-sheet-tabs"
+                label={t("mobilePanelView")}
+                value={mobilePanel}
+                onChange={changeMobilePanel}
+                tabs={[["tools", t("mobileDrawerTools")], ["inspector", t("properties")]]}
+              />
+            ) : null}
             <button className="mobile-sheet-close" type="button" aria-label={t("close", "关闭")} onClick={() => changeMobilePanel("")}><X size={20} /></button>
           </div>
         </header>

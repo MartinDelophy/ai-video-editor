@@ -34,11 +34,7 @@
   border-radius: 9px;
   font-weight: 500;
   border-color: transparent;
-  transition:
-    color 0.15s,
-    background-color 0.18s,
-    box-shadow 0.21s,
-    transform 0.15s;
+  transition: var(--studio-control-transition);
 }
 :root
   :is(
@@ -79,6 +75,26 @@
 }
 :root :is(.visual-context-tabs-shell, .library-type-tabs-shell) {
   --tab-edge: #18191b;
+}
+:root :is(.visual-context-tabs-shell, .library-type-tabs-shell):is(.has-right-shadow, .has-left-shadow)
+  > :is(.visual-context-tabs-arrow, .library-type-arrow) {
+  background: #282b31;
+  border-color: var(--editor-line);
+  color: var(--editor-text);
+  box-shadow: var(--studio-raised);
+  &:hover, &:focus-visible {
+    background: #353940;
+    color: var(--editor-title);
+  }
+  &:active {
+    box-shadow: var(--studio-pressed);
+  }
+}
+:root :is(.visual-context-tabs-shell, .library-type-tabs-shell):has(> button.is-left)::before {
+  background: linear-gradient(to right, var(--tab-edge) 33px, transparent);
+}
+:root :is(.visual-context-tabs-shell, .library-type-tabs-shell):has(> button.is-right)::after {
+  background: linear-gradient(to left, var(--tab-edge) 33px, transparent);
 }
 :root :is(.visual-context-tabs-shell, .library-type-tabs-shell)::before {
   background: linear-gradient(to right, var(--tab-edge), transparent);
@@ -160,10 +176,7 @@
   box-shadow: var(--studio-recess);
   background-color: var(--editor-field);
   border-radius: var(--editor-control-radius);
-  transition:
-    background-color 0.16s,
-    border-color 0.16s,
-    box-shadow 0.16s;
+  transition: var(--studio-control-transition);
 }
 :root
   :is(.media-panel, .voice-panel, .popover, dialog, .mobile-sheet)
@@ -280,11 +293,7 @@
   line-height: 1.45;
   font-weight: 555;
   letter-spacing: -0.006em;
-  transition:
-    color 0.16s,
-    background-color 0.16s,
-    box-shadow 0.18s,
-    transform 0.18s var(--studio-ease);
+  transition: var(--studio-control-transition);
 }
 :root
   :is(.media-panel, .voice-panel, .popover, dialog, .tool-panel)
@@ -328,32 +337,12 @@
   background: #ffffff08;
   box-shadow: none;
 }
-@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+@media (hover: hover) and (pointer: fine) {
   /* A translated hit area can toggle :hover at its bottom edge. */
   :root
     :is(.media-panel, .voice-panel, .popover, dialog, .tool-panel)
     :is(.panel-primary, .export-confirm-button, .generate-button, .plugin-button.primary):enabled:hover {
     background-color: #f7f9fb;
-  }
-  :root
-    :is(
-      .panel-primary,
-      .export-confirm-button,
-      .generate-button,
-      .panel-secondary,
-      .plugin-button,
-      .preview-button,
-      .export-button
-    ):enabled:active {
-    transform: translateY(0) scale(0.992);
-  }
-  .app-shell .tool-rail .rail-tool svg {
-    transition:
-      transform 0.2s var(--studio-ease),
-      color 0.2s;
-  }
-  .app-shell .tool-rail .rail-tool:not(.is-active):hover svg {
-    transform: translateY(-1px);
   }
 }
 @media (prefers-reduced-motion: reduce) {

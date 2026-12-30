@@ -1,3 +1,4 @@
+import { StudioTabs } from "./StudioTabs.jsx";
 import { EditorRange } from "./EditorRange.jsx";
 import { CanvasInspector } from "./CanvasInspector.jsx";
 import { AudioPreviewPlayer } from "./AudioPreviewPlayer.jsx";
@@ -1871,46 +1872,28 @@ export function VoicePanel({
       </div>
 
       {!isSmartContext && !isPluginsContext && !isEffectsContext && !isCaptionContext && !isAvatarContext && !isAudioClipContext && !isVisualContext && !isStickerContext && !isOverlayContext ? (
-        <div className="tabs compact">
-          {[
+        <StudioTabs
+          className="tabs compact"
+          label={t("aiVoice")}
+          value={voiceTab}
+          onChange={setVoiceTab}
+          tabs={[
             ["synthesis", t("voiceSynthesis")],
             ["mine", t("myVoices")],
             ["favorites", t("favoriteVoicesTab", "收藏声音")],
             ["history", t("history")],
-          ].map(([id, label]) => (
-            <button
-              className={voiceTab === id ? "is-active" : ""}
-              type="button"
-              key={id}
-              onClick={() => setVoiceTab(id)}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
+          ]}
+        />
       ) : null}
 
       {isCaptionContext && !mobileInspectorSection ? (
-        <div className="tabs compact caption-context-tabs" role="tablist" aria-label={t("captionTools", "字幕工具")}>
-          <button
-            className={captionPanelTab === "caption" ? "is-active" : ""}
-            type="button"
-            role="tab"
-            aria-selected={captionPanelTab === "caption"}
-            onClick={() => setCaptionPanelTab("caption")}
-          >
-            {t("caption", "字幕")}
-          </button>
-          <button
-            className={captionPanelTab === "voice" ? "is-active" : ""}
-            type="button"
-            role="tab"
-            aria-selected={captionPanelTab === "voice"}
-            onClick={() => setCaptionPanelTab("voice")}
-          >
-            {t("aiVoice", "AI 配音")}
-          </button>
-        </div>
+        <StudioTabs
+          className="tabs compact caption-context-tabs"
+          label={t("captionTools", "字幕工具")}
+          value={captionPanelTab}
+          onChange={setCaptionPanelTab}
+          tabs={[["caption", t("caption", "字幕")], ["voice", t("aiVoice", "AI 配音")]]}
+        />
       ) : null}
 
       <div className={`voice-tab-body ${isVisualContext && !selectedVisualSegment ? "is-empty-visual-context" : ""}`}>

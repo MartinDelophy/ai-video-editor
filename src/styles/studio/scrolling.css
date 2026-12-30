@@ -1,0 +1,205 @@
+/* Put the native scrollbar in the panel's existing inset. The visible
+   thumb ends 6px from the frame, clear of the adjacent resize handle.
+   Nested inspectors carry the same allowance past their fixed headers. */
+.app-shell :is(.media-panel, .voice-panel) {
+  --scroll-reach: calc(var(--panel-inset) - 4px);
+  --scroll-gap: max(0px, var(--scroll-reach) - var(--scrollbar-size));
+}
+.app-shell
+  .voice-panel:not(.is-focused-mobile-section)
+  :is(
+    .voice-tab-body:not(.is-empty-visual-context),
+    .visual-context-tab-body,
+    .audio-context-tab-body,
+    .audio-processing-scroll,
+    .relight-scroll,
+    .effect-inspector-body
+  ) {
+  margin-inline-end: calc(-1 * var(--scroll-reach));
+  padding-inline-end: var(--scroll-gap);
+  scrollbar-gutter: stable;
+}
+.app-shell
+  .voice-panel:not(.is-focused-mobile-section)
+  :is(
+    .voice-tab-body:has(
+      > :is(
+        .visual-effects-panel,
+        .visual-overlay-inspector,
+        .audio-clip-context-panel,
+        .relight-panel
+      )
+    ),
+    .visual-effects-panel.is-context-mode,
+    .audio-clip-context-panel,
+    .audio-context-tab-body.is-processing,
+    .audio-processing-panel,
+    .relight-panel
+  ) {
+  margin-inline-end: calc(-1 * var(--scroll-reach));
+  padding-inline-end: var(--scroll-reach);
+  scrollbar-gutter: auto;
+}
+.app-shell
+  .voice-panel:not(.is-focused-mobile-section)
+  :is(.voice-tab-body, .visual-context-tab-body, .audio-context-tab-body:not(.is-processing)) {
+  padding-bottom: 4px;
+  scroll-padding-block: 4px;
+}
+.app-shell .media-panel .caption-tool-panel {
+  padding-inline-end: 0;
+  padding-bottom: 4px;
+}
+@media (max-width: 760px) {
+  /* Tool sheets use 10px absolute insets, independently of their panel. */
+  .app-shell .media-panel {
+    --panel-inset: 10px;
+  }
+}
+@media (min-width: 1280px) {
+  .app-shell .media-panel .plugin-catalog-panel {
+    margin-inline-end: calc(-1 * var(--scroll-reach));
+    padding-inline-end: var(--scroll-reach);
+  }
+  .app-shell .media-panel .plugin-card-list {
+    margin-inline-end: calc(-1 * var(--scroll-reach));
+    padding-inline: 2px;
+    scrollbar-gutter: stable;
+  }
+  .app-shell .voice-panel.is-special-effect-inspector {
+    container: effect-inspector / size;
+  }
+}
+
+/* Adapt to the panel's actual height as the timeline moves. Additional
+   tracks, longer labels and actions still scroll inside the body. */
+.app-shell .media-panel > .audio-workspace.audio-tool-panel {
+  container: audio-panel / size;
+  width: auto;
+  max-width: none;
+  margin-inline-end: calc(-1 * var(--scroll-reach));
+  padding-inline-end: 0;
+}
+.audio-workspace > .audio-workspace-body {
+  --audio-space: clamp(4px, 5cqh - 14.5px, 12px);
+  gap: var(--audio-space);
+  padding-inline-end: calc(var(--scroll-gap) + 3px);
+  padding-bottom: 4px;
+  scroll-padding-bottom: 4px;
+}
+.audio-workspace-body .audio-workspace-clip {
+  padding-block: clamp(5px, var(--audio-space) - 1px, 9px);
+}
+.audio-workspace-body .audio-workspace-stats {
+  row-gap: min(10px, var(--audio-space));
+  padding-block: min(10px, var(--audio-space));
+}
+.audio-workspace-body .audio-workspace-stats dd {
+  margin-top: 2px;
+  white-space: normal;
+}
+.audio-workspace-body .audio-workspace-waveform .waveform-strip {
+  height: clamp(24px, 3 * var(--audio-space) + 9px, 40px);
+}
+.audio-workspace-body .audio-workspace-waveform .waveform-strip span {
+  max-height: 100%;
+}
+.audio-workspace-body .audio-workspace-information {
+  padding-top: var(--audio-space);
+}
+.audio-workspace-body .audio-workspace-information dl > div {
+  padding-block: clamp(3px, var(--audio-space) * 0.56, 7px);
+  grid-template-columns: minmax(66px, 38%) minmax(0, 1fr);
+  border-color: var(--editor-line);
+}
+.audio-workspace-body .audio-workspace-information dl > div:last-child {
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+@container audio-panel (max-height: 390px) {
+  .audio-workspace-clip {
+    grid-template-columns: 72px minmax(0, 1fr);
+  }
+  .audio-workspace-clip.is-selectable {
+    grid-template-columns: 72px minmax(0, 1fr) 16px;
+  }
+  .audio-workspace-clip > img,
+  .audio-workspace-icon {
+    width: 72px;
+  }
+}
+
+@container audio-panel (max-height: 370px) {
+  .audio-workspace > .audio-workspace-body {
+    --audio-space: clamp(4px, 10cqh - 29.5px, 7px);
+  }
+  .audio-workspace-stats > div {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 0 5px;
+  }
+  .audio-workspace-stats > div:nth-child(even) {
+    padding-inline-end: 0;
+  }
+  .audio-workspace-body .audio-workspace-stats dd {
+    margin-top: 0;
+  }
+}
+
+/* Collapse the keyframe row before shortening the parameter tracks. */
+@container effect-inspector (max-height: 480px) {
+  .voice-panel.timeline-effect-inspector .effect-inspector-heading {
+    padding-bottom: 9px;
+    margin-bottom: 9px;
+  }
+  .is-special-effect-inspector .click-ripple-controls.is-bare {
+    gap: 6px;
+  }
+  .effect-keyframe-section {
+    margin-top: 8px;
+    padding-block: 5px;
+  }
+}
+@container effect-inspector (max-height: 438px) {
+  .voice-panel.timeline-effect-inspector .effect-inspector-heading {
+    padding-bottom: 6px;
+    margin-bottom: 6px;
+  }
+  .is-special-effect-inspector .click-ripple-controls.is-bare {
+    gap: clamp(5px, 10cqh - 35px, 9px);
+  }
+  .effect-keyframe-section {
+    grid-template-columns: minmax(0, max-content) auto minmax(45%, 1fr);
+    gap: 8px;
+    margin-top: 6px;
+    overflow-wrap: anywhere;
+  }
+  .effect-keyframe-rail {
+    grid-column: auto;
+    margin-top: 0;
+  }
+  .effect-timing-details > summary {
+    padding-block: 6px;
+  }
+}
+@container effect-inspector (max-height: 397px) {
+  .is-special-effect-inspector .click-ripple-controls.is-bare {
+    gap: clamp(5px, 10cqh - 26px, 11px);
+  }
+  .is-special-effect-inspector .click-ripple-controls.is-bare .subject-effect-range {
+    grid-template-columns: minmax(0, 33%) minmax(0, 1fr) 64px;
+    gap: 8px;
+    overflow-wrap: anywhere;
+  }
+  .click-ripple-controls.is-bare .subject-effect-range > span {
+    display: contents;
+  }
+  .click-ripple-controls.is-bare .subject-effect-range output {
+    grid-area: 1 / 3;
+    justify-self: end;
+  }
+  .click-ripple-controls.is-bare .subject-effect-range input {
+    grid-area: 1 / 2;
+  }
+}

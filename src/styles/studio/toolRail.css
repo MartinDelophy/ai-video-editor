@@ -67,6 +67,28 @@
   mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
   mask-composite: exclude;
 }
+/* Keep the rim and type crisp. Alternating light and shadow on each
+   crest gives the glass depth without tinting the underlying button. */
+.rail-tool .rail-glass {
+  position: absolute;
+  inset: 1px;
+  z-index: -1;
+  overflow: hidden;
+  border-radius: inherit;
+  pointer-events: none;
+}
+.rail-glass > i {
+  position: absolute;
+  width: 100%;
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  opacity: 0;
+  border-radius: 50%;
+  background: radial-gradient(closest-side,
+    transparent 26%, #ffffff13 40%, #00000026 49%, #ffffff26 55%, transparent 65%,
+    #00000034 74%, #ffffff0a 79%, #ffffff59 83%, #ffffff1f 88%, transparent 98%);
+  mask-image: linear-gradient(135deg, #fff 15%, #ffffff54 44%, #ffffff91 68%, #fff 92%);
+}
 .tool-rail .rail-tool.is-active:focus-visible {
   outline: 2px solid #fff;
   outline-offset: 2px;
@@ -75,14 +97,14 @@
   .tool-rail .rail-tool.is-active::before,
   .tool-rail .rail-tool.is-active::after {
     transition:
-      --rail-light-x 150ms ease-out,
-      --rail-light-y 150ms ease-out,
-      transform 340ms cubic-bezier(.22, 1.55, .38, 1);
+      --rail-light-x var(--studio-feedback),
+      --rail-light-y var(--studio-feedback),
+      transform var(--studio-release);
   }
   .tool-rail .rail-tool.is-active:active::before,
   .tool-rail .rail-tool.is-active:active::after {
     transform: scale(.95, .94);
-    transition-duration: 90ms;
+    transition-duration: var(--studio-press-time);
   }
 }
 @media (prefers-reduced-transparency: reduce), (forced-colors: active) {

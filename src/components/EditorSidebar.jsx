@@ -9,21 +9,94 @@ import { createEffectClip } from "../lib/timelineEffects.js";
 import { MediaPanel, ToolPanel } from "./panels.jsx";
 import { PluginCatalogPanel } from "./GenerationPlugins.jsx";
 
-function moveToolReflection(event) {
-  if (event.pointerType === "touch" || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-  const button = event.currentTarget;
-  const box = button.getBoundingClientRect();
-  button.style.setProperty("--rail-light-x", `${Math.round(100 * (event.clientX - box.left) / box.width)}%`);
-  button.style.setProperty("--rail-light-y", `${Math.round(100 * (event.clientY - box.top) / box.height)}%`);
-}
+// Only the selected tool owns a lens. Reuse three wave fronts so fast
+// pointer movement never queues work or triggers editor renders.
+function RailGlass({ pendingPress }) {
+  const lens = useRef(null);
+  useLayoutEffect(() => {
+    const surface = lens.current;
+    const button = surface.parentElement;
+    const quiet = window.matchMedia(
+      "(prefers-reduced-motion: reduce), (prefers-reduced-transparency: reduce), (forced-colors: active)",
+    );
+    const waves = Array.from(surface.children);
+    let next = 0;
+    let last = null;
 
-function clearToolReflection(event) {
-  event.currentTarget.style.removeProperty("--rail-light-x");
-  event.currentTarget.style.removeProperty("--rail-light-y");
+    function reset() {
+      last = null;
+      button.style.removeProperty("--rail-light-x");
+      button.style.removeProperty("--rail-light-y");
+    }
+    function stop() {
+      reset();
+      for (const wave of waves) wave.getAnimations().forEach((animation) => animation.cancel());
+    }
+    function ripple(event) {
+      const press = event.type === "pointerdown";
+      if (quiet.matches || (event.pointerType === "touch" && !press)) return;
+      const box = button.getBoundingClientRect();
+      if (!box.width || !box.height) return;
+      const x = Math.min(box.width, Math.max(0, event.clientX - box.left));
+      const y = Math.min(box.height, Math.max(0, event.clientY - box.top));
+      const left = `${Math.round((100 * x) / box.width)}%`;
+      const top = `${Math.round((100 * y) / box.height)}%`;
+      button.style.setProperty("--rail-light-x", left);
+      button.style.setProperty("--rail-light-y", top);
+
+      const now = performance.now();
+      if (last && !press) {
+        const distance = Math.hypot(x - last.x, y - last.y);
+        if (distance < 13 || (now - last.time < 112 && distance < 32)) return;
+      }
+      const strength = press || !last ? 1 : 0.56;
+      last = { x, y, time: now };
+      const wave = waves[next];
+      next = (next + 1) % waves.length;
+      wave.getAnimations().forEach((animation) => animation.cancel());
+      wave.style.left = left;
+      wave.style.top = top;
+      // Fade out just past the far corner. Only the highlights expand.
+      const farEdge = Math.hypot(Math.max(x, box.width - x), Math.max(y, box.height - y));
+      const reach = (2.6 * farEdge) / box.width;
+      wave.animate(
+        [
+          { scale: "0.08", opacity: 0 },
+          { scale: String(reach * 0.14), opacity: strength, offset: 0.11 },
+          { scale: String(reach * 0.57), opacity: strength * 0.55, offset: 0.52 },
+          { scale: String(reach), opacity: 0 },
+        ],
+        { duration: press ? 580 : 780, easing: "cubic-bezier(.25,.32,.55,1)" },
+      );
+    }
+
+    // A click on an inactive tool occurs before its glass is mounted.
+    if (pendingPress.current?.button === button) ripple(pendingPress.current);
+    pendingPress.current = null;
+    const events = ["pointerenter", "pointermove", "pointerdown"];
+    events.forEach((type) => button.addEventListener(type, ripple, { passive: true }));
+    button.addEventListener("pointerleave", reset);
+    button.addEventListener("pointercancel", stop);
+    quiet.addEventListener("change", stop);
+    return () => {
+      events.forEach((type) => button.removeEventListener(type, ripple));
+      button.removeEventListener("pointerleave", reset);
+      button.removeEventListener("pointercancel", stop);
+      quiet.removeEventListener("change", stop);
+      stop();
+    };
+  }, [pendingPress]);
+
+  return (
+    <i className="rail-glass" ref={lens} aria-hidden="true">
+      <i /><i /><i />
+    </i>
+  );
 }
 
 export function EditorSidebar({ model: d }) {
   const toolRailRef = useRef(null);
+  const pendingPress = useRef(null);
   const toolLabel = (id, label) => {
     if (id === "specialEffects") return SPECIAL_EFFECTS_LABELS[d.activeLanguage] || SPECIAL_EFFECTS_LABELS.en;
     if (id === "templates") return templateCopy(d.activeLanguage).title;
@@ -94,11 +167,11 @@ export function EditorSidebar({ model: d }) {
               data-tool={id}
               title={toolLabel(id, label)}
               aria-pressed={d.activeTool === id}
-              onPointerMove={d.activeTool === id ? moveToolReflection : undefined}
-              onPointerLeave={clearToolReflection}
-              onPointerCancel={clearToolReflection}
               aria-label={toolLabel(id, label)}
-              onClick={() => {
+              onClick={(event) => {
+                pendingPress.current = event.detail && d.activeTool !== id
+                  ? { button: event.currentTarget, type: "pointerdown", clientX: event.clientX, clientY: event.clientY }
+                  : null;
                 d.selectTool(id);
                 if (window.matchMedia?.(COMPACT_WORKSPACE_QUERY).matches) {
                   const defaultPanel = id === "caption" ? "inspector" : "tools";
@@ -106,6 +179,7 @@ export function EditorSidebar({ model: d }) {
                 }
               }}
             >
+              {d.activeTool === id ? <RailGlass pendingPress={pendingPress} /> : null}
               <Icon size={23} />
               <span>{toolLabel(id, label)}</span>
             </button>

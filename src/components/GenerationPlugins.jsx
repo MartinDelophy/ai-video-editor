@@ -9,7 +9,6 @@ import {
   FilmStrip,
   FlowArrow,
   FunnelSimple,
-  ImageSquare,
   LinkSimple,
   MagnifyingGlass,
   MagicWand,
@@ -343,7 +342,7 @@ function AuthDialog({ copy, busy, error, onCancel, onContinue }) {
     <div className="plugin-auth-backdrop" role="presentation">
       <section className="plugin-auth-dialog" role="dialog" aria-modal="true" aria-labelledby="plugin-auth-title">
         <header>
-          <div className="plugin-brand-mark is-violet"><MagicWand size={22} weight="fill" /></div>
+          <PluginBrandMark provider="puter" />
           <div><span>Puter.js</span><h2 id="plugin-auth-title">{copy.authTitle}</h2></div>
           <button type="button" aria-label={copy.cancel} onClick={onCancel}><X size={19} /></button>
         </header>
@@ -394,6 +393,16 @@ function providerFeatures(plugin, copy) {
   if (plugin.badges.includes("BYOK")) features.push(copy.ownKey);
   if (plugin.runtime === "loopback") features.push(copy.cardLocal);
   return [...new Set(features)];
+}
+
+// A provider keeps its manifest icon and tone in the catalog, inspector and auth dialog.
+function PluginBrandMark({ provider, large = false }) {
+  const { Icon, tone } = getGenerationProvider(provider);
+  return (
+    <span aria-hidden="true" className={`plugin-brand-mark is-${tone}${large ? " large" : ""}`}>
+      <Icon size={large ? 28 : 21} weight="duotone" />
+    </span>
+  );
 }
 
 function PluginCapabilities({ copy, provider }) {
@@ -457,7 +466,7 @@ export function PluginCatalogPanel({ language, plugins, onOpenInspector, onOpenA
           const connected = connection?.state === "connected";
           return (
             <button key={plugin.id} type="button" aria-pressed={selected} className={`plugin-card is-${plugin.tone} ${selected ? "is-selected" : ""}`} onClick={() => { plugins.setSelectedPluginId(plugin.id); onOpenInspector?.(); }}>
-              <span className={`plugin-brand-mark is-${plugin.tone}`}><plugin.Icon size={21} weight="duotone" /></span>
+              <PluginBrandMark provider={plugin.id} />
               <span className="plugin-card-copy">
                 <strong>{plugin.displayName}</strong>
                 <span className={`plugin-state ${connected ? "is-connected" : "is-available"}`}>{connected && <CheckCircle size={13} weight="fill" />}{pluginStatus(copy, connection)}</span>
@@ -510,7 +519,7 @@ function PuterInspector({ copy, plugins }) {
     return (
       <>
         <div className="plugin-connect-view">
-          <span className="plugin-brand-mark large is-violet"><MagicWand size={28} weight="fill" /></span>
+          <PluginBrandMark provider={plugins.selectedPluginId} large />
           <h2>Puter.js</h2><p>{copy.capability}</p>
           <PluginCapabilities copy={copy} provider={plugins.selectedPluginId} />
           <button type="button" className="plugin-button primary wide" onClick={() => setShowAuth(true)}><LinkSimple size={17} /> {copy.connect}</button>
@@ -547,11 +556,11 @@ function useStoredValue(key, fallback) {
   return [value, setValue];
 }
 
-function LocalConnectionView({ copy, name, tone, Icon, connection, endpoint, setEndpoint, defaultEndpoint, onConnect, description, provider }) {
+function LocalConnectionView({ copy, name, connection, endpoint, setEndpoint, defaultEndpoint, onConnect, description, provider }) {
   const busy = connection.state === "connecting";
   return (
     <div className="plugin-connect-view">
-      <span className={`plugin-brand-mark large is-${tone}`}><Icon size={28} weight="duotone" /></span>
+      <PluginBrandMark provider={provider} large />
       <small>{copy.cardLocal}</small><h2>{name}</h2><p>{description}</p>
       <PluginCapabilities copy={copy} provider={provider} />
       <label className="plugin-field plugin-local-endpoint"><span>{copy.endpoint}</span><input value={endpoint} onChange={(event) => setEndpoint(event.target.value)} placeholder={defaultEndpoint} spellCheck={false} /></label>
@@ -591,7 +600,7 @@ function ComfyUIInspector({ copy, plugins }) {
   const model = referenceModels("comfyui")[0];
   const invalid = usesVideo && (!clip?.info || referenceProblem(model, clip.source, clip.info));
   if (connection.state !== "connected") {
-    return <LocalConnectionView copy={copy} name="ComfyUI" tone="mint" Icon={PlugsConnected} connection={connection} endpoint={endpoint} setEndpoint={setEndpoint} defaultEndpoint="http://127.0.0.1:8188" onConnect={plugins.connectComfyUI} description={copy.comfyDescription} provider="comfyui" />;
+    return <LocalConnectionView copy={copy} name="ComfyUI" connection={connection} endpoint={endpoint} setEndpoint={setEndpoint} defaultEndpoint="http://127.0.0.1:8188" onConnect={plugins.connectComfyUI} description={copy.comfyDescription} provider="comfyui" />;
   }
   return (
     <div className="plugin-generator">
@@ -628,7 +637,7 @@ function WebUIInspector({ copy, plugins }) {
     reader.readAsDataURL(file);
   };
   if (connection.state !== "connected") {
-    return <LocalConnectionView copy={copy} name="Stable Diffusion WebUI" tone="blue" Icon={ImageSquare} connection={connection} endpoint={endpoint} setEndpoint={setEndpoint} defaultEndpoint="http://127.0.0.1:7860" onConnect={plugins.connectWebUI} description={copy.webuiDescription} provider="webui" />;
+    return <LocalConnectionView copy={copy} name="Stable Diffusion WebUI" connection={connection} endpoint={endpoint} setEndpoint={setEndpoint} defaultEndpoint="http://127.0.0.1:7860" onConnect={plugins.connectWebUI} description={copy.webuiDescription} provider="webui" />;
   }
   return (
     <div className="plugin-generator">
@@ -657,7 +666,7 @@ function ImagineArtInspector({ copy, plugins }) {
     const busy = connection.state === "connecting";
     return (
       <div className="plugin-connect-view">
-        <span className="plugin-brand-mark large is-orange"><Sparkle size={28} weight="duotone" /></span>
+        <PluginBrandMark provider={plugins.selectedPluginId} large />
         <h2>ImagineArt</h2><p>{copy.imagineDescription}</p>
         <PluginCapabilities copy={copy} provider={plugins.selectedPluginId} />
         <label className="plugin-field plugin-local-endpoint"><span>{copy.imagineApiKey}</span><input type="password" value={apiKey} onChange={(event) => setApiKey(event.target.value)} autoComplete="off" spellCheck={false} /></label>
@@ -693,7 +702,7 @@ function AtlasCloudInspector({ copy, plugins }) {
     const busy = connection.state === "connecting";
     return (
       <div className="plugin-connect-view">
-        <span className="plugin-brand-mark large is-blue"><Cloud size={28} weight="duotone" /></span>
+        <PluginBrandMark provider={plugins.selectedPluginId} large />
         <h2>Atlas Cloud</h2><p>{copy.atlasDescription}</p>
         <PluginCapabilities copy={copy} provider={plugins.selectedPluginId} />
         <label className="plugin-field plugin-local-endpoint"><span>{copy.atlasApiKey}</span><input type="password" value={apiKey} onChange={(event) => setApiKey(event.target.value)} autoComplete="off" spellCheck={false} /></label>
@@ -729,7 +738,7 @@ function MagicHourInspector({ copy, plugins }) {
     const busy = connection.state === "connecting";
     return (
       <div className="plugin-connect-view">
-        <span className="plugin-brand-mark large is-yellow"><FilmSlate size={28} weight="duotone" /></span>
+        <PluginBrandMark provider={plugins.selectedPluginId} large />
         <h2>Magic Hour</h2><p>{copy.magicHourDescription}</p>
         <PluginCapabilities copy={copy} provider={plugins.selectedPluginId} />
         <label className="plugin-field plugin-local-endpoint"><span>{copy.magicHourApiKey}</span><input type="password" value={apiKey} onChange={(event) => setApiKey(event.target.value)} autoComplete="off" spellCheck={false} /></label>
@@ -766,7 +775,7 @@ function MartLLMInspector({ copy, plugins }) {
     const busy = connection.state === "connecting";
     return (
       <div className="plugin-connect-view">
-        <span className="plugin-brand-mark large is-red"><Storefront size={28} weight="duotone" /></span>
+        <PluginBrandMark provider={plugins.selectedPluginId} large />
         <h2>MartLLM</h2><p>{copy.martllmDescription}</p>
         <PluginCapabilities copy={copy} provider={plugins.selectedPluginId} />
         <label className="plugin-field plugin-local-endpoint"><span>{copy.martllmApiKey}</span><input type="password" value={apiKey} onChange={(event) => setApiKey(event.target.value)} autoComplete="off" spellCheck={false} /></label>
@@ -807,7 +816,7 @@ function LooplingInspector({ copy, plugins }) {
     const busy = connection.state === "connecting";
     return (
       <div className="plugin-connect-view">
-        <span className="plugin-brand-mark large is-mint"><FilmReel size={28} weight="duotone" /></span>
+        <PluginBrandMark provider={plugins.selectedPluginId} large />
         <h2>loopling</h2><p>{copy.looplingDescription}</p>
         <PluginCapabilities copy={copy} provider={plugins.selectedPluginId} />
         <label className="plugin-field plugin-local-endpoint"><span>{copy.looplingApiKey}</span><input type="password" value={apiKey} onChange={(event) => setApiKey(event.target.value)} autoComplete="off" spellCheck={false} /></label>
@@ -860,7 +869,7 @@ function StudioRouterInspector({ copy, plugins }) {
     const busy = connection.state === "connecting";
     return (
       <div className="plugin-connect-view">
-        <span className="plugin-brand-mark large is-violet"><FlowArrow size={28} weight="duotone" /></span>
+        <PluginBrandMark provider={plugins.selectedPluginId} large />
         <h2>Studio Router</h2><p>{copy.studioRouterDescription}</p>
         <PluginCapabilities copy={copy} provider={plugins.selectedPluginId} />
         <label className="plugin-field plugin-local-endpoint"><span>{copy.studioRouterApiKey}</span><input type="password" value={apiKey} onChange={(event) => setApiKey(event.target.value)} autoComplete="off" spellCheck={false} /></label>
@@ -932,7 +941,7 @@ function HaryAIInspector({ copy, plugins }) {
     const busy = connection.state === "connecting";
     return (
       <div className="plugin-connect-view">
-        <span className="plugin-brand-mark large is-mint"><FilmStrip size={28} weight="duotone" /></span>
+        <PluginBrandMark provider={plugins.selectedPluginId} large />
         <h2>HaryAI</h2><p>{copy.haryaiDescription}</p>
         <PluginCapabilities copy={copy} provider={plugins.selectedPluginId} />
         <label className="plugin-field plugin-local-endpoint"><span>{copy.haryaiApiKey}</span><input type="password" value={apiKey} onChange={(event) => setApiKey(event.target.value)} autoComplete="off" spellCheck={false} /></label>
@@ -986,7 +995,7 @@ function WanInspector({ copy, plugins }) {
     const busy = connection.state === "connecting";
     return (
       <div className="plugin-connect-view">
-        <span className="plugin-brand-mark large is-orange"><FilmReel size={28} weight="duotone" /></span>
+        <PluginBrandMark provider={plugins.selectedPluginId} large />
         <h2>Wan (Alibaba)</h2><p>{copy.wanDescription}</p>
         <PluginCapabilities copy={copy} provider={plugins.selectedPluginId} />
         <label className="plugin-field plugin-local-endpoint"><span>{copy.wanApiKey}</span><input type="password" value={apiKey} onChange={(event) => setApiKey(event.target.value)} autoComplete="off" spellCheck={false} /></label>

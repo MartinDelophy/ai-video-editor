@@ -106,6 +106,9 @@ export function WorkspaceDividers({ ref, t, compactRail }) {
     drag.current = null;
     cancelAnimationFrame(d.frame);
     if (d.handle.hasPointerCapture(d.id)) d.handle.releasePointerCapture(d.id);
+    // Pointer capture needs focus for Escape, but should not leave the grip
+    // highlighted after a drag. Keyboard-only resizing never enters here.
+    d.handle.blur();
     setDraft(null);
   }
 

@@ -1,3 +1,4 @@
+import { StudioTabs } from "./StudioTabs.jsx";
 import { referenceEffectsCopy } from "../i18nReferenceTemplates.js";
 import { REFERENCE_FRAME_EFFECTS } from "../lib/referenceTemplateEffects.js";
 import { beatEffectCopy } from "../i18nBeatEffects.js";
@@ -209,20 +210,13 @@ export function TimelineEffectCatalog({ language, onAdd, selectedEffect }) {
       className="timeline-effect-catalog mobile-panel-scroll-body"
       aria-label={SPECIAL_EFFECTS_LABELS[language] || SPECIAL_EFFECTS_LABELS.en}
     >
-      <div className="tabs timeline-effect-categories" role="tablist" aria-label={c.title}>
-        {["frame", "person"].map((id) => (
-          <button
-            type="button"
-            role="tab"
-            aria-selected={category === id}
-            className={category === id ? "is-active" : ""}
-            key={id}
-            onClick={() => setCategory(id)}
-          >
-            {c[id]}
-          </button>
-        ))}
-      </div>
+      <StudioTabs
+        className="tabs timeline-effect-categories"
+        label={c.title}
+        value={category}
+        onChange={setCategory}
+        tabs={[["frame", c.frame], ["person", c.person]]}
+      />
       <div ref={gridRef} className="subject-effect-capability-grid timeline-effect-grid">
         {TIMELINE_EFFECT_IDS.filter(
           (id) => isFaceEffect({ effect: id }) === (category === "person"),

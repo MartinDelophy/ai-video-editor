@@ -107,10 +107,7 @@
   line-height: 1.45;
   text-align: start;
   overflow-wrap: anywhere;
-  transition:
-    background-color 0.18s,
-    border-color 0.18s,
-    box-shadow 0.18s;
+  transition: var(--studio-control-transition);
 }
 .language-grid button span {
   font-size: 11px;

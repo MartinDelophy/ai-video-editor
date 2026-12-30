@@ -33,6 +33,7 @@
   --studio-gutter: 9px;
   --studio-ease: cubic-bezier(0.22, 0.75, 0.25, 1);
   --editor-inset: 16px;
+  --panel-inset: var(--editor-inset);
   --editor-gap: 12px;
   --editor-card-radius: 14px;
   --editor-control-height: 38px;
@@ -341,7 +342,6 @@ body,
     height: 38px;
     border-radius: 3px;
     background: #ffffff29;
-    transition: background-color 120ms, box-shadow 120ms;
   }
   .timeline-divider::before {
     width: 44px;
@@ -351,9 +351,13 @@ body,
     background: var(--editor-accent);
     box-shadow: 0 0 8px rgba(var(--studio-accent-rgb), 0.48);
   }
-  .workspace-divider:focus-visible {
-    outline: 1px solid var(--editor-active-line);
-    outline-offset: -1px;
+  /* Only the grip is visible. The full-size pointer target stays clear. */
+  .workspace-divider:focus {
+    outline: none;
+  }
+  .workspace-divider:focus-visible:not(:active)::before {
+    outline: 1px solid var(--editor-title);
+    outline-offset: 1px;
   }
 }
 @media (max-height: 479px) {

@@ -50,7 +50,6 @@
   box-shadow:
     0 1px 4px #000a,
     0 0 0 1px #0002;
-  transition: transform 0.16s var(--studio-ease);
 }
 .transport .scrubber::-moz-range-thumb {
   height: 11px;
@@ -61,9 +60,6 @@
   box-shadow:
     0 1px 4px #000a,
     0 0 0 1px #0002;
-}
-.transport .scrubber:enabled:is(:hover, :active)::-webkit-slider-thumb {
-  transform: scale(1.2);
 }
 .transport .scrubber:disabled {
   opacity: 0.65;

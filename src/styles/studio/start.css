@@ -47,9 +47,7 @@
     0 14px 24px -6px #0008,
     -9px -9px 30px -10px #ffffff09;
   transform: none;
-  transition:
-    box-shadow 0.3s var(--studio-ease),
-    border-color 0.3s;
+  transition: var(--studio-control-transition);
 }
 .preview-stage .studio-drop > * {
   pointer-events: none;
@@ -153,9 +151,7 @@
   border-radius: 100px;
   box-shadow: var(--studio-raised);
   color: #e8ecf2;
-  transition:
-    transform 0.26s var(--studio-ease),
-    box-shadow 0.24s;
+  transition: transform var(--studio-release), box-shadow var(--studio-feedback);
 }
 .preview-start .studio-drop .studio-drop-action svg {
   display: block;
@@ -168,8 +164,8 @@
   display: grid;
   grid-template-columns: 0fr;
   transition:
-    grid-template-columns 0.4s var(--studio-ease),
-    opacity 0.24s;
+    grid-template-columns var(--studio-switch-time) var(--studio-ease),
+    opacity var(--studio-feedback);
   opacity: 0;
 }
 .preview-start .studio-drop-action span span {
@@ -183,8 +179,13 @@
   font-size: 13px;
 }
 .preview-start .studio-drop:active .studio-drop-action {
-  box-shadow: var(--studio-recess);
-  transform: scale(0.96);
+  box-shadow: var(--studio-pressed);
+  transition-duration: var(--studio-press-time);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .preview-start .studio-drop:active .studio-drop-action {
+    transform: scale(0.96);
+  }
 }
 .preview-stage .preview-start .workflow-actions {
   display: flex;

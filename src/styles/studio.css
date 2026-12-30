@@ -9,3 +9,5 @@
 @import "./studio/timeline.css";
 @import "./studio/overlays.css";
 @import "./studio/compact.css";
+@import "./studio/scrolling.css";
+@import "./studio/motion.css";

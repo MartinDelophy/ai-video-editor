@@ -1,0 +1,430 @@
+/* Keep short, fractional time labels clear of the play button and waveform. */
+.media-panel .audio-workspace-preview {
+  display: grid;
+  grid-template-columns: 36px minmax(0, 1fr);
+  gap: 12px;
+}
+.media-panel .audio-workspace-preview button.panel-secondary {
+  padding: 0;
+  min-width: 0;
+  width: 36px;
+  height: 36px;
+  color: var(--editor-accent);
+  background: var(--studio-float);
+  box-shadow: var(--studio-raised);
+  border: 0;
+  border-radius: 50%;
+}
+.media-panel .audio-workspace-waveform {
+  container: waveform / inline-size;
+}
+.media-panel .audio-workspace-ruler {
+  color: var(--editor-muted);
+  letter-spacing: -0.025em;
+}
+.media-panel .audio-workspace-waveform .waveform-strip span {
+  background: var(--editor-accent);
+}
+@container waveform (max-width: 240px) {
+  .audio-workspace-ruler span:nth-child(even) {
+    display: none;
+  }
+}
+@container waveform (max-width: 156px) {
+  .audio-workspace-ruler span:nth-child(3) {
+    display: none;
+  }
+}
+
+/* Text, voices and clip details */
+.media-panel .audio-workspace-clip,
+.voice-panel .voice-sample-preview {
+  background: linear-gradient(150deg, #ffffff08, #ffffff02);
+  border: 1px solid #ffffff12;
+  border-radius: var(--editor-card-radius);
+  box-shadow: inset 0 1px 0 #ffffff07;
+}
+.media-panel .audio-workspace-clip small b {
+  color: var(--editor-accent);
+  background: var(--editor-active);
+  border-color: var(--editor-active-line);
+}
+.media-panel :is(.audio-workspace-stats, .audio-workspace-information),
+.media-panel :is(.audio-workspace-stats, .audio-workspace-information) > div {
+  border-color: var(--editor-line);
+}
+.media-panel :is(.audio-workspace-stats, .audio-workspace-information) dt {
+  color: var(--editor-muted);
+  overflow-wrap: anywhere;
+}
+.media-panel :is(.audio-workspace-stats, .audio-workspace-information) dd {
+  color: var(--editor-text);
+}
+.voice-panel .script-box {
+  background: var(--editor-field);
+  border-color: var(--editor-line);
+  border-radius: var(--editor-card-radius);
+  box-shadow: var(--studio-recess);
+}
+.voice-panel .script-box:focus-within {
+  border-color: var(--editor-active-line);
+  box-shadow: 0 0 0 3px var(--editor-active);
+}
+:root .app-shell .voice-panel .script-box textarea {
+  outline: none;
+  background: transparent;
+  box-shadow: none;
+  border-radius: 0;
+}
+.script-box .script-meta {
+  padding: 6px 12px 9px;
+  color: var(--editor-muted);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+.script-box .script-meta button {
+  color: #b6bac2;
+  border-radius: 8px;
+}
+.script-box .script-meta button:hover:enabled {
+  color: #ffbab7;
+  background: #ffa19d12;
+}
+.voice-panel .voice-card {
+  border: 1px solid var(--editor-line);
+  border-radius: var(--editor-card-radius);
+  background: var(--editor-surface);
+  box-shadow: inset 0 1px 0 #ffffff06;
+}
+.voice-panel .voice-card strong {
+  font-weight: 550;
+  color: var(--editor-title);
+}
+.voice-panel .voice-card em {
+  color: var(--editor-muted);
+}
+.voice-panel .voice-card:hover {
+  border-color: #ffffff30;
+  background: #ffffff0e;
+}
+.voice-panel .voice-card.is-selected {
+  background: var(--studio-float);
+  border-color: var(--editor-active-line);
+}
+.voice-panel .voice-card.is-selected .voice-avatar {
+  border-color: var(--editor-accent);
+  box-shadow:
+    0 0 0 2px #303237,
+    0 0 0 3px var(--editor-accent);
+}
+.voice-panel .audio-preview-wave .audio-preview-toggle {
+  background: var(--editor-primary);
+  color: #1a1b1f;
+  box-shadow: var(--studio-raised);
+  border: 0;
+}
+.voice-panel .audio-preview-wave .audio-preview-toggle:hover {
+  background-color: #fff;
+}
+.voice-panel .voice-filter {
+  border-radius: 20px;
+  background: #ffffff0a;
+  border: 1px solid var(--editor-line);
+}
+
+/* Catalog cards keep their own previews and provider marks. */
+.media-panel :is(.smart-hub-grid > button, .subject-outline-entry, .plugin-card, .sticker-tile) {
+  border-radius: var(--editor-card-radius);
+  border-color: var(--editor-line);
+  box-shadow:
+    inset 0 1px 0 #ffffff07,
+    0 1px 2px #0002;
+  transition: var(--studio-control-transition);
+}
+.media-panel :is(.subject-outline-entry, .plugin-card, .sticker-tile) {
+  background: #ffffff06;
+}
+.media-panel
+  :is(.smart-hub-grid > button, .subject-outline-entry, .plugin-card, .sticker-tile):is(
+    :hover,
+    :focus-visible
+  ) {
+  border-color: #ffffff38;
+  box-shadow:
+    inset 0 1px 0 #ffffff08,
+    0 4px 9px #0003;
+}
+.app-shell
+  .media-panel
+  :is(
+    .smart-hub-grid > button.is-active,
+    .subject-outline-entry.is-active,
+    .plugin-card.is-selected,
+    .sticker-tile.is-selected
+  ) {
+  border-color: var(--editor-active-line);
+  box-shadow:
+    inset 0 1px 0 #ffffff0e,
+    0 3px 9px #0002;
+  background-color: var(--editor-active);
+}
+.app-shell .media-panel .plugin-card.is-selected {
+  background: var(--studio-float);
+}
+.app-shell .media-panel .plugin-state {
+  border: 0;
+  border-radius: 16px;
+  padding: 4px 8px;
+}
+.app-shell .media-panel .plugin-browser-tools :is(input, select):focus {
+  border-color: var(--editor-active-line);
+  outline: 0;
+  box-shadow: 0 0 0 2px var(--editor-active);
+}
+.voice-panel .plugin-connect-view :is(p, small) {
+  color: var(--editor-muted);
+}
+.voice-panel .plugin-secure-note {
+  color: var(--editor-text);
+  background: var(--editor-active);
+  border: 1px solid var(--editor-line);
+  border-radius: var(--editor-control-radius);
+}
+.media-panel .subject-outline-entry-copy strong {
+  color: var(--editor-title);
+  font-weight: 540;
+}
+.media-panel .subject-outline-entry-footer {
+  background: #24262a;
+}
+.voice-panel
+  :is(
+    .auto-edit-intro,
+    .auto-edit-status-card,
+    .smart-frame-intro,
+    .subject-analysis-status,
+    .subject-inspector-actions,
+    .avatar-context-hero,
+    .visual-editor-card,
+    .caption-override-panel,
+    .subject-material-card
+  ) {
+  background: linear-gradient(155deg, #ffffff07, #ffffff02);
+  border-color: var(--editor-line);
+  border-radius: var(--editor-card-radius);
+}
+.voice-panel .visual-add-all-keyframes {
+  background: #25272b;
+  color: var(--editor-text);
+  border-color: var(--editor-line);
+}
+.voice-panel :is(.subject-analysis-icon, .smart-frame-intro > svg, .visual-context-empty > svg) {
+  color: var(--editor-accent);
+  background-color: var(--editor-active);
+  border-radius: 12px;
+}
+.voice-panel .smart-frame-panel {
+  --sf-surface: #25272b;
+}
+.voice-panel .smart-frame-panel :is(.sf-key-editor, .sf-help) {
+  border-color: var(--editor-line);
+}
+.voice-panel
+  .smart-frame-panel
+  button:is([aria-pressed="true"], .is-active):not(:disabled, .sf-key) {
+  color: var(--editor-title);
+  background: var(--studio-float);
+  border-color: var(--editor-active-line);
+}
+@media (prefers-reduced-motion: reduce) {
+  .media-panel :is(.subject-outline-entry, .plugin-card, .sticker-tile) {
+    transition: none;
+  }
+}
+
+/* Size the script area against the actual inspector, including manual resizes. */
+@media (min-width: 1280px) {
+  .voice-panel .voice-tab-body:has(.studio-script) {
+    container: narration / size;
+  }
+  .voice-tab-body .field-label[for="script-input"] {
+    margin-top: 4px;
+  }
+  @container narration (max-height: 350px) {
+    .studio-script .studio-script-field textarea {
+      height: clamp(68px, 100cqh - 190px, 134px);
+    }
+  }
+  @container narration (max-height: 270px) {
+    .studio-script .studio-script-field textarea,
+    .studio-script .studio-script-ghost {
+      padding-block: 9px;
+    }
+    .voice-list .voice-card {
+      min-height: 59px;
+      padding-block: 7px;
+    }
+  }
+}
+.studio-script .studio-script-field {
+  position: relative;
+  isolation: isolate;
+  background: linear-gradient(150deg, #2d3035, #202225 49%, #18191c);
+  overflow: hidden;
+}
+.studio-script .ripple-field {
+  position: absolute;
+  inset: auto 3% 3px;
+  width: 94%;
+  height: 58%;
+  opacity: 0.85;
+  pointer-events: none;
+  transition: opacity 0.2s;
+}
+.studio-script .studio-script-field:focus-within .ripple-field {
+  opacity: 0.52;
+}
+.studio-script .studio-script-ghost,
+.studio-script .studio-script-field textarea {
+  position: relative;
+  font: inherit;
+  font-size: 14px;
+  line-height: 1.6;
+  padding: 14px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.studio-script .studio-script-ghost {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  animation: retire-script 1.2s ease forwards;
+}
+.studio-script-ghost .studio-title {
+  color: var(--editor-title);
+  font: inherit;
+}
+.studio-script-ghost .studio-title span {
+  display: inline-block;
+}
+.studio-script-ghost .studio-title span span {
+  transform-origin: bottom center;
+  animation: drop-glyph 0.49s cubic-bezier(0.32, 0, 0.83, 0.38) var(--delay) both;
+}
+.studio-script .script-meta {
+  background: #191b1e;
+  padding: 6px 10px;
+  border-top: 1px solid #ffffff08;
+}
+.studio-script .script-meta button {
+  padding: 5px 10px;
+  min-height: 29px;
+  border-radius: 18px;
+  background: var(--studio-float);
+  color: var(--editor-text);
+  box-shadow: var(--studio-raised);
+}
+.studio-script .script-meta button:disabled {
+  background: transparent;
+  color: #858992;
+  box-shadow: none;
+  cursor: default;
+}
+.studio-script .script-meta button.is-restore:is(:hover, :enabled) {
+  background: var(--editor-primary);
+  color: #1c1f23;
+}
+@keyframes drop-glyph {
+  0% {
+    opacity: 1;
+    transform: translateY(0) rotate(0);
+  }
+  68% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(var(--fall, 82px)) rotate(var(--twist));
+  }
+}
+@keyframes retire-script {
+  0%,
+  85% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .studio-script .studio-script-ghost {
+    display: none;
+  }
+  .studio-script .ripple-field {
+    transition: none;
+  }
+}
+
+:root .voice-panel .visual-number-field {
+  background: var(--editor-field);
+  border: 1px solid var(--editor-line);
+  border-radius: 8px;
+  box-shadow: var(--studio-recess);
+}
+:root .voice-panel .visual-number-field:focus-within {
+  border-color: var(--editor-active-line);
+}
+:root .app-shell .voice-panel .visual-number-field input {
+  box-shadow: none;
+  border: 0;
+  background: transparent;
+  outline: none;
+}
+.voice-panel .visual-number-field i {
+  color: var(--editor-muted);
+}
+.voice-panel .auto-edit-flow > span {
+  background: var(--studio-float);
+  color: var(--editor-accent);
+  box-shadow: var(--studio-raised);
+}
+.voice-panel
+  :is(.caption-context-empty, .auto-edit-intro, .smart-frame-intro, .visual-editor-heading)
+  > svg,
+.media-panel .plugin-catalog-heading svg {
+  color: var(--editor-accent);
+}
+.voice-panel .caption-context-empty {
+  border-color: var(--editor-line);
+  background: var(--editor-surface);
+  border-radius: var(--editor-card-radius);
+}
+.media-panel .smart-hub-grid button svg {
+  color: var(--editor-text);
+  border-color: #ffffff1a;
+  background: #24262a8c;
+  border-radius: 11px;
+}
+.media-panel .smart-hub-grid button:is(:hover, .is-active) svg {
+  color: var(--editor-accent);
+  background: #383b41;
+  border-color: var(--editor-active-line);
+  box-shadow: var(--studio-raised);
+}
+@media (min-width: 761px) {
+  .media-panel .smart-hub-grid > button {
+    background: #17191c;
+  }
+  .media-panel .smart-hub-grid > button::after {
+    background:
+      linear-gradient(100deg, #17191ccb, transparent 96%),
+      linear-gradient(180deg, #17191c11 20%, #121417eb 95%);
+  }
+  .media-panel .smart-hub-grid > button::before {
+    opacity: 0.63;
+    filter: saturate(0.8) brightness(0.98);
+  }
+  .media-panel .smart-hub-grid > button:is(:focus-visible, :hover)::before {
+    opacity: 0.85;
+  }
+}

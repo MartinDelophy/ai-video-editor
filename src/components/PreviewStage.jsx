@@ -1,3 +1,5 @@
+import { usePreviewFrameSize } from "../hooks/usePreviewFrameSize.js";
+import { StudioStart } from "./StudioStart.jsx";
 import { hasRedactions } from "../lib/trackedRedaction.js";
 import { isMaskTransition, maskTransitionAppearance } from "../lib/maskTransitions.js";
 import { TimelineEffectPreview } from "./TimelineEffectPreview.jsx";
@@ -10,12 +12,9 @@ import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, use
 import { createPortal } from "react-dom";
 import {
   CaretDown,
+  Crop,
   ArrowDown,
   ArrowUp,
-  CloudArrowUp,
-  ClosedCaptioning,
-  SquaresFour,
-  UserFocus,
   FrameCorners,
   Pause,
   Play,
@@ -229,6 +228,7 @@ export function PreviewStage({
   proxyBusy = false,
   t,
   previewShellRef,
+  attachInlinePreview,
   previewCanvasRef,
   previewVideoRef,
   onPreviewVideoTimeUpdate,
@@ -351,9 +351,9 @@ export function PreviewStage({
     window.addEventListener("editor-preview-command", handlePreviewCommand);
     return () => window.removeEventListener("editor-preview-command", handlePreviewCommand);
   }, []);
-  const [focusPreviewFrameSize, setFocusPreviewFrameSize] = useState({ width: 0, height: 0 });
   const [previewRatioWidth, previewRatioHeight] = String(previewRatio).split("/").map((value) => Number(value.trim()));
   const previewRatioValue = previewRatioWidth > 0 && previewRatioHeight > 0 ? previewRatioWidth / previewRatioHeight : 16 / 9;
+  const [focusPreviewFrameSize, attachFocusPreview] = usePreviewFrameSize(previewShellRef, previewRatioValue);
   const focusPreviewOrientation = previewRatioValue > 1.1 ? "landscape" : previewRatioValue < 0.9 ? "portrait" : "square";
   const visibleStickers = stickers;
   const hasStickerOverlay = visibleStickers.some((sticker) => sticker?.src || sticker?.text);
@@ -713,30 +713,6 @@ export function PreviewStage({
 
   useEffect(() => {
     if (!isFocusPreviewOpen) return undefined;
-    const shell = previewShellRef.current;
-    if (!shell) return undefined;
-    const updateFocusFrameSize = () => {
-      const style = getComputedStyle(shell);
-      const availableWidth = Math.max(1, shell.clientWidth - parseFloat(style.paddingLeft || 0) - parseFloat(style.paddingRight || 0));
-      const availableHeight = Math.max(1, shell.clientHeight - parseFloat(style.paddingTop || 0) - parseFloat(style.paddingBottom || 0));
-      const [ratioWidth, ratioHeight] = String(previewRatio).split("/").map((value) => Number(value.trim()));
-      const ratio = Math.max(0.01, ratioWidth > 0 && ratioHeight > 0 ? ratioWidth / ratioHeight : 16 / 9);
-      const width = Math.max(1, Math.floor(Math.min(availableWidth, availableHeight * ratio)));
-      const height = Math.max(1, Math.floor(width / ratio));
-      setFocusPreviewFrameSize((current) => current.width === width && current.height === height ? current : { width, height });
-    };
-    updateFocusFrameSize();
-    const observer = window.ResizeObserver ? new ResizeObserver(updateFocusFrameSize) : null;
-    observer?.observe(shell);
-    window.addEventListener("resize", updateFocusFrameSize);
-    return () => {
-      observer?.disconnect();
-      window.removeEventListener("resize", updateFocusFrameSize);
-    };
-  }, [isFocusPreviewOpen, previewRatio, previewShellRef]);
-
-  useEffect(() => {
-    if (!isFocusPreviewOpen) return undefined;
     const handleKeyDown = (event) => {
       if (event.key === "Escape") setIsFocusPreviewOpen(false);
     };
@@ -855,7 +831,7 @@ export function PreviewStage({
         </button>
       </header> : null}
       <div
-        ref={previewShellRef}
+        ref={isFocusPreviewOpen ? attachFocusPreview : attachInlinePreview}
         className={`preview-canvas fit-${fitMode} ${hasPreviewContent ? "" : "is-empty"} ${
           previewVisualSrc && !trackVisibility.image ? "is-image-hidden" : ""
         }`}
@@ -877,18 +853,7 @@ export function PreviewStage({
         }}
       >
         {!hasPreviewContent ? (
-          <div className="preview-start">
-            <button className="preview-empty" type="button" onClick={() => fileInputRef.current?.click()}>
-              <CloudArrowUp size={38} />
-              <strong>{t("previewEmptyTitle")}</strong>
-              <span>{t("startHint")}</span>
-            </button>
-            <div className="workflow-actions">
-              <button type="button" className="panel-secondary" onClick={workflow.uploadVideo}><ClosedCaptioning size={16} />{t("spokenEdit")}</button>
-              <button type="button" className="panel-secondary" onClick={workflow.avatar}><UserFocus size={16} />{t("smartAvatar")}</button>
-              <button type="button" className="panel-secondary" onClick={workflow.templates}><SquaresFour size={16} />{workflow.templateLabel}</button>
-            </div>
-          </div>
+          <StudioStart t={t} fileInputRef={fileInputRef} workflow={workflow} />
         ) : (
           <div
             ref={previewCanvasRef}
@@ -1308,6 +1273,7 @@ export function PreviewStage({
       <div className="transport">
         <input
           className="scrubber"
+          style={{ "--played": Math.min(100, Math.max(0, currentTime / (estimatedDuration || 1) * 100)) + "%" }}
           type="range"
           disabled={!estimatedDuration}
           aria-label={t("dragPlayhead")}
@@ -1335,12 +1301,15 @@ export function PreviewStage({
           <button
             className="fit-button desktop-fit-button"
             type="button"
+            aria-label={fitMode === "contain" ? t("fit") : t("cover")}
+            title={fitMode === "contain" ? t("cover") : t("fit")}
             onClick={() => {
               setFitMode((mode) => (mode === "contain" ? "cover" : "contain"));
               notify(fitMode === "contain" ? "预览已切换为填充裁切" : "预览已切换为完整适配");
             }}
           >
-            {fitMode === "contain" ? t("fit") : t("cover")} <CaretDown size={14} />
+            {fitMode === "contain" ? <Resize size={15} /> : <Crop size={15} />}
+            <span>{fitMode === "contain" ? t("fit") : t("cover")}</span>
           </button>
           <label className="mobile-ratio-select" aria-label={t("canvasRatio", "画布比例")}>
             <select value={ratioId} onChange={(event) => setRatioId?.(event.target.value)}>

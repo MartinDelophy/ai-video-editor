@@ -4,7 +4,7 @@
 .visual-overlay-track .visual-overlay-clip.is-video {
   --video-clip-audio-height: 18px;
   height: calc(var(--timeline-visual-row-height, 80px) - 10px);
-  background: #063b40;
+  background: var(--studio-elevated);
 }
 .image-clip.is-video:not(.is-preparing) > .image-thumbnails,
 .visual-overlay-clip.is-video > .visual-overlay-thumbnails {
@@ -17,7 +17,7 @@
 .image-clip.is-video > .video-clip-name,
 .visual-overlay-clip.is-video > .video-clip-name {
   position: absolute; left: 26px; top: 0; right: 72px; bottom: auto;
-  height: 17px; line-height: 17px; font-size: 11px; color: #ddf9f7;
+  height: 17px; line-height: 17px; font-size: 11px; color: var(--editor-title);
   overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
   z-index: 2; pointer-events: none; text-shadow: none;
 }
@@ -30,7 +30,7 @@
 .visual-overlay-clip.is-video > .clip-mute-toggle { top: 0; left: 5px; width: 18px; height: 17px; }
 .video-clip-audio {
   position: absolute; bottom: 0; left: 0; right: 0; height: var(--video-clip-audio-height);
-  background: #043d42; border-top: 1px solid #328487; z-index: 2;
+  background: var(--studio-audio-fill); border-top: 1px solid var(--editor-line); z-index: 2;
 }
 
 /* Reserve the waveform and the space just above it for audio pointer targets. */
@@ -45,10 +45,10 @@
   position: absolute; left: 7px; right: 7px; height: 14px; transform: translateY(-50%);
   cursor: ns-resize; touch-action: none; z-index: 3;
 }
-.video-clip-audio .timeline-gain::before { background: #b5efeb; height: 1px; }
+.video-clip-audio .timeline-gain::before { background: var(--timeline-fade-accent); height: 1px; }
 .video-clip-audio .timeline-gain:hover::before,
 .video-clip-audio .timeline-gain:focus-visible::before,
-.video-clip-audio .timeline-gain.is-adjusting::before { background: #67e8f9; height: 2px; }
+.video-clip-audio .timeline-gain.is-adjusting::before { background: var(--studio-audio); height: 2px; }
 .video-clip-audio-status { position: absolute; left: 8px; right: 8px; bottom: 0; font-size: 11px; line-height: 12px; color: #c1dddd; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; pointer-events: none; }
 .video-clip-audio.is-muted canvas { opacity: .35; }
 

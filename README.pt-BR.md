@@ -32,6 +32,9 @@ O usuário é o único responsável por quaisquer consequências legais decorren
 
 ## Novidades do projeto
 
+- **2026-12-30** — [v1.2.0](https://github.com/MartinDelophy/ai-video-editor/releases/tag/v1.2.0) permite ajustar a área de trabalho no computador. Arraste as divisórias para mudar a largura dos painéis ou a altura da linha do tempo. Clique duas vezes para restaurar a posição padrão.
+  - As categorias permanecem visíveis ao rolar pelos adesivos. Use as setas para trocar de aba. A opção de reduzir o movimento desativa as ondulações na ferramenta ativa e na prévia.
+  - Conecte seu proxy LiteLLM para gerar imagens e vídeos. As vozes Hojo preservam intervalos numéricos e apóstrofos tipográficos.
 - **2026-12-29** — Conecte o HaryAI com sua própria chave de API para gerar vídeos a partir de texto ou de uma imagem. O Studio Router permite gerar imagens e vídeos. Oito plugins na nuvem aceitam um [vídeo de referência](docs/video-reference.md) para seguir a câmera ou a ação. O Puter permite editar clipes e o ComfyUI pode carregá-los em um fluxo de trabalho.
   - O [Enquadramento inteligente](docs/smart-framing.md) traz opções para fala, dança, entrevista e esporte. A câmera segue a pessoa e abre o plano em gestos amplos. Os avisos levam aos trechos em que você pode ajustar os quadros-chave. A prévia da ocultação continua visível ao arrastar o controle de tempo.
   - Em **Ocultação inteligente**, detecte um rosto ou marque uma placa ou conversa. O mosaico, o desfoque ou a máscara sólida acompanham o alvo no dispositivo. Se o rastreamento falhar, o quadro inteiro do clipe fica coberto. Marque o alvo novamente e confira o vídeo exportado antes de compartilhar.

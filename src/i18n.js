@@ -3817,6 +3817,7 @@ export function createTranslator(languageId) {
 
 export function translateOptionName(languageId, name) {
   const copyLanguage = getCopyLanguage(languageId);
+  if (copyLanguage === "zh") return name;
   return OPTION_COPY[copyLanguage]?.[name] ?? OPTION_COPY.en?.[name] ?? name;
 }
 

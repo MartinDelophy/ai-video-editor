@@ -1,3 +1,4 @@
+import { StudioTabs } from "./components/StudioTabs.jsx";
 import { isUntouchedTemplateSource } from "./lib/beatMontage.js";
 import { CARD_ROTATION_ID } from "./lib/cardRotationTemplate.js";
 import { getTimelineTemplate } from "./lib/templateCatalog.js";
@@ -16,10 +17,11 @@ import { getMediaFileKind } from "./lib/mediaCompatibility.js";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { X } from "@phosphor-icons/react";
 
-import { LanguageIntro } from "./components/panels.jsx";
+import { LanguageIntro } from "./components/LanguageIntro.jsx";
 import { PreviewStage } from "./components/PreviewStage.jsx";
 import { VoicePanel } from "./components/VoicePanel.jsx";
 import { Timeline } from "./components/Timeline.jsx";
+import { WorkspaceDividers } from "./components/WorkspaceDividers.jsx";
 import { Topbar } from "./components/Topbar.jsx";
 import { HostServicePanel } from "./components/HostServicePanel.jsx";
 import { AssetDragPreview, ExportProgressOverlay } from "./components/EditorOverlays.jsx";
@@ -135,6 +137,7 @@ export function App({ hostSession = null }) {
   const [mobilePanel, setMobilePanel] = useState("");
   const [mobilePanelClosing, setMobilePanelClosing] = useState(false);
   const mobilePanelTimerRef = useRef(null);
+  const workspaceLayoutRef = useRef(null);
   const [mobilePanelOrigin, setMobilePanelOrigin] = useState("");
   const [mobileInspectorSection, setMobileInspectorSection] = useState("");
   const [desktopInspectorRequest, setDesktopInspectorRequest] = useState(null);
@@ -348,10 +351,6 @@ export function App({ hostSession = null }) {
     controller.abort();
   };
   const trOption = (name, option) => {
-    if (option?.kind === "stickerCategory") {
-      return activeLanguage !== "zh" && option.nameEn ? option.nameEn : name;
-    }
-
     return activeLanguage !== "zh" && option?.nameEn ? option.nameEn : translateOptionName(activeLanguage, name);
   };
   const shouldShowLanguageIntro = !uiLanguage;
@@ -488,7 +487,7 @@ export function App({ hostSession = null }) {
   const framingPreview = framingEditor && previewVisualSegment?.id === smartFrame.segment?.id;
   const framingOverride = framingPreview ? smartFrame.previewOverride : undefined;
   const canvasRatio = framingPreview && smartFrame.dirty ? smartFrame.previewRatio : ratio;
-  const previewFrameSize = usePreviewFrameSize(previewShellRef, canvasRatio, compactRail);
+  const [previewFrameSize, attachInlinePreview] = usePreviewFrameSize(previewShellRef, canvasRatio.width / canvasRatio.height);
   const previewEffects = framingOverride === undefined || !previewVisualSegment
     ? previewVisualSegment
     : { ...previewVisualSegment, smartFrame: framingOverride || null };
@@ -530,7 +529,7 @@ export function App({ hostSession = null }) {
   useEffect(() => {
     const updatePreviewVisualFocus = (event) => {
       const target = event.target instanceof Element ? event.target : null;
-      if (target?.closest(".preview-frame")) return;
+      if (target?.closest(".preview-frame, .workspace-divider")) return;
       const clip = target?.closest('[data-timeline-segment-track="image"], [data-timeline-segment-track="overlay"]');
       setPreviewVisualFocus(clip ? `timeline:${clip.dataset.timelineSegmentId}` : "");
     };
@@ -1383,6 +1382,10 @@ export function App({ hostSession = null }) {
     if (mode === "avatar") openAvatarPanel();
     if (isCompactViewport) changeMobilePanel("inspector");
   };
+  const changeCanvasRatio = (nextRatioId) => {
+    setRatioId(nextRatioId);
+    setFitModeFromUser("contain");
+  };
   const workflow = {
     captions: () => openInspector("caption"),
     pauses: () => openInspector("smart", "remove-pauses"),
@@ -2059,6 +2062,10 @@ export function App({ hostSession = null }) {
         proxySource={previewVisualType === "video" ? previewVisualSrc : ""}
         proxyPlaybackSrc={previewPlaybackSrc}
         desktopActions={{
+          resetLayout: isCompactViewport ? null : () => {
+            workspaceLayoutRef.current?.reset();
+            setCompactRail(false);
+          },
           importMedia: () => fileInputRef.current?.click(),
           duplicate: handleDuplicateTrack, delete: handleDeleteTrack, split: handleCutTrack,
           hasClips: Boolean(visualSegments.length || visualOverlaySegments.length || captionSegments.length || audioSegments.length || stickerSegments.length || musicSegments.length || sourceAudioBlob),
@@ -2090,10 +2097,7 @@ export function App({ hostSession = null }) {
         ratioId={ratioId}
         showRatioMenu={showRatioMenu}
         setShowRatioMenu={setShowRatioMenu}
-        setRatioId={(nextRatioId) => {
-          setRatioId(nextRatioId);
-          setFitModeFromUser("contain");
-        }}
+        setRatioId={changeCanvasRatio}
         notify={notify}
         isPlaying={isPlaying}
         handlePlayToggle={handlePlayToggle}
@@ -2276,6 +2280,7 @@ export function App({ hostSession = null }) {
           }}
           t={t}
           previewShellRef={previewShellRef}
+          attachInlinePreview={attachInlinePreview}
           previewCanvasRef={previewCanvasRef}
           previewVideoRef={previewVideoRef}
           onPreviewVideoTimeUpdate={previewVisionBaseAnalysis?.kind === "video-timeline" ? setPreviewVideoMediaTime : undefined}
@@ -2333,10 +2338,7 @@ export function App({ hostSession = null }) {
           selectedFilter={activePreviewFilter}
           fitMode={previewVisualSegment?.fitMode || fitMode}
           ratioId={ratioId}
-          setRatioId={(nextRatioId) => {
-            setRatioId(nextRatioId);
-            setFitModeFromUser("contain");
-          }}
+          setRatioId={changeCanvasRatio}
           visualObjectFit={previewVisualObjectFit}
           visualObjectPosition={previewVisualObjectPosition}
           backgroundRemoved={
@@ -2413,6 +2415,8 @@ export function App({ hostSession = null }) {
         <TimelineEffectInspector onAlignmentStart={() => { if (isPlaying) { pauseTimelineMedia(); setIsPlaying(false); } }} visualSegments={visualSegments} currentTime={currentTime} onSeek={(time) => { pauseTimelineMedia(); setIsPlaying(false); seekTo(time, { immediate: true }); }} hasVisual={visualSegments.length>0} faceAttachments={faceAttachments} clips={effectClips} setClips={setEffectClips} selectedId={selectedTrack === "effects" ? selectedEffectClipId : ""} language={activeLanguage} t={t} locked={trackLocks.effects} onClose={() => setSelectedEffectClipId("")} />
         ) : <VoicePanel
           workflow={workflow}
+          ratioId={ratioId}
+          onCanvasRatioChange={changeCanvasRatio}
           captionHighlightDisabled={trackLocks.caption}
           t={t}
           activeTool={inspectorTool}
@@ -2585,6 +2589,7 @@ export function App({ hostSession = null }) {
           onOpticalFlowAssetReady={handleOpticalFlowAssetReady}
           generationPlugins={generationPlugins}
         />}
+        {!isCompactViewport && <WorkspaceDividers ref={workspaceLayoutRef} t={t} compactRail={compactRail} />}
       </section>
 
       <Timeline
@@ -2812,10 +2817,15 @@ export function App({ hostSession = null }) {
                     ? t("caption")
                     : activeTool === "specialEffects" ? SPECIAL_EFFECTS_LABELS[activeLanguage] : activeTool === "templates" ? templateCopy(activeLanguage).title : t(activeTool))}</strong>
           <div className="mobile-sheet-nav-actions">
-            {!mobilePanelOrigin.endsWith("-clip") ? <div className="mobile-sheet-tabs" role="tablist" aria-label={t("mobilePanelView")}>
-              <button className={mobilePanel === "tools" ? "is-active" : ""} type="button" role="tab" aria-selected={mobilePanel === "tools"} onClick={() => changeMobilePanel("tools")}>{t("mobileDrawerTools")}</button>
-              <button className={mobilePanel === "inspector" ? "is-active" : ""} type="button" role="tab" aria-selected={mobilePanel === "inspector"} onClick={() => changeMobilePanel("inspector")}>{t("properties")}</button>
-            </div> : null}
+            {!mobilePanelOrigin.endsWith("-clip") ? (
+              <StudioTabs
+                className="mobile-sheet-tabs"
+                label={t("mobilePanelView")}
+                value={mobilePanel}
+                onChange={changeMobilePanel}
+                tabs={[["tools", t("mobileDrawerTools")], ["inspector", t("properties")]]}
+              />
+            ) : null}
             <button className="mobile-sheet-close" type="button" aria-label={t("close", "关闭")} onClick={() => changeMobilePanel("")}><X size={20} /></button>
           </div>
         </header>
@@ -2871,7 +2881,7 @@ export function App({ hostSession = null }) {
         />
       ) : null}
       {shouldShowLanguageIntro ? (
-        <LanguageIntro t={t} closing={introClosing} onChoose={chooseInterfaceLanguage} />
+        <LanguageIntro closing={introClosing} onChoose={chooseInterfaceLanguage} />
       ) : null}
       {toast ? <div className="toast">{toast}</div> : null}
     </main>

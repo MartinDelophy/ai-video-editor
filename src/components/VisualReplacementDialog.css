@@ -1,5 +1,5 @@
 .visual-replacement-dialog {
-  --replace-accent: #35ead9;
+  --replace-accent: var(--editor-accent);
   --replace-muted: #a7b3bf;
   --replace-gap: 10px;
   width: min(800px, calc(100vw - 32px));
@@ -7,7 +7,7 @@
   padding: 20px 24px;
   overflow: hidden;
   color: #eff7f7;
-  background: #141a20;
+  background: var(--studio-surface);
   border: 1px solid #46525e;
   border-radius: 14px;
   box-shadow: 0 18px 55px #0006;
@@ -59,7 +59,7 @@
   place-items: center;
   min-height: 38px;
   color: inherit;
-  background: #212932;
+  background: var(--studio-elevated);
   border: 1px solid #3b4752;
   border-radius: 9px;
   cursor: pointer;
@@ -80,7 +80,7 @@
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  color: #8ff1e7;
+  color: var(--editor-accent);
   cursor: pointer;
   white-space: nowrap;
 }
@@ -119,7 +119,7 @@
   width: 100%;
   overflow: hidden;
   color: var(--replace-muted);
-  background: #212a33;
+  background: var(--studio-elevated);
   border: 1px solid #3b4750;
   border-radius: 9px;
 }
@@ -158,7 +158,7 @@
   top: 6px;
   width: 22px;
   height: 22px;
-  color: #09221e;
+  color: var(--studio-ink);
   background: var(--replace-accent);
   border-radius: 50%;
 }
@@ -176,7 +176,7 @@
   height: 6px;
   border-radius: 6px;
 }
-.replacement-scrollbar-rail { inset-inline: 0; background: #26313b; }
+.replacement-scrollbar-rail { inset-inline: 0; background: var(--studio-elevated); }
 .replacement-scrollbar-thumb { background: #677982; }
 .replacement-scrollbar:is(:hover, :active, :focus-visible) .replacement-scrollbar-thumb { background: var(--replace-accent); }
 .replacement-preview {
@@ -258,7 +258,7 @@
 .replacement-footer { justify-content: end; padding-top: 6px; gap: 10px; }
 .visual-replacement-dialog .replacement-footer .replacement-confirm {
   min-width: 105px;
-  color: #07191b;
+  color: var(--studio-ink);
   background: var(--replace-accent);
   border-color: var(--replace-accent);
   font-weight: 680;

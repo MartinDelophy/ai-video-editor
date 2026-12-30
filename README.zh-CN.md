@@ -35,6 +35,9 @@ Anna 版将 AI 辅助剪辑与工程续作接入同一体验：
 
 ## 项目动态
 
+- **2026-12-30** — [v1.2.0](https://github.com/MartinDelophy/ai-video-editor/releases/tag/v1.2.0) 支持自由调整桌面工作区。拖动预览两侧的分隔条可改变面板宽度，拖动下方分隔条可调整时间线高度。双击分隔条即可恢复默认位置。
+  - 滚动贴纸时，分类栏始终可见。方向键可以切换标签。选中的工具和「预览」按钮加入了玻璃水纹，开启系统「减少动态效果」后会自动关闭。
+  - 可连接自己的 LiteLLM 代理生成图片和视频。Hojo 配音会保留数字范围和英文弯撇号。
 - **2026-12-29** — 生成插件新增 HaryAI 和 Studio Router。使用自己的 API Key 连接 HaryAI，可通过文字或图片生成视频。Studio Router 支持生成图片和视频。8 个云端插件支持[参考生视频](docs/video-reference.md)，可借用原片的运镜或动作。Puter 支持视频编辑，ComfyUI 可从工作流载入视频。
   - [智能构图](docs/smart-framing.md)新增口播、舞蹈、访谈和运动预设。横屏转竖屏时可跟随人物、在伸展时自动拉远，也能跳到有裁切风险的时段调整关键帧。智能跟踪打码在拖动时会保留画面，松手后定位到原片帧。
   - 在「智能 → 智能跟踪打码」中识别人脸，或框选车牌、聊天内容等区域。马赛克、模糊或纯色遮挡会跟随目标。跟丢时会遮住整个片段画面，可定位后重新框选。全部在本机处理，分享前请检查导出的视频。
@@ -100,7 +103,7 @@ https://github.com/user-attachments/assets/aea9f5b4-c720-4b0c-9067-5ec124eef982
 
 https://github.com/user-attachments/assets/304a744e-d620-4380-9c17-19af3726f5a4
 
-![Timeline Studio 编辑器](docs/screenshots/editor-timeline.png)
+![Timeline Studio 编辑器，左侧是特效库，中间预览海岸灯塔，右侧可编辑关键帧，底部有画面、特效和字幕三条轨道](docs/screenshots/editor-timeline.zh-CN.png)
 
 ## AI 能力
 

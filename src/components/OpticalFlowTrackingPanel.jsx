@@ -1,3 +1,4 @@
+import { EditorRange } from "./EditorRange.jsx";
 import {
   ArrowCounterClockwise,
   BezierCurve,
@@ -469,8 +470,7 @@ export function OpticalFlowTrackingPanel({ t, segment, localTime = 0, onAssetRea
         </div>
         <label>
           <span>{t("effectFlowVectorDensity")}<output>{t(`effectFlowDensity_${density}`)}</output></span>
-          <input
-            type="range"
+          <EditorRange
             min="0"
             max="2"
             value={{ sparse: 0, balanced: 1, dense: 2 }[density]}
@@ -479,7 +479,7 @@ export function OpticalFlowTrackingPanel({ t, segment, localTime = 0, onAssetRea
         </label>
         <label>
           <span>{t("effectFlowTrailPersistence")}<output>{trailLength}</output></span>
-          <input type="range" min="4" max="18" value={trailLength} onChange={(event) => setTrailLength(Number(event.target.value))} />
+          <EditorRange min="4" max="18" value={trailLength} onChange={(event) => setTrailLength(Number(event.target.value))} />
         </label>
       </section>
 

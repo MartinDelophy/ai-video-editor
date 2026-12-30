@@ -32,6 +32,9 @@ Für sämtliche rechtlichen Folgen eines Verstoßes gegen diese Anforderungen is
 
 ## Projektneuigkeiten
 
+- **2026-12-30** — [v1.2.0](https://github.com/MartinDelophy/ai-video-editor/releases/tag/v1.2.0) bringt einen anpassbaren Arbeitsbereich auf dem Desktop. Ziehe die Trennlinien, um die Breite der Seitenleisten oder die Höhe der Zeitleiste zu ändern. Ein Doppelklick stellt die Standardposition wieder her.
+  - Beim Scrollen durch die Sticker bleiben die Kategorien sichtbar. Mit den Pfeiltasten wechselst du den Tab. Bei reduzierter Bewegung entfallen die Wellen am aktiven Werkzeug und an der Vorschau.
+  - Verbinde deinen LiteLLM-Proxy, um Bilder und Videos zu erzeugen. Hojo behält Zahlenbereiche und typografische Apostrophe bei.
 - **2026-12-29** — Verbinde HaryAI mit deinem eigenen API-Schlüssel, um aus Text oder einem Bild Videos zu erstellen. Mit Studio Router kannst du Bilder und Videos erzeugen. Acht Cloud-Plugins übernehmen Kameraführung oder Bewegungen aus einem [Referenzvideo](docs/video-reference.md). Puter kann Clips bearbeiten und ComfyUI kann sie in einen Workflow laden.
   - [Intelligenter Bildausschnitt](docs/smart-framing.md) bietet Vorgaben für Vortrag, Tanz, Interview und Sport. Die Kamera folgt der Person und zoomt bei großen Gesten heraus. Über Warnungen gelangst du direkt zu den Keyframes. Beim Ziehen des Zeitreglers bleibt die Vorschau mit Verdeckung sichtbar.
   - Mit **Intelligent verdecken** kannst du Gesichter erkennen oder Kennzeichen und Chats markieren. Mosaik, Unschärfe oder eine Farbfläche folgen dem Ziel lokal auf deinem Gerät. Geht das Ziel verloren, wird das gesamte Clipbild verdeckt. Markiere das Ziel erneut und prüfe das exportierte Video vor dem Teilen.

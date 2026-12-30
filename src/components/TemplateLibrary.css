@@ -64,9 +64,9 @@
 .template-extra-slots {
   min-width: 0;
   padding: 0 8px;
-  border: 1px solid #2a333d;
+  border: 1px solid var(--studio-elevated);
   border-radius: 9px;
-  background: #171c22;
+  background: var(--studio-surface);
 }
 .template-extra-slots > summary {
   min-height: 32px;
@@ -75,7 +75,7 @@
   font-size: 12px;
   cursor: pointer;
 }
-.template-extra-slots > summary > span { float: inline-end; color: #80d6cd; font-variant-numeric: tabular-nums; }
+.template-extra-slots > summary > span { float: inline-end; color: var(--editor-accent); font-variant-numeric: tabular-nums; }
 .template-extra-slots > div { display: grid; gap: 6px; padding-bottom: 8px; }
 .template-setup > p { margin: 0; color: #b4c0cc; font-size: 12px; line-height: 1.55; }
 .template-slot {
@@ -84,8 +84,8 @@
   align-items: center;
   gap: 8px;
   padding: 8px;
-  background: #191f25;
-  border: 1px solid #2a333d;
+  background: var(--studio-surface);
+  border: 1px solid var(--studio-elevated);
   border-radius: 9px;
 }
 .template-slot-thumb {
@@ -95,7 +95,7 @@
   aspect-ratio: 1;
   overflow: hidden;
   border-radius: 6px;
-  background: #252e37;
+  background: var(--studio-elevated);
 }
 .template-slot-thumb > img { width: 100%; height: 100%; object-fit: cover; }
 .template-slot-fields > label, .template-tempo { font-size: 12px; }
@@ -116,12 +116,12 @@
   align-items: center;
   gap: 4px;
   padding: 6px;
-  color: #8cf1e8;
+  color: var(--editor-accent);
   font-size: 11px;
   cursor: pointer;
 }
 .template-upload > input { position: absolute; inset: 0; width: 100%; opacity: 0; cursor: pointer; }
-.template-upload:focus-within { outline: 2px solid #41d4cd; border-radius: 5px; }
+.template-upload:focus-within { outline: 2px solid var(--editor-accent); border-radius: 5px; }
 .template-tempo { display: grid; grid-template-columns: auto 72px 1fr; align-items: center; gap: 8px; }
 .template-tempo > output { color: #b4c0cc; text-align: end; }
 .template-apply {
@@ -129,8 +129,8 @@
   padding: 6px 10px;
   border: 0;
   border-radius: 8px;
-  color: #061819;
-  background: #35ead9;
+  color: var(--studio-ink);
+  background: var(--editor-accent);
   font-weight: 700;
   font-size: 12px;
   cursor: pointer;
@@ -142,6 +142,6 @@
 .template-card-faces .template-slot { padding: 6px; gap: 6px; grid-template-columns: 28px minmax(0, 1fr) auto; }
 .template-card-faces .template-slot-thumb { width: 28px; }
 .template-render { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 6px 10px; font-size: 12px; color: #b4c0cc; }
-.template-render button { padding: 4px 9px; color: inherit; border: 1px solid #37424d; border-radius: 5px; background: #191f25; cursor: pointer; }
-.template-render progress { grid-column: 1 / -1; width: 100%; height: 8px; accent-color: #35ead9; }
+.template-render button { padding: 4px 9px; color: inherit; border: 1px solid #37424d; border-radius: 5px; background: var(--studio-surface); cursor: pointer; }
+.template-render progress { grid-column: 1 / -1; width: 100%; height: 8px; accent-color: var(--editor-accent); }
 .template-card .subject-outline-entry-preview > :is(img, video) { object-fit: contain; }

@@ -151,7 +151,24 @@ const mediaOptions = {
   id: ["Alur kerja gambar", "Alur kerja video", "Trek video utama sudah penuh. Persingkat klip sebelum menambahkan foto."],
 };
 
-const groups = [entry, inputs, plugins, synchronization, sentence, constraints, frame, controls, mediaOptions];
+const studio = {
+  keys: ["studioImport", "studioRelease"],
+  zh: ["导入素材", "松开即可导入"],
+  en: ["Import", "Drop to import"],
+  ja: ["読み込む", "ドロップして読み込む"],
+  ko: ["가져오기", "놓아서 가져오기"],
+  es: ["Importar", "Suelta para importar"],
+  fr: ["Importer", "Relâchez pour importer"],
+  de: ["Importieren", "Zum Importieren loslassen"],
+  pt: ["Importar", "Solte para importar"],
+  th: ["นำเข้า", "ปล่อยเพื่อนำเข้า"],
+  vi: ["Nhập", "Thả để nhập"],
+  ru: ["Импорт", "Отпустите для импорта"],
+  it: ["Importa", "Rilascia per importare"],
+  id: ["Impor", "Lepaskan untuk mengimpor"],
+};
+
+const groups = [entry, studio, inputs, plugins, synchronization, sentence, constraints, frame, controls, mediaOptions];
 export const CREATOR_WORKFLOW_COPY = Object.fromEntries(
   Object.keys(entry).filter((id) => id !== "keys").map((id) => [
     id, Object.fromEntries(groups.flatMap((group) => group.keys.map((key, index) => [key, group[id][index]]))),

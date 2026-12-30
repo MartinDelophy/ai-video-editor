@@ -1,0 +1,356 @@
+@media (min-width: 1280px) and (max-height: 760px) {
+  .app-shell {
+    --timeline-track-row-height: 48px;
+  }
+}
+
+/* Keep the ruler and media in their existing coordinate system. No
+   transforms on the scrollports or the editable clips. */
+.app-shell .timeline {
+  --timeline-clip-selection-filter: none;
+  --playhead-color: #edf1f6;
+  background: #1b1d21;
+}
+@media (min-width: 761px) {
+  .app-shell .timeline {
+    grid-template-rows: 47px minmax(0, 1fr);
+  }
+  /* Keep playback centred as the contextual return button appears. */
+  .app-shell .timeline-tools {
+    display: grid;
+    grid-template-columns: minmax(max-content, 1fr) max-content minmax(max-content, 1fr);
+  }
+  .timeline-tools .timeline-icon-group:last-child {
+    justify-self: end;
+  }
+}
+.timeline .timeline-return-playhead {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 10px;
+  border: 1px solid #ffffff20;
+  border-radius: 9px;
+  background: var(--studio-float);
+  box-shadow: var(--studio-raised);
+  color: var(--editor-title);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 530;
+  cursor: pointer;
+}
+.timeline .timeline-return-playhead > svg {
+  display: block;
+  flex: none;
+  color: var(--playhead-color);
+}
+.timeline .timeline-return-playhead:is(:hover, :focus-visible) {
+  border-color: var(--editor-active-line);
+  background: #454545;
+}
+.timeline .timeline-return-playhead:active {
+  background: #29292a;
+  box-shadow: var(--studio-recess);
+}
+@media (min-width: 1280px) and (max-width: 1359px) {
+  .app-shell .timeline-tools {
+    padding-inline: 12px;
+    column-gap: 8px;
+  }
+  .timeline .timeline-segment-tools .timeline-play-button kbd {
+    display: none;
+  }
+}
+@media (max-width: 1279px) {
+  .timeline .timeline-return-playhead {
+    width: 32px;
+    padding: 0;
+  }
+  .timeline .timeline-return-playhead > span {
+    display: none;
+  }
+}
+.app-shell .timeline-tools {
+  border-radius: var(--studio-radius) var(--studio-radius) 0 0;
+  border-color: #fff1;
+  background: linear-gradient(170deg, #292c31, #222429 74%);
+  box-shadow: inset 0 1px 0 #ffffff0b;
+}
+.timeline
+  .timeline-tools
+  :is(
+    .icon-button,
+    .timeline-selection-trigger,
+    .timeline-marker-trigger,
+    .timeline-marker-expand
+  ) {
+  color: #c7cbd1;
+  box-shadow: none;
+}
+.timeline .timeline-tools :is(.icon-button:not(.timeline-marker-expand), .timeline-selection-trigger) {
+  border-radius: 9px;
+}
+:root .app-shell .timeline .timeline-marker-tools > button:focus-visible {
+  outline: 2px solid var(--editor-accent);
+  outline-offset: -2px;
+}
+@media (forced-colors: active) {
+  .timeline .timeline-marker-tools {
+    outline: 1px solid ButtonText;
+  }
+  .timeline-marker-expand::before {
+    background: ButtonText;
+  }
+}
+.timeline
+  .timeline-tools
+  :is(
+    .icon-button,
+    .timeline-selection-trigger,
+    .timeline-marker-trigger,
+    .timeline-marker-expand
+  ):is(:enabled:hover, :focus-visible) {
+  color: #fff;
+  background: #ffffff10;
+}
+.timeline
+  .timeline-tools
+  :is(.is-active, [aria-pressed="true"], [aria-expanded="true"]):not(:disabled) {
+  color: var(--editor-accent);
+  background: var(--editor-active);
+}
+.timeline .timeline-segment-tools > button,
+.timeline .zoom-readout {
+  color: #dddcd9;
+  border: 1px solid #ffffff0d;
+  border-radius: 9px;
+  background: #ffffff07;
+  font-size: 12px;
+  font-weight: 510;
+}
+.timeline .timeline-segment-tools > button:hover:enabled {
+  color: #fff;
+  background: #ffffff12;
+}
+.timeline .timeline-segment-tools .timeline-play-button {
+  color: var(--editor-title);
+  background: var(--studio-float);
+  box-shadow: var(--studio-raised);
+  border: 0;
+  padding-inline: 12px;
+  border-radius: 18px;
+  margin-right: 3px;
+}
+.timeline .timeline-segment-tools .timeline-play-button kbd {
+  background: #0006;
+  color: #d3d2d1;
+  box-shadow: inset 0 1px 1px #0006;
+  font-family: inherit;
+  font-size: 10px;
+  letter-spacing: 0.02em;
+  font-weight: 450;
+  padding: 3px 7px;
+  border-radius: 10px;
+  line-height: 1.35;
+}
+.timeline .timeline-segment-tools .timeline-play-button:hover:enabled {
+  background: linear-gradient(145deg, #414142, #343435);
+}
+.timeline .timeline-segment-tools .timeline-play-button:disabled {
+  background: #ffffff08;
+  color: #878b92;
+  opacity: 0.75;
+  box-shadow: none;
+}
+.timeline .zoom-readout {
+  color: #bdc3cb;
+  font-variant-numeric: tabular-nums;
+}
+.timeline .timeline-board {
+  border-radius: 0 0 var(--studio-radius) var(--studio-radius);
+  max-height: none;
+  background: var(--studio-ink);
+}
+.timeline
+  :is(.track-labels-ruler-spacer, .timeline-ruler-viewport, .timeline-ruler-canvas, .ruler) {
+  background: #1f2226;
+  border-color: #ffffff0e;
+}
+.timeline .ruler-tick {
+  color: #b9bec7;
+  font-family: inherit;
+  font-size: 10.5px;
+  font-weight: 480;
+  line-height: 24px;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.03em;
+}
+.timeline .ruler-tick.is-major {
+  padding-left: 10px;
+}
+.timeline .ruler-tick::before {
+  background: #575656;
+}
+.timeline .ruler-tick.is-major::before {
+  background: #979694;
+}
+.timeline .track-labels {
+  background: #1f2226;
+  border-color: #ffffff0c;
+}
+.timeline .track-labels div {
+  border-color: #ffffff0c;
+  color: #c5cad1;
+}
+.timeline .track-labels div.is-selected {
+  background: color-mix(in srgb, var(--media-color) 10%, transparent);
+  color: var(--editor-title);
+}
+@media (min-width: 761px) {
+  .timeline .track-labels [data-track-kind]:not(.is-track-disabled) .track-name-button::before {
+    content: "";
+    flex: none;
+    width: 3px;
+    height: 1em;
+    border-radius: 2px;
+    background: var(--media-color);
+  }
+  .timeline .track-labels [data-track-kind] .track-name-button {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    min-width: 0;
+  }
+}
+.timeline .track-labels .track-name-button {
+  font-weight: 520;
+}
+.timeline .track-labels svg {
+  color: #a7aeb9;
+}
+.timeline .track-labels button:hover svg {
+  color: #fff;
+}
+.timeline .track-labels .is-selected svg {
+  color: #ced6df;
+}
+.timeline
+  :is(
+    .image-track,
+    .caption-track,
+    .sticker-track,
+    .visual-overlay-track,
+    .audio-track,
+    .timeline-effect-lane
+  ) {
+  border-color: #ffffff0b;
+}
+.timeline
+  .track-scroll
+  :is(
+    .image-track,
+    .caption-track,
+    .sticker-track,
+    .visual-overlay-track,
+    .audio-track,
+    .timeline-effect-lane
+  ).is-selected:not(.is-track-disabled, .is-track-locked, .is-drop-target, .is-source-audio-drop-target) {
+  background: color-mix(in srgb, var(--media-color) 4%, transparent);
+}
+.timeline .playhead,
+.timeline .playhead-ruler {
+  background: var(--playhead-color);
+  /* Keep the cursor visible across bright frames and selected clips. */
+  box-shadow: 0 0 0 1px #0c1119b8;
+}
+.timeline .playhead-ruler::after {
+  width: 14px;
+  height: 15px;
+  clip-path: polygon(0% 0%, 100% 0%, 100% 55%, 50% 100%, 0% 55%);
+  border-radius: 4px 4px 0 0;
+  background: var(--playhead-color);
+}
+.timeline[data-empty-timeline] {
+  --playhead-color: #a2a7af;
+}
+.timeline[data-empty-timeline] .track-scroll .playhead {
+  opacity: 0.55;
+}
+.timeline :is(.image-track, .visual-overlay-track, [data-track-kind="image"], [data-track-kind="overlay"]) {
+  --media-color: var(--studio-video);
+}
+.timeline :is(.audio-track, [data-track-kind="audio"], [data-track-kind="source"], [data-track-kind="music"]) {
+  --media-color: var(--studio-audio);
+}
+.timeline :is(.caption-track, [data-track-kind="caption"]) {
+  --media-color: var(--studio-caption);
+}
+.timeline :is(.timeline-effect-lane, .sticker-track, [data-track-kind="effects"], [data-track-kind="sticker"]) {
+  --media-color: var(--studio-effect);
+}
+.timeline .image-track .image-clip.is-video:not(.is-preparing),
+.timeline .visual-overlay-track .visual-overlay-clip.is-video {
+  /* Leave the name rail and waveform stable while selecting and scrubbing. */
+  background: var(--studio-video-fill);
+  border-radius: 7px;
+  border-color: var(--clip-outline, var(--studio-video-edge));
+  box-shadow: inset 0 0 0 1px #ffffff05;
+}
+.timeline .video-clip-audio canvas {
+  color: var(--studio-audio);
+}
+.timeline .video-clip-audio-status {
+  color: var(--editor-text);
+}
+.timeline :is(.image-clip, .visual-overlay-clip).is-video > .video-clip-name {
+  color: var(--studio-video-text);
+  font-weight: 530;
+}
+.timeline :is(.image-clip, .visual-overlay-clip).is-video > .clip-mute-toggle {
+  color: var(--studio-audio);
+  background: var(--studio-ink);
+}
+.timeline :is(.image-clip, .visual-overlay-clip).is-video > .clip-mute-toggle:is(:hover, :focus-visible) {
+  color: var(--studio-video-text);
+  background: var(--editor-field);
+  border-color: var(--studio-audio);
+}
+.timeline :is(.image-clip, .visual-overlay-clip).is-video > .image-clip-duration {
+  color: var(--studio-video-text);
+  background: #10151ad9;
+  font-weight: 650;
+}
+.timeline .image-resize-handle::before,
+.timeline .image-resize-handle::after,
+.timeline .visual-overlay-resize {
+  background: var(--clip-outline, var(--studio-audio));
+}
+.timeline :is(.image-clip, .visual-overlay-clip).is-video {
+  --selection-color: var(--studio-video);
+}
+.timeline .image-clip-duration {
+  border-radius: 4px;
+  font-variant-numeric: tabular-nums;
+}
+.app-shell
+  .timeline
+  :where(:not(.is-track-locked):not(.is-track-disabled))
+  > [data-timeline-segment-track]:is(.is-selected-segment, .is-selected),
+.app-shell .timeline [data-timeline-segment-track][data-range-selected="true"] {
+  --clip-outline: var(--selection-color, color-mix(in srgb, var(--media-color, var(--editor-accent)) 70%, white));
+  border-color: var(--clip-outline);
+  outline: 1px solid var(--clip-outline);
+  outline-offset: -2px;
+  box-shadow:
+    0 0 0 1px #0004,
+    0 3px 6px #0003;
+}
+.app-shell .timeline .mobile-empty-visual-entry {
+  border: 1px dashed var(--editor-active-line);
+  background: var(--editor-surface);
+  border-radius: 10px;
+  color: var(--editor-accent);
+}

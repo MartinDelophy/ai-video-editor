@@ -1,3 +1,4 @@
+import { EditorRange } from "./EditorRange.jsx";
 import { CircleNotch, Play, Scissors } from "@phosphor-icons/react";
 import { CaptionCutImpact } from "./SentenceCut.jsx";
 import "./SilenceRemovalPanel.css";
@@ -19,7 +20,7 @@ export function SilenceRemovalPanel({ t, tool, onUpload }) {
     <div className="pause-settings">
       {[["minimum", "pauseMinimum", 0.5, 5, 0.1], ["keep", "pauseKeep", 0.3, 1, 0.05]].map(([key, label, min, max, step]) =>
         <label key={key}><span>{t(label)}</span><output>{settings[key].toFixed(2)} s</output>
-          <input type="range" min={min} max={max} step={step} value={settings[key]} disabled={job.running}
+          <EditorRange min={min} max={max} step={step} value={settings[key]} disabled={job.running}
             onChange={(event) => tool.updateSettings({ [key]: Number(event.target.value) })} />
         </label>)}
     </div>

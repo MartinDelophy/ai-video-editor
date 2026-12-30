@@ -3,10 +3,10 @@
   gap: 7px;
 }
 .caption-find-replace.is-searching {
-  border: 1px solid rgba(53, 234, 217, .2);
+  border: 1px solid rgba(var(--studio-accent-rgb), 0.2);
   border-radius: 9px;
   padding: 8px;
-  background: rgba(53, 234, 217, .04);
+  background: rgba(var(--studio-accent-rgb), 0.04);
 }
 .caption-find-replace input[type="text"] {
   width: 100%;
@@ -21,11 +21,11 @@
   outline: none;
 }
 .caption-find-replace input[type="text"]:hover {
-  border-color: rgba(53, 234, 217, .35);
+  border-color: rgba(var(--studio-accent-rgb), 0.35);
 }
 .caption-find-replace input[type="text"]:focus-visible {
-  border-color: #35ead9;
-  box-shadow: 0 0 0 2px rgba(53, 234, 217, .15);
+  border-color: var(--editor-accent);
+  box-shadow: 0 0 0 2px rgba(var(--studio-accent-rgb), 0.15);
 }
 .caption-find-replace-search {
   position: relative;
@@ -66,18 +66,18 @@
 }
 .caption-find-replace-apply {
   height: 32px;
-  border: 1px solid rgba(71, 235, 219, .62);
+  border: 1px solid rgba(var(--studio-accent-rgb), 0.62);
   border-radius: 7px;
   padding: 0 11px;
-  color: #071514;
-  background: #35ead9;
+  color: var(--studio-ink);
+  background: var(--editor-accent);
   font-size: 11px;
   font-weight: 800;
   white-space: nowrap;
   cursor: pointer;
 }
 .caption-find-replace-apply:hover:not(:disabled) {
-  background: #69f2e5;
+  background: var(--editor-accent-hover);
 }
 .caption-find-replace-footer {
   display: flex;
@@ -98,7 +98,7 @@
 }
 .caption-find-replace-footer input {
   margin: 0;
-  accent-color: #35ead9;
+  accent-color: var(--editor-accent);
 }
 .caption-find-replace-footer p {
   margin: 0 0 0 auto;
@@ -118,7 +118,7 @@
 .caption-context-list mark {
   border-radius: 3px;
   padding: 0 1px;
-  color: #071514;
+  color: var(--studio-ink);
   background: #ffe066;
 }
 

@@ -31,10 +31,10 @@
   width: min(100%, 430px);
   min-width: 0;
   padding: 28px;
-  border: 1px solid rgba(156, 207, 221, 0.17);
+  border: 1px solid rgba(var(--studio-accent-rgb), 0.17);
   border-radius: 20px;
   background: linear-gradient(145deg, rgba(29, 45, 55, 0.97), rgba(13, 24, 34, 0.98));
-  box-shadow: 0 24px 80px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(220, 246, 255, 0.05);
+  box-shadow: 0 24px 80px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(var(--studio-accent-rgb), 0.05);
 }
 
 .project-import-card h2 {
@@ -74,21 +74,21 @@
   height: 15px;
   margin-top: 3px;
   box-sizing: border-box;
-  border: 2px solid rgba(75, 216, 227, 0.2);
-  border-top-color: #74e5ed;
+  border: 2px solid rgba(var(--studio-accent-rgb), 0.2);
+  border-top-color: var(--editor-accent);
   border-radius: 50%;
   animation: project-import-spin 0.9s linear infinite;
 }
 
 .project-import-phase {
   min-width: 0;
-  color: #d3e4ec;
+  color: var(--editor-title);
   overflow-wrap: normal;
   word-break: normal;
 }
 
 .project-import-amount {
-  color: #9ae9ee;
+  color: var(--editor-accent);
   font-size: 12px;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
@@ -101,14 +101,14 @@
   margin-top: 13px;
   overflow: hidden;
   border-radius: 999px;
-  background: rgba(112, 155, 175, 0.16);
+  background: rgba(var(--studio-accent-rgb), 0.16);
 }
 
 .project-import-progress > span {
   display: block;
   height: 100%;
   border-radius: inherit;
-  background: linear-gradient(90deg, #40b8cd, #81e5e6);
+  background: var(--editor-accent);
   transition: width 140ms ease-out;
 }
 

@@ -43,6 +43,9 @@ Users are solely responsible for any legal liability arising from violations of 
 
 ## Project updates
 
+- **2026-12-30** — [v1.2.0](https://github.com/MartinDelophy/ai-video-editor/releases/tag/v1.2.0) provides a resizable desktop workspace. Drag the dividers to widen a panel or give the timeline more room. Double-click a divider to restore its default position.
+  - Sticker categories stay in view as you scroll. Tab groups support arrow keys, and glass ripples on the active tool and Preview respect reduced motion.
+  - Connect your LiteLLM proxy to generate images and video. Hojo voiceovers now preserve number ranges and curly apostrophes.
 - **2026-12-29** — Connect HaryAI with your own API key to generate videos from text or an image. Studio Router supports both image and video generation. Eight cloud plugins now support [video references](docs/video-reference.md) for camera movement or action. Puter can edit a clip, and ComfyUI can load it into a workflow.
   - [Smart framing](docs/smart-framing.md) adds speech, dance, interview and sports presets. Follow a person, pull back for wide gestures and jump to flagged shots to edit camera keyframes. Smart redaction now keeps the preview visible while scrubbing and settles on the source frame.
   - In **Smart → Smart redaction**, detect a face or draw a box over a plate or chat. Mosaic, blur and solid masks follow the target locally. If tracking is lost, the entire clip frame is covered until you correct it. Review the exported video before sharing.
@@ -108,7 +111,7 @@ https://github.com/user-attachments/assets/aea9f5b4-c720-4b0c-9067-5ec124eef982
 
 https://github.com/user-attachments/assets/304a744e-d620-4380-9c17-19af3726f5a4
 
-![Timeline Studio editor](docs/screenshots/editor-timeline.png)
+![Timeline Studio with the effects library, a lighthouse preview, keyframe controls and three timeline tracks](docs/screenshots/editor-timeline.png)
 
 ## AI capabilities
 

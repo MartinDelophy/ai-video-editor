@@ -32,6 +32,9 @@ Người dùng tự chịu mọi trách nhiệm pháp lý phát sinh từ việc
 
 ## Cập nhật dự án
 
+- **2026-12-30** — [v1.2.0](https://github.com/MartinDelophy/ai-video-editor/releases/tag/v1.2.0) cho phép điều chỉnh không gian làm việc trên máy tính. Kéo đường phân cách để đổi chiều rộng các bảng hoặc chiều cao dòng thời gian. Nhấp đúp để khôi phục vị trí mặc định.
+  - Các danh mục vẫn hiển thị khi bạn cuộn danh sách nhãn dán. Dùng phím mũi tên để chuyển thẻ. Khi bật chế độ giảm chuyển động, hiệu ứng gợn sóng trên công cụ đang chọn và nút xem trước sẽ tắt.
+  - Kết nối proxy LiteLLM của bạn để tạo ảnh và video. Giọng Hojo giữ nguyên khoảng số và dấu nháy đơn cong trong tiếng Anh.
 - **2026-12-29** — Kết nối HaryAI bằng khóa API của bạn để tạo video từ văn bản hoặc hình ảnh. Studio Router hỗ trợ tạo cả hình ảnh và video. Tám plugin đám mây hỗ trợ [video tham chiếu](docs/video-reference.md) để mô phỏng chuyển động của máy quay hoặc nhân vật. Puter cho phép chỉnh sửa video và ComfyUI có thể tải video vào quy trình.
   - [Bố cục thông minh](docs/smart-framing.md) có bốn thiết lập cho nói, nhảy, phỏng vấn và thể thao. Máy quay bám theo người và mở rộng khung khi cử động lớn. Nhấn vào cảnh báo để chỉnh khung hình chính. Bản xem trước khi che đối tượng vẫn hiển thị trong lúc kéo thanh thời gian.
   - Trong **Che theo chuyển động**, hãy tìm khuôn mặt hoặc khoanh biển số, tin nhắn. Lớp khảm, làm mờ hoặc màu đặc sẽ bám theo đối tượng ngay trên thiết bị. Khi mất dấu, toàn bộ khung hình của đoạn sẽ được che. Khoanh lại và kiểm tra video đã xuất trước khi chia sẻ.

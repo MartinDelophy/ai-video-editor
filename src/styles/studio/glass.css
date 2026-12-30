@@ -1,0 +1,98 @@
+/* Move only the light on the selected lens. Its content and hit box never
+   follow the pointer. Registering the positions softens entry and exit. */
+@property --glass-light-x {
+  syntax: "<percentage>";
+  initial-value: 22%;
+  inherits: true;
+}
+@property --glass-light-y {
+  syntax: "<percentage>";
+  initial-value: 4%;
+  inherits: true;
+}
+/* Keep the rim and type crisp. Alternating light and shadow on each
+   crest gives the glass depth without tinting the underlying button. */
+.glass-ripples {
+  position: absolute;
+  inset: 1px;
+  z-index: -1;
+  overflow: hidden;
+  border-radius: inherit;
+  pointer-events: none;
+}
+.glass-ripples > i {
+  position: absolute;
+  width: 100%;
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  opacity: 0;
+  border-radius: 50%;
+  background: radial-gradient(
+    closest-side,
+    transparent 26%,
+    #ffffff13 40%,
+    #00000026 49%,
+    #ffffff26 55%,
+    transparent 65%,
+    #00000034 74%,
+    #ffffff0a 79%,
+    #ffffff59 83%,
+    #ffffff1f 88%,
+    transparent 98%
+  );
+  mask-image: linear-gradient(135deg, #fff 15%, #ffffff54 44%, #ffffff91 68%, #fff 92%);
+}
+
+/* Preview keeps a quieter surface than the selected tool. The bevel
+   follows the pointer while the label and play/pause hit target stay put. */
+.topbar .preview-button {
+  position: relative;
+  isolation: isolate;
+  color: #f1f3f6;
+  border-color: #ffffff1c;
+  background: linear-gradient(155deg, #ffffff10, #ffffff05 66%);
+  box-shadow:
+    inset 0 1px 0 #ffffff0d,
+    0 1px 3px #0003;
+}
+.topbar .preview-button::before {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  z-index: -1;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  background:
+    radial-gradient(
+      ellipse 72% 104% at var(--glass-light-x) var(--glass-light-y),
+      #ffffff35,
+      transparent
+    ),
+    radial-gradient(ellipse 59% 33% at 58% 108%, #ffffff49, transparent),
+    linear-gradient(155deg, #ffffff11, #ffffff04 62%);
+  -webkit-backdrop-filter: blur(5px) brightness(1.09);
+  backdrop-filter: blur(5px) brightness(1.09);
+  box-shadow:
+    inset 0 1px 1px #ffffff70,
+    inset 0 -1px 1px #ffffff47,
+    inset 0 0 0 1px #ffffff28,
+    inset 0 0 5px #ffffff1c;
+  transition:
+    opacity var(--studio-feedback),
+    --glass-light-x var(--studio-feedback),
+    --glass-light-y var(--studio-feedback);
+}
+.topbar .preview-button:is(:focus-visible, :active)::before {
+  opacity: 1;
+}
+@media (hover: hover) and (pointer: fine) {
+  .topbar .preview-button:hover::before {
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-transparency: reduce), (forced-colors: active) {
+  .topbar .preview-button::before {
+    content: none;
+  }
+}

@@ -1,0 +1,339 @@
+/* Interaction contract for editor controls. See docs/studio-interactions.md.
+   The surface and the glyph respond separately. Never transform the hit box,
+   a media canvas, the editable timeline, or a positioning ancestor. */
+:root {
+  --studio-press-time: 75ms;
+  --studio-hover-time: 150ms;
+  --studio-switch-time: 230ms;
+  --studio-release-time: 260ms;
+  --studio-rebound: cubic-bezier(0.22, 1.38, 0.35, 1);
+  --studio-feedback: var(--studio-hover-time) var(--studio-ease);
+  --studio-release: var(--studio-release-time) var(--studio-rebound);
+  --studio-control-transition:
+    color var(--studio-feedback), background-color var(--studio-feedback),
+    border-color var(--studio-feedback), box-shadow var(--studio-feedback);
+  --studio-pressed: inset 0 1px 3px #0005, inset 0 0 0 1px #ffffff09;
+}
+
+/* One sliding surface, independent of label length and tab count. Grid
+   positioning gives it the first cell's precise dimensions at every zoom. */
+:root .app-shell .studio-tabs {
+  --tab-gap: 2px;
+  position: relative;
+  isolation: isolate;
+}
+:root .app-shell .studio-tabs:not(.is-scrollable) {
+  display: grid;
+  grid-template-columns: repeat(var(--tab-count), minmax(0, 1fr));
+  grid-template-rows: auto;
+  gap: var(--tab-gap);
+}
+.studio-tabs::before {
+  content: "";
+  pointer-events: none;
+  position: absolute;
+  z-index: -1;
+  border-radius: 9px;
+  background: var(--studio-float);
+  box-shadow: var(--studio-raised);
+}
+.studio-tabs:not(.is-scrollable)::before {
+  grid-area: 1 / 1 / 2 / 2;
+  inset: 0;
+  translate: calc(var(--tab-index) * (100% + var(--tab-gap))) 0;
+  transition: translate var(--studio-switch-time) var(--studio-ease);
+}
+.studio-tabs:not(.is-scrollable):dir(rtl)::before {
+  translate: calc(-1 * var(--tab-index) * (100% + var(--tab-gap))) 0;
+}
+/* Overflow rails keep natural label widths. Their decorative surface
+   scrolls with the buttons and cannot interfere with hit testing. */
+.studio-tabs.is-scrollable {
+  scroll-snap-type: none;
+  scroll-behavior: auto;
+}
+.studio-tabs.is-scrollable::before {
+  inset: 4px auto 4px 0;
+  width: var(--tab-width, 0px);
+  translate: var(--tab-left, 0px) 0;
+  transition:
+    translate var(--studio-switch-time) var(--studio-ease),
+    width var(--studio-switch-time) var(--studio-ease);
+}
+:root .app-shell .studio-tabs > button.is-active {
+  background: transparent;
+  box-shadow: none;
+  color: var(--editor-title);
+}
+:root .app-shell .studio-tabs > button:focus-visible {
+  outline: 2px solid var(--editor-accent);
+  outline-offset: -2px;
+}
+
+:root
+  :is(
+    .studio-action,
+    .icon-button,
+    .panel-primary,
+    .panel-secondary,
+    .panel-danger,
+    .generate-button,
+    .export-confirm-button,
+    .export-button,
+    .preview-button,
+    .project-file-button,
+    .ratio-select,
+    .fit-button,
+    .ghost-action,
+    .plugin-button,
+    .popover-close,
+    .mobile-sheet-close,
+    .rail-tool,
+    .tool-rail-more,
+    .audio-preview-toggle,
+    .timeline-tools button,
+    .studio-ratios button,
+    .timeline-effect-actions button,
+    .effect-keyframe-add,
+    .effect-keyframe-button,
+    .visual-property-value > button,
+    .library-type-arrow,
+    .visual-context-tabs-arrow,
+    .timeline-return-playhead,
+    .audio-processing-reset,
+    .topbar-community-links a,
+    .desktop-menu-items > :is(button, a),
+    .popover .menu-list button,
+    .file-menu-action,
+    .timeline-context-menu button
+  ) {
+  transition: var(--studio-control-transition);
+}
+
+/* One press response for controls that have very different base colors.
+   Inset shadows keep light actions light and preserve destructive states. */
+:root
+  :is(
+    .studio-action,
+    .icon-button,
+    .panel-primary,
+    .panel-secondary,
+    .panel-danger,
+    .generate-button,
+    .export-confirm-button,
+    .export-button,
+    .preview-button,
+    .project-file-button,
+    .ghost-action,
+    .ratio-select,
+    .fit-button,
+    .plugin-button,
+    .popover-close,
+    .mobile-sheet-close,
+    .tool-rail-more,
+    .rail-tool:not(.is-active),
+    .audio-preview-toggle,
+    .studio-tabs > button,
+    .segmented button,
+    .visual-context-tabs-arrow,
+    .library-type-arrow,
+    .audio-processing-reset,
+    .timeline-tools button,
+    .studio-ratios button,
+    .timeline-effect-actions button,
+    .effect-keyframe-add,
+    .effect-keyframe-button,
+    .visual-property-value > button,
+    .language-grid button,
+    .desktop-menu-items > button,
+    .popover .menu-list button,
+    .file-menu-action
+  ):enabled:not([aria-disabled="true"]):active {
+  box-shadow: var(--studio-pressed);
+  transition-duration: var(--studio-press-time);
+}
+
+/* Keep visual feedback on the glyph. scale is independent of an icon's
+   orientation, including carets that rotate when a menu opens. */
+@media (prefers-reduced-motion: no-preference) {
+  :root
+    :is(
+      .studio-action,
+      .icon-button,
+      .ghost-action,
+      .preview-button,
+      .export-button,
+      .project-file-button,
+      .ratio-select,
+      .fit-button,
+      .panel-primary,
+      .panel-secondary,
+      .popover-close,
+      .mobile-sheet-close,
+      .tool-rail-more,
+      .rail-tool:not(.is-active),
+      .timeline-tools button,
+      .audio-preview-toggle,
+      .topbar-community-links a,
+      .effect-keyframe-add,
+      .effect-keyframe-button,
+      .visual-property-value > button,
+      .plugin-card,
+      .library-type-arrow,
+      .visual-context-tabs-arrow,
+      .timeline-return-playhead,
+      .audio-processing-reset
+    ):not(:disabled, [aria-disabled="true"]) {
+    & > :is(svg:first-of-type, .plugin-brand-mark) {
+      transition:
+        scale var(--studio-release),
+        color var(--studio-feedback);
+    }
+    @media (hover: hover) and (pointer: fine) {
+      &:hover > :is(svg:first-of-type, .plugin-brand-mark) {
+        scale: 1.065;
+        transition-duration: var(--studio-hover-time);
+        transition-timing-function: var(--studio-ease);
+      }
+    }
+    &:active > :is(svg:first-of-type, .plugin-brand-mark) {
+      scale: 0.88;
+      transition-duration: var(--studio-press-time);
+      transition-timing-function: var(--studio-ease);
+    }
+  }
+  .workspace-divider::before {
+    transition:
+      background-color var(--studio-feedback),
+      box-shadow var(--studio-feedback),
+      scale var(--studio-release);
+  }
+  .workspace-divider[aria-orientation="vertical"]:active::before {
+    scale: 1.25 1;
+  }
+  .workspace-divider[aria-orientation="horizontal"]:active::before {
+    scale: 1 1.25;
+  }
+}
+
+:root
+  :is(
+    .studio-card,
+    .voice-card,
+    .plugin-card,
+    .drop-zone,
+    .preview-empty,
+    .subject-outline-entry,
+    .smart-hub-grid > button,
+    .timeline-effect-card,
+    .sticker-tile,
+    .asset-card,
+    .asset-row-button,
+    .visual-choice-card,
+    .audio-entry-card
+  ) {
+  transition: var(--studio-control-transition);
+  @media (hover: hover) and (pointer: fine) {
+    &:not(:disabled, [aria-disabled="true"], .is-active, .is-selected, .is-dragging):hover {
+      border-color: #ffffff38;
+      box-shadow:
+        inset 0 1px 0 #ffffff0f,
+        0 3px 9px #0003;
+    }
+  }
+  &:not(:disabled, [aria-disabled="true"], .is-dragging):active {
+    border-color: var(--editor-active-line);
+    box-shadow: var(--studio-pressed);
+    transition-duration: var(--studio-press-time);
+  }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .studio-action:enabled:hover {
+    background-color: #ffffff10;
+    color: var(--editor-title);
+  }
+}
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .language-preferred > svg {
+    transition: translate var(--studio-release);
+  }
+  .language-preferred:enabled:hover > svg {
+    translate: 2px 0;
+  }
+  .language-preferred:enabled:active > svg {
+    translate: 0;
+    transition-duration: var(--studio-press-time);
+  }
+}
+
+/* Thumb motion never interpolates the value, fill or pointer position. Keep
+   the browser-specific pseudo-elements separate for selector compatibility. */
+@media (forced-colors: none) and (prefers-reduced-motion: no-preference) {
+  :is(.studio-range, .transport .scrubber):enabled {
+    --thumb-scale: 1;
+    --thumb-ease: var(--studio-release);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    :is(.studio-range, .transport .scrubber):enabled:hover {
+      --thumb-scale: 1.12;
+      --thumb-ease: var(--studio-feedback);
+    }
+  }
+  :is(.studio-range, .transport .scrubber):enabled:active {
+    --thumb-scale: 0.94;
+    --thumb-ease: var(--studio-press-time) var(--studio-ease);
+  }
+  :is(.studio-range, .transport .scrubber):enabled::-webkit-slider-thumb {
+    scale: var(--thumb-scale);
+    transition:
+      scale var(--thumb-ease),
+      box-shadow var(--studio-feedback);
+  }
+  :is(.studio-range, .transport .scrubber):enabled::-moz-range-thumb {
+    scale: var(--thumb-scale);
+    transition:
+      scale var(--thumb-ease),
+      box-shadow var(--studio-feedback);
+  }
+}
+.mini-switch input:focus-visible + i {
+  outline: 2px solid var(--editor-accent);
+  outline-offset: 2px;
+}
+:is(.mini-switch, .audio-processing-switch) input:enabled + :is(i, span) {
+  transition: var(--studio-control-transition);
+}
+:is(.mini-switch, .audio-processing-switch) input:enabled + :is(i, span)::after {
+  transition:
+    transform var(--studio-switch-time) var(--studio-ease),
+    background-color var(--studio-feedback);
+}
+@media (hover: hover) and (pointer: fine) {
+  :is(.mini-switch, .audio-processing-switch):hover input:enabled + :is(i, span) {
+    box-shadow: inset 0 0 0 1px #ffffff38;
+  }
+}
+:is(.mini-switch, .audio-processing-switch):active input:enabled + :is(i, span) {
+  box-shadow: var(--studio-pressed);
+  transition-duration: var(--studio-press-time);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --studio-press-time: 0ms;
+    --studio-hover-time: 0ms;
+    --studio-switch-time: 0ms;
+    --studio-release-time: 0ms;
+  }
+}
+@media (forced-colors: active) {
+  .studio-tabs::before {
+    display: none;
+  }
+  :root .app-shell .studio-tabs > button.is-active {
+    color: Highlight;
+    text-decoration: underline 2px;
+    text-underline-offset: 0.22em;
+  }
+}

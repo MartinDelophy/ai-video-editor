@@ -77,6 +77,9 @@ complete check is not relevant.
 
 ## User interface contributions
 
+Use the [Studio interaction guide](docs/studio-interactions.md#english-guide)
+for button feedback, tabs, panel resizing, scrollbars and motion preferences.
+
 When changing visible behavior:
 
 - Test at a desktop viewport.

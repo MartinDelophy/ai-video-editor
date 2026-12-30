@@ -8,9 +8,11 @@ import { TemplateLibrary } from "./TemplateLibrary.jsx";
 import { createEffectClip } from "../lib/timelineEffects.js";
 import { MediaPanel, ToolPanel } from "./panels.jsx";
 import { PluginCatalogPanel } from "./GenerationPlugins.jsx";
+import { GlassRipples } from "./GlassRipples.jsx";
 
 export function EditorSidebar({ model: d }) {
   const toolRailRef = useRef(null);
+  const pendingPress = useRef(null);
   const toolLabel = (id, label) => {
     if (id === "specialEffects") return SPECIAL_EFFECTS_LABELS[d.activeLanguage] || SPECIAL_EFFECTS_LABELS.en;
     if (id === "templates") return templateCopy(d.activeLanguage).title;
@@ -82,7 +84,10 @@ export function EditorSidebar({ model: d }) {
               title={toolLabel(id, label)}
               aria-pressed={d.activeTool === id}
               aria-label={toolLabel(id, label)}
-              onClick={() => {
+              onClick={(event) => {
+                pendingPress.current = event.detail && d.activeTool !== id
+                  ? { button: event.currentTarget, type: "pointerdown", clientX: event.clientX, clientY: event.clientY }
+                  : null;
                 d.selectTool(id);
                 if (window.matchMedia?.(COMPACT_WORKSPACE_QUERY).matches) {
                   const defaultPanel = id === "caption" ? "inspector" : "tools";
@@ -90,6 +95,7 @@ export function EditorSidebar({ model: d }) {
                 }
               }}
             >
+              {d.activeTool === id ? <GlassRipples pendingPress={pendingPress} /> : null}
               <Icon size={23} />
               <span>{toolLabel(id, label)}</span>
             </button>

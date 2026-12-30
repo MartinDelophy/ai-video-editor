@@ -1,0 +1,273 @@
+.app-shell .preview-stage:not(.is-focus-preview) {
+  background: linear-gradient(138deg, #24262a, #1d1f22 42%, #1c1d20);
+}
+/* A loaded frame has a measured pixel width. Let the grid shrink first
+   so ResizeObserver sees the actual space when a drawer opens. */
+.preview-stage .preview-canvas {
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+}
+.preview-stage .preview-canvas:not(.is-empty) {
+  border-radius: calc(var(--studio-radius) - 4px);
+  background: #101113;
+  box-shadow: inset 0 2px 9px #0003;
+}
+.preview-stage .preview-frame {
+  box-shadow:
+    0 1px 4px #0003,
+    0 7px 20px #0002;
+}
+.preview-stage .transport {
+  min-width: 0;
+  padding: 4px 13px 6px;
+  container: transport / inline-size;
+}
+.transport input.scrubber[type="range"] {
+  appearance: none;
+  display: block;
+  margin: 0;
+  height: 19px;
+  width: 100%;
+  border: 0;
+  border-radius: 100px;
+  color: #e6e9ee;
+  background: linear-gradient(
+      to right,
+      var(--editor-accent) 0 var(--played),
+      #45484e var(--played) 100%
+    )
+    center / 100% 3px no-repeat;
+  box-shadow: none;
+  touch-action: pan-y;
+}
+.transport .scrubber::-webkit-slider-thumb {
+  appearance: none;
+  height: 11px;
+  width: 11px;
+  border: none;
+  border-radius: 50%;
+  background: #f4f5f7;
+  box-shadow:
+    0 1px 4px #000a,
+    0 0 0 1px #0002;
+}
+.transport .scrubber::-moz-range-thumb {
+  height: 11px;
+  width: 11px;
+  border: none;
+  border-radius: 50%;
+  background: #f4f5f7;
+  box-shadow:
+    0 1px 4px #000a,
+    0 0 0 1px #0002;
+}
+.transport .scrubber:disabled {
+  opacity: 0.65;
+}
+.transport .scrubber:disabled::-webkit-slider-thumb {
+  background: #747981;
+  box-shadow: none;
+}
+.transport .transport-row {
+  margin-top: 2px;
+  gap: 8px;
+}
+.transport .transport-row > span {
+  white-space: nowrap;
+  color: #edeff2;
+  font-family: inherit;
+  font-variant-numeric: tabular-nums;
+  font-weight: 500;
+  font-size: 12.5px;
+  letter-spacing: -0.025em;
+}
+.transport .transport-row em {
+  color: var(--editor-muted);
+}
+.transport .transport-row :is(.fit-button, .mobile-ratio-select) {
+  color: var(--editor-text);
+  border: 1px solid var(--editor-line);
+  border-radius: 30px;
+  background: #ffffff06;
+  font-size: 12px;
+  font-weight: 500;
+}
+.transport .transport-row .fit-button span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.transport .transport-row .fit-button:enabled:hover {
+  background: #ffffff10;
+}
+.transport .transport-row .icon-button {
+  border-radius: 50%;
+}
+.transport .playback-controls {
+  gap: 6px;
+}
+.transport .playback-controls .icon-button.is-active {
+  color: #1e2023;
+  width: 36px;
+  height: 36px;
+  background: var(--editor-primary);
+  box-shadow:
+    0 2px 5px #0003,
+    0 1px 2px #0004;
+}
+.transport .playback-controls .icon-button.is-active svg {
+  width: 17px;
+  height: 17px;
+  color: inherit;
+}
+.transport .playback-controls .icon-button.is-active:hover:enabled {
+  color: #171819;
+  background-color: #fff;
+}
+.transport .playback-controls .icon-button:disabled {
+  color: #797e86;
+  opacity: 1;
+}
+.transport .playback-controls .icon-button.is-active:disabled {
+  color: #999da5;
+  background: #ffffff0c;
+  box-shadow: none;
+}
+/* Keep the transport centred while either sidebar is dragged. The
+   smallest desktop preview has 372px of usable space inside its insets. */
+@container transport (min-width: 370px) {
+  .transport .transport-row {
+    position: relative;
+    min-height: 37px;
+  }
+  .transport .transport-row > span {
+    flex: 0 0 auto;
+    margin-right: auto;
+  }
+  .transport .transport-row .playback-controls {
+    position: absolute;
+    left: 50%;
+    transform: translateX(-50%);
+    gap: 10px;
+  }
+  .transport .transport-row .fit-button {
+    max-width: calc(50% - 125px);
+  }
+}
+@container transport (min-width: 370px) and (max-width: 489px) {
+  .transport .transport-row > span {
+    font-size: min(12.5px, 2.75cqi);
+  }
+  .transport .transport-row .playback-controls {
+    gap: 5px;
+  }
+}
+@container transport (max-width: 489px) {
+  .transport .transport-row .fit-button {
+    max-width: 90px;
+    padding-inline: 8px;
+  }
+}
+@container transport (max-width: 402px) {
+  .transport .transport-row .fit-button {
+    width: 34px;
+    height: 34px;
+    min-width: 34px;
+    padding: 0;
+  }
+  .transport .transport-row .fit-button span {
+    display: none;
+  }
+  .transport .transport-row {
+    gap: 4px;
+  }
+  .transport .transport-row .playback-controls {
+    gap: 2px;
+  }
+  .transport .transport-row > span {
+    min-width: 100px;
+    font-size: clamp(10.25px, 2.75cqi, 11px);
+  }
+}
+.preview-stage.is-focus-preview {
+  background: #161719;
+}
+.preview-stage .focus-preview-header {
+  color: var(--editor-title);
+  border-color: var(--editor-line);
+}
+.focus-preview-header .focus-preview-close {
+  background: var(--studio-float);
+  border: 0;
+  color: var(--editor-text);
+  border-radius: 50%;
+  box-shadow: var(--studio-raised);
+  transition: var(--studio-control-transition);
+}
+@media (hover: hover) and (pointer: fine) {
+  .focus-preview-header .focus-preview-close:hover {
+    color: white;
+    background: #414750;
+  }
+}
+.focus-preview-header .focus-preview-close:active {
+  color: var(--editor-title);
+  background: var(--studio-surface);
+  box-shadow: var(--studio-pressed);
+}
+
+/* Portal controls live outside .app-shell. Reserve their own rows even on
+   landscape phones, where the old minimum canvas height exceeded the screen. */
+.preview-stage.is-focus-preview .preview-canvas {
+  overflow: hidden;
+}
+@media (max-width: 760px) {
+  .preview-stage.is-focus-preview .transport {
+    padding-inline: 7px;
+  }
+  .preview-stage.is-focus-preview .focus-preview-close {
+    flex: 0 0 38px;
+    width: 38px;
+    height: 38px;
+  }
+  .preview-stage.is-focus-preview .focus-preview-header {
+    padding-inline: 14px 7px;
+  }
+}
+@media (max-width: 370px) {
+  .preview-stage.is-focus-preview .transport-row {
+    gap: 2px;
+  }
+  .preview-stage.is-focus-preview .transport-row .icon-button {
+    width: 28px;
+  }
+  .preview-stage.is-focus-preview .transport-row .icon-button.is-active {
+    width: 30px;
+    height: 30px;
+  }
+  .preview-stage.is-focus-preview .transport-row > span {
+    min-width: 82px;
+    letter-spacing: -0.065em;
+    font-size: 10px;
+  }
+}
+@media (max-width: 760px) and (max-height: 520px) {
+  .preview-stage.is-focus-preview:is(.is-focus-landscape, .is-focus-square, .is-focus-portrait) {
+    height: calc(100dvh - 24px);
+    grid-template-rows: 44px minmax(0, 1fr) 58px;
+  }
+  .preview-stage.is-focus-preview:is(.is-focus-landscape, .is-focus-square, .is-focus-portrait)
+    .preview-canvas {
+    aspect-ratio: auto;
+    height: 100%;
+    max-height: none;
+    min-height: 0;
+    padding: 4px;
+  }
+  .preview-stage.is-focus-preview .transport {
+    padding-block: 0;
+  }
+  .preview-stage.is-focus-preview .transport-row {
+    margin-top: 0;
+    min-height: 35px;
+  }
+}

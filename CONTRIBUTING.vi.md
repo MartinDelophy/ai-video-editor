@@ -81,6 +81,9 @@ review thủ công nếu việc chạy toàn bộ quy trình kiểm tra là khô
 
 ## Đóng góp về giao diện người dùng
 
+Xem [hướng dẫn tương tác trong Studio](docs/studio-interactions.md#english-guide)
+khi chỉnh phản hồi của nút, thẻ, kích thước bảng, thanh cuộn và hiệu ứng chuyển động.
+
 Khi thay đổi hành vi hiển thị:
 
 - Kiểm tra ở viewport máy tính.

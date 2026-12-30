@@ -59,6 +59,19 @@ export function getTimelineAutoFitZoom(contentDuration, fillRatio = 0.82) {
   return getTimelineZoomForVisibleDuration(paddedVisibleDuration);
 }
 
+// Fit what the user can edit, excluding the zoom-dependent ruler and drag
+// padding. Markers and effects can extend beyond the last playable frame.
+export function getTimelineFitZoom(playbackDuration, markers = [], effects = []) {
+  let end = Math.max(0, Number(playbackDuration) || 0);
+  for (const marker of markers) {
+    end = Math.max(end, Number(marker.type === "range" ? marker.endTime : marker.time) || 0);
+  }
+  for (const clip of effects) {
+    end = Math.max(end, (Number(clip.start) || 0) + (Number(clip.duration) || 0));
+  }
+  return getTimelineAutoFitZoom(end || DEFAULT_TIMELINE_DURATION_SECONDS, 0.9);
+}
+
 export function getTimelineInitialContentZoom(contentDuration) {
   const safeDuration = Math.max(0, Number(contentDuration) || 0);
   if (safeDuration <= 0) return getTimelineZoomForVisibleDuration(TIMELINE_DEFAULT_VISIBLE_SECONDS);
@@ -173,14 +186,19 @@ export function getTimelineRulerScale(visibleDuration) {
   return { minorStep: 300, majorStep: 600, labelMode: "minutes" };
 }
 
-const RULER_MAJOR_STEPS = [0.5, 1, 2, 5, 10, 15, 30, 60, 120, 300, 600];
+// Leave room for the timecode, the tick inset and a gap to the next label.
+const RULER_LABEL_SPACING_PX = 68;
+const RULER_MAJOR_STEPS = [
+  0.5, 1, 2, 5, 10, 15, 30, 60, 120, 300, 600, 900, 1800,
+  3600, 7200, 10800, 14400, 21600, 43200, MAX_TIMELINE_DURATION_SECONDS,
+];
 
 export function getTimelineRulerTicks(
   timelineDuration,
   zoom,
   visibleStart = 0,
   visibleEnd = timelineDuration,
-  { minimumMajorStep = 0 } = {},
+  { minimumMajorStep = 0, secondsPerPixel = 0 } = {},
 ) {
   if (timelineDuration <= 0) {
     return [];
@@ -188,8 +206,8 @@ export function getTimelineRulerTicks(
 
   const visibleDuration = getTimelineVisibleDuration(zoom);
   const scale = getTimelineRulerScale(visibleDuration);
-  const majorStep = RULER_MAJOR_STEPS.find((step) => step >= Math.max(scale.majorStep, minimumMajorStep))
-    ?? RULER_MAJOR_STEPS.at(-1);
+  const minStep = Math.max(scale.majorStep, minimumMajorStep, secondsPerPixel * RULER_LABEL_SPACING_PX);
+  const majorStep = RULER_MAJOR_STEPS.find((step) => step >= minStep) ?? RULER_MAJOR_STEPS.at(-1);
   const scaleWasRaised = majorStep > scale.majorStep;
   const minorStep = scaleWasRaised ? majorStep / 4 : scale.minorStep;
   const labelMode = scaleWasRaised && majorStep >= 1 ? "seconds" : scale.labelMode;
@@ -202,7 +220,9 @@ export function getTimelineRulerTicks(
   return Array.from({ length: endIndex - startIndex + 1 }, (_, offset) => {
     const index = startIndex + offset;
     const time = Math.min(timelineDuration, index * minorStep);
-    const isMajor = Math.abs(time / majorStep - Math.round(time / majorStep)) < 0.001;
+    // Use absolute time so a partial tick at the end of a long project
+    // cannot be mistaken for another label next to the last full tick.
+    const isMajor = Math.abs(time - Math.round(time / majorStep) * majorStep) < 0.001;
     return {
       id: `${minorStep}-${index}`,
       time,

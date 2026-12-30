@@ -2,6 +2,11 @@
   command = "npm run build"
   publish = "dist"
 
+[build.environment]
+  NODE_VERSION = "22"
+  # Match CI. The static browser build does not use the native CUDA runtime.
+  ONNXRUNTIME_NODE_INSTALL_CUDA = "skip"
+
 # Existing public files shadow this rule. Missing protocol documents must never
 # become a successful HTML editor response through the SPA fallback below.
 [[redirects]]

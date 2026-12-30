@@ -1,3 +1,6 @@
+import { StudioTabs } from "./StudioTabs.jsx";
+import { EditorRange } from "./EditorRange.jsx";
+import { CanvasInspector } from "./CanvasInspector.jsx";
 import { AudioPreviewPlayer } from "./AudioPreviewPlayer.jsx";
 import { LineArtPanel } from "./LineArtPanel.jsx";
 import { normalizeCaptionHighlightRanges, getCaptionKeywordRanges } from "../lib/captionKeywords.js";
@@ -33,7 +36,6 @@ import {
   DownloadSimple,
   Eye,
   EyeSlash,
-  ImageSquare,
   Info,
   Link,
   LinkBreak,
@@ -236,7 +238,7 @@ function VectorDesignRange({ label, value, min, max, step = 1, suffix = "", onCh
   return (
     <label className="vector-design-range">
       <span>{label}<output>{value}{suffix}</output></span>
-      <input type="range" min={min} max={max} step={step} value={value} onChange={(event) => onChange(Number(event.target.value))} />
+      <EditorRange min={min} max={max} step={step} value={value} onChange={(event) => onChange(Number(event.target.value))} />
     </label>
   );
 }
@@ -467,7 +469,7 @@ function VectorDesignDialog({ t, segment, onApply, onClose }) {
                 <div className="vector-part-transform-grid">
                   <label><span>X</span><input type="number" value={selectedPart.translateX} onChange={(event) => updateSelectedPart({ translateX: event.target.value })} /></label>
                   <label><span>Y</span><input type="number" value={selectedPart.translateY} onChange={(event) => updateSelectedPart({ translateY: event.target.value })} /></label>
-                  <label className="is-wide"><span>{t("vectorScale", "大小")}</span><input type="range" min=".1" max="3" step=".05" value={selectedPart.scale} onChange={(event) => updateSelectedPart({ scale: event.target.value })} /><output>{Math.round(selectedPart.scale * 100)}%</output></label>
+                  <label className="is-wide"><span>{t("vectorScale", "大小")}</span><EditorRange min=".1" max="3" step=".05" value={selectedPart.scale} onChange={(event) => updateSelectedPart({ scale: event.target.value })} /><output>{Math.round(selectedPart.scale * 100)}%</output></label>
                 </div>
               </VectorPartAction>
               <VectorPartAction
@@ -555,7 +557,7 @@ function VectorControls({ t, segment, onUpdate }) {
               </span>
             </span>
           </label>
-          <label><span>{t("vectorOpacity", "透明度")}</span><input type="range" min="0" max="1" step="0.01" value={design.opacity} onChange={(event) => commit({ opacity: event.target.value })} /><output>{Math.round(design.opacity * 100)}%</output></label>
+          <label><span>{t("vectorOpacity", "透明度")}</span><EditorRange min="0" max="1" step="0.01" value={design.opacity} onChange={(event) => commit({ opacity: event.target.value })} /><output>{Math.round(design.opacity * 100)}%</output></label>
         </div>
         <button type="button" className="vector-advanced-open" onClick={() => setAdvancedOpen(true)}><Sparkle size={15} />{t("vectorOpenAdvanced", "高级设计…")}</button>
       </section>
@@ -1128,7 +1130,7 @@ function AudioClipContextPanel({ t, language, visualAssociation, processingDisab
         </label> : null}
         <label className="audio-property-slider">
           <span><b>{t("volume")}</b><em>{Math.round((segment.volume ?? 1) * 100)}%</em></span>
-          <input type="range" min="0" max="4" step="0.01" value={segment.volume ?? 1} onChange={(event) => updateAudioSegment(segment.id, { volume: Number(event.target.value) })} />
+          <EditorRange min="0" max="4" step="0.01" value={segment.volume ?? 1} onChange={(event) => updateAudioSegment(segment.id, { volume: Number(event.target.value) })} />
         </label>
         {segment.canChangeSpeed !== false ? <div className="audio-property-slider">
           <span><b>{t("visualSpeed")}</b><em>{(segment.playbackRate ?? 1).toFixed((segment.playbackRate ?? 1) % 1 ? 2 : 0)}×</em></span>
@@ -1137,7 +1139,7 @@ function AudioClipContextPanel({ t, language, visualAssociation, processingDisab
               <button type="button" className={Math.abs((segment.playbackRate ?? 1) - rate) < 0.001 ? "is-active" : ""} key={rate} onClick={() => updateAudioSegment(segment.id, { playbackRate: rate })}>{rate}×</button>
             ))}
           </div>
-          <input aria-label={t("visualSpeed")} type="range" min="0.25" max="4" step="0.05" value={segment.playbackRate ?? 1} onChange={(event) => updateAudioSegment(segment.id, { playbackRate: Number(event.target.value) })} />
+          <EditorRange aria-label={t("visualSpeed")} min="0.25" max="4" step="0.05" value={segment.playbackRate ?? 1} onChange={(event) => updateAudioSegment(segment.id, { playbackRate: Number(event.target.value) })} />
         </div> : null}
       </div> : null}
       {shownTab === "fade" && canFade ? <div className="audio-context-section audio-fade-section">
@@ -1146,7 +1148,7 @@ function AudioClipContextPanel({ t, language, visualAssociation, processingDisab
           const { value, max, step, digits } = getAudioFadeControl(segment, field);
           return <label className="audio-property-slider" key={field}>
             <span><b>{t(field)}</b><em>{formatAudioFadeDuration(value, digits, language)}</em></span>
-            <input aria-label={t(field)} type="range" min="0" max={max} step={step} value={value}
+            <EditorRange aria-label={t(field)} min="0" max={max} step={step} value={value}
               onChange={(event) => updateAudioSegment(segment.id, { [field]: Number(event.target.value) })} />
           </label>;
         })}
@@ -1168,7 +1170,7 @@ function AudioClipContextPanel({ t, language, visualAssociation, processingDisab
           </div>
           {normalizeAudioSpatialEffect(segment.spatialEffect) !== "original" ? <label className="audio-property-slider audio-spatial-strength">
             <span><b>{t("audioSpaceStrength")}</b><em>{Math.round(normalizeAudioSpatialAmount(segment.spatialAmount) * 100)}%</em></span>
-            <input aria-label={t("audioSpaceStrength")} type="range" min="0" max="1" step="0.01" value={normalizeAudioSpatialAmount(segment.spatialAmount)} onChange={(event) => updateAudioSegment(segment.id, { spatialAmount: Number(event.target.value) })} />
+            <EditorRange aria-label={t("audioSpaceStrength")} min="0" max="1" step="0.01" value={normalizeAudioSpatialAmount(segment.spatialAmount)} onChange={(event) => updateAudioSegment(segment.id, { spatialAmount: Number(event.target.value) })} />
           </label> : null}
         </div>
       </div> : null}
@@ -1208,7 +1210,7 @@ function StickerContextPanel({ t, segment, updateStickerSegment, deleteStickerSe
       </div>
       <label className="sticker-property-field">
         <div><span>{t("stickerOpacity")}</span><strong>{Math.round((Number.isFinite(segment.opacity) ? segment.opacity : 1) * 100)}%</strong></div>
-        <input type="range" min="0" max="1" step="0.01" value={Number.isFinite(segment.opacity) ? segment.opacity : 1} onChange={(event) => updateNumber("opacity", event.target.value, 0, 1)} />
+        <EditorRange min="0" max="1" step="0.01" value={Number.isFinite(segment.opacity) ? segment.opacity : 1} onChange={(event) => updateNumber("opacity", event.target.value, 0, 1)} />
       </label>
       <button className="sticker-delete-button" type="button" onClick={deleteStickerSegment}><Trash size={14} />{t("deleteSticker")}</button>
     </div>
@@ -1574,6 +1576,8 @@ function CaptionFontSheet({
 }
 
 export function VoicePanel({
+  ratioId,
+  onCanvasRatioChange,
   workflow,
   captionHighlightDisabled = false,
   t,
@@ -1868,46 +1872,28 @@ export function VoicePanel({
       </div>
 
       {!isSmartContext && !isPluginsContext && !isEffectsContext && !isCaptionContext && !isAvatarContext && !isAudioClipContext && !isVisualContext && !isStickerContext && !isOverlayContext ? (
-        <div className="tabs compact">
-          {[
+        <StudioTabs
+          className="tabs compact"
+          label={t("aiVoice")}
+          value={voiceTab}
+          onChange={setVoiceTab}
+          tabs={[
             ["synthesis", t("voiceSynthesis")],
             ["mine", t("myVoices")],
             ["favorites", t("favoriteVoicesTab", "收藏声音")],
             ["history", t("history")],
-          ].map(([id, label]) => (
-            <button
-              className={voiceTab === id ? "is-active" : ""}
-              type="button"
-              key={id}
-              onClick={() => setVoiceTab(id)}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
+          ]}
+        />
       ) : null}
 
       {isCaptionContext && !mobileInspectorSection ? (
-        <div className="tabs compact caption-context-tabs" role="tablist" aria-label={t("captionTools", "字幕工具")}>
-          <button
-            className={captionPanelTab === "caption" ? "is-active" : ""}
-            type="button"
-            role="tab"
-            aria-selected={captionPanelTab === "caption"}
-            onClick={() => setCaptionPanelTab("caption")}
-          >
-            {t("caption", "字幕")}
-          </button>
-          <button
-            className={captionPanelTab === "voice" ? "is-active" : ""}
-            type="button"
-            role="tab"
-            aria-selected={captionPanelTab === "voice"}
-            onClick={() => setCaptionPanelTab("voice")}
-          >
-            {t("aiVoice", "AI 配音")}
-          </button>
-        </div>
+        <StudioTabs
+          className="tabs compact caption-context-tabs"
+          label={t("captionTools", "字幕工具")}
+          value={captionPanelTab}
+          onChange={setCaptionPanelTab}
+          tabs={[["caption", t("caption", "字幕")], ["voice", t("aiVoice", "AI 配音")]]}
+        />
       ) : null}
 
       <div className={`voice-tab-body ${isVisualContext && !selectedVisualSegment ? "is-empty-visual-context" : ""}`}>
@@ -2022,10 +2008,7 @@ export function VoicePanel({
           />
         ) : null}
         {isVisualContext && !selectedVisualSegment ? (
-          <div className="visual-context-empty">
-            <ImageSquare size={30} weight="duotone" />
-            <strong>{t("visualSelectClip")}</strong>
-          </div>
+          <CanvasInspector t={t} ratioId={ratioId} onChange={onCanvasRatioChange} />
         ) : null}
         {isCaptionContext && captionPanelTab === "caption" && mobileInspectorSection === "font" ? (
           <CaptionFontSheet
@@ -2083,6 +2066,7 @@ export function VoicePanel({
                 : t("captionVoiceEmptyHint", "请先在时间线中选择一个字幕片段。")}
             </p>
             <VoiceSynthesisPanel
+              captionId={selectedCaptionSegment?.id}
               script={selectedCaptionSegment?.text ?? ""}
               updateScript={(text) => selectedCaptionSegment && updateCaptionSegmentText(selectedCaptionSegment.id, text)}
               selectedVoiceId={selectedVoiceId}

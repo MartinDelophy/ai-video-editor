@@ -1,15 +1,11 @@
-.audio-clip {
-  --timeline-fade-accent: #74e1d1;
+.audio-clip,
+.video-clip-audio {
+  --timeline-fade-accent: color-mix(in srgb, var(--studio-audio) 65%, white);
   --timeline-fade-visibility: hidden;
+}
+
+.audio-clip {
   --timeline-fade-duration-visibility: visible;
-}
-
-.audio-clip.is-music {
-  --timeline-fade-accent: #8dbaf0;
-}
-
-.audio-clip.is-video-source {
-  --timeline-fade-accent: #f7c256;
 }
 
 .audio-clip:is(.is-selected, :has(> :is(.timeline-audio-fade-handle, .timeline-gain.is-fade-plateau):is(.is-adjusting, :focus-visible))) {
@@ -51,9 +47,9 @@
   filter: none;
 }
 
-.timeline .audio-clip.is-music.is-selected:has(> .timeline-audio-fade-envelope) > .waveform-strip {
-  border-color: #8cc9f5;
-  background: #1a293b;
+.timeline .audio-clip.is-selected:has(> .timeline-audio-fade-envelope) > .waveform-strip {
+  border-color: var(--studio-audio);
+  background: color-mix(in srgb, var(--studio-audio) 10%, var(--studio-audio-fill));
 }
 
 .audio-clip:has(> .timeline-audio-fade-envelope) > .audio-clip-duration {
@@ -143,11 +139,6 @@
 
 @media (pointer: coarse) {
   .timeline-audio-fade-handle { height: 22px; }
-}
-
-.video-clip-audio {
-  --timeline-fade-accent: #74e1d1;
-  --timeline-fade-visibility: hidden;
 }
 
 .video-clip-audio.is-selected,

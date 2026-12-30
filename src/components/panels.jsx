@@ -1,18 +1,21 @@
+import { ScrollableStudioTabs, StudioTabs } from "./StudioTabs.jsx";
+import { getStickerLabel } from "../i18nStickerPicker.js";
+import { EditorRange } from "./EditorRange.jsx";
+import { VoiceScriptInput } from "./VoiceScriptInput.jsx";
 import { AudioPreviewPlayer } from "./AudioPreviewPlayer.jsx";
 import { ColorGradeScope } from "./ColorGradeScope.jsx";
 import { AudioWorkspace } from "./AudioWorkspace.jsx";
 import { getCaptionEditingCopy, getCaptionSpacingCopy } from "../i18nCaptionEditing.js";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal, flushSync } from "react-dom";
 
 import {
   ArrowCounterClockwise,
   ArrowsClockwise,
   CaretDown,
-  CaretLeft,
-  CaretRight,
   Check,
   CloudArrowUp,
+  ImagesSquare,
   ClosedCaptioning,
   Diamond,
   DownloadSimple,
@@ -41,7 +44,6 @@ import {
   STICKER_PAGE_SIZE,
   VOICES,
 } from "../config/editor.js";
-import { APP_LANGUAGES } from "../i18n.js";
 import { getSoundEffectsCopy } from "../i18nSoundEffects.js";
 import { SoundEffectsLibrary } from "./SoundEffectsLibrary.jsx";
 import { AI_MUSIC_PRESETS, buildEnglishMusicPrompt } from "../lib/aiMusicPrompt.js";
@@ -82,46 +84,6 @@ import { Popover } from "./ui.jsx";
 import { SubjectEffectsWorkspace } from "./SubjectEffectsPanel.jsx";
 import { convertVoiceBlob, extractVoiceEmbedding, OPENVOICE_EMBEDDING_VERSION } from "../lib/openVoiceRuntime.js";
 import { getVoiceCloneTestSentence, synthesizeBaseVoice } from "../lib/baseVoiceSynthesis.js";
-
-export function LanguageIntro({ t, closing, onChoose }) {
-  return (
-    <div className={`language-intro ${closing ? "is-closing" : ""}`} role="dialog" aria-modal="true">
-      <div className="language-intro-card">
-        <div className="language-intro-preview" aria-hidden="true">
-          <span />
-          <span />
-          <span />
-        </div>
-        <div className="language-intro-brand-row">
-          <div className="language-intro-heading">
-            <img src="/icons/timeline-studio-icon.svg" alt="" />
-            <span>
-              <strong>Timeline Studio</strong>
-              <small>{t("languageKicker")}</small>
-            </span>
-          </div>
-        </div>
-        <h1>
-          <span className="language-title-en">Choose interface language</span>
-          <span className="language-title-local">{t("languageTitle")}</span>
-        </h1>
-        <span className="language-intro-copy">
-          <strong>Pick a language. This choice will be saved for next time.</strong>
-          <span>{t("languageSubtitle")}</span>
-        </span>
-        <div className="language-grid">
-          {APP_LANGUAGES.map((language) => (
-            <button type="button" key={language.id} onClick={() => onChoose(language.id)}>
-              <strong>{language.nativeName}</strong>
-              <span>{language.hint}</span>
-            </button>
-          ))}
-        </div>
-        <small className="language-intro-footnote">{t("languageSaved")}</small>
-      </div>
-    </div>
-  );
-}
 
 export function MediaPanel({
   t,
@@ -235,24 +197,26 @@ export function MediaPanel({
           </div>
         ))
       ) : (
-        <div className="empty-state">{mediaTab === "library" ? (libraryError || t("libraryEmpty")) : t("emptyAssets")}</div>
+        <div className="empty-state">
+          <ImagesSquare size={28} weight="duotone" aria-hidden="true" />
+          <span>{mediaTab === "library" ? (libraryError || t("libraryEmpty")) : t("emptyAssets")}</span>
+        </div>
       )}
     </div>
   );
 
   return (
     <>
-      <div className="tabs">
-        {[
+      <StudioTabs
+        label={t("media")}
+        value={mediaTab}
+        onChange={setMediaTab}
+        tabs={[
           ["upload", t("uploadTab")],
           ["library", t("libraryTab")],
           ["mine", t("mineTab")],
-        ].map(([id, label]) => (
-          <button className={mediaTab === id ? "is-active" : ""} type="button" key={id} onClick={() => setMediaTab(id)}>
-            {label}
-          </button>
-        ))}
-      </div>
+        ]}
+      />
 
       {mediaTab === "upload" ? (
         <>
@@ -645,89 +609,19 @@ function AiVectorDesignDialog({ language, onClose, onGenerated }) {
 }
 
 function LibraryTypeTabs({ t, activeType, onSelect, soundLabel }) {
-  const viewportRef = useRef(null);
-  const [edges, setEdges] = useState({ left: false, right: false });
-  const updateEdges = useCallback(() => {
-    const viewport = viewportRef.current;
-    if (!viewport) return;
-    const maxScroll = Math.max(0, viewport.scrollWidth - viewport.clientWidth);
-    setEdges({
-      left: viewport.scrollLeft > 2,
-      right: viewport.scrollLeft < maxScroll - 2,
-    });
-  }, []);
-
-  useEffect(() => {
-    const viewport = viewportRef.current;
-    if (!viewport) return undefined;
-    updateEdges();
-    const observer = new ResizeObserver(updateEdges);
-    observer.observe(viewport);
-    viewport.addEventListener("scroll", updateEdges, { passive: true });
-    return () => {
-      observer.disconnect();
-      viewport.removeEventListener("scroll", updateEdges);
-    };
-  }, [updateEdges]);
-
-  useEffect(() => {
-    const viewport = viewportRef.current;
-    const active = viewport?.querySelector('[aria-selected="true"]');
-    if (viewport && active) {
-      const viewportRect = viewport.getBoundingClientRect();
-      const activeRect = active.getBoundingClientRect();
-      const maxScroll = Math.max(0, viewport.scrollWidth - viewport.clientWidth);
-      if (activeRect.left < viewportRect.left + 4) {
-        viewport.scrollTo({ left: Math.max(0, viewport.scrollLeft + activeRect.left - viewportRect.left - 36), behavior: "smooth" });
-      } else if (activeRect.right > viewportRect.right - (maxScroll > 2 ? 36 : 4)) {
-        viewport.scrollTo({ left: Math.min(maxScroll, viewport.scrollLeft + activeRect.right - viewportRect.right + 36), behavior: "smooth" });
-      }
-    }
-    const timer = setTimeout(updateEdges, 220);
-    return () => clearTimeout(timer);
-  }, [activeType, updateEdges]);
-
-  const scroll = (direction) => {
-    const viewport = viewportRef.current;
-    if (!viewport) return;
-    const maxScroll = Math.max(0, viewport.scrollWidth - viewport.clientWidth);
-    const target = Math.max(0, Math.min(maxScroll, viewport.scrollLeft + direction * Math.max(120, viewport.clientWidth * 0.72)));
-    viewport.scrollTo({ left: target, behavior: "smooth" });
-  };
-
-  const showForwardArrow = edges.right;
-  const showBackArrow = !showForwardArrow && edges.left;
-
   return (
-    <div className={`library-type-tabs-shell ${edges.left ? "has-left-shadow" : ""} ${edges.right ? "has-right-shadow" : ""}`}>
-      {showBackArrow ? (
-        <button
-          className="library-type-arrow is-left"
-          type="button"
-          aria-label={t("scrollTabsLeft")}
-          onClick={() => scroll(-1)}
-        >
-          <CaretLeft size={16} weight="bold" />
-        </button>
-      ) : null}
-      <div className="library-type-tabs has-sound-library" role="tablist" aria-label={t("libraryMediaType")} ref={viewportRef}>
-        {["image", "video", "audio", "sound", "vector"].map((type) => (
-          <button type="button" role="tab" aria-selected={activeType === type} className={activeType === type ? "is-active" : ""} key={type} onClick={() => onSelect(type)}>
-            {type === "sound" ? soundLabel : t(`library${type[0].toUpperCase()}${type.slice(1)}`)}
-          </button>
-        ))}
-      </div>
-      {showForwardArrow ? (
-        <button
-          className="library-type-arrow is-right"
-          type="button"
-          aria-label={t("scrollTabsRight")}
-          onClick={() => scroll(1)}
-        >
-          <CaretRight size={16} weight="bold" />
-        </button>
-      ) : null}
-    </div>
+    <ScrollableStudioTabs
+      label={t("libraryMediaType")}
+      value={activeType}
+      onChange={onSelect}
+      previous={t("scrollTabsLeft")}
+      next={t("scrollTabsRight")}
+      listClassName="has-sound-library"
+      tabs={["image", "video", "audio", "sound", "vector"].map((type) => [
+        type,
+        type === "sound" ? soundLabel : t(`library${type[0].toUpperCase()}${type.slice(1)}`),
+      ])}
+    />
   );
 }
 
@@ -1295,10 +1189,16 @@ export function ToolPanel(props) {
             <button className="caption-style-save-row" type="button" onClick={saveCurrentCaptionStyle}><Plus size={15} weight="bold" />{t("captionSaveAsStyle")}</button>
           </div> : null}
         </div>
-        <div className="caption-edit-target" role="tablist" aria-label={t("captionEditTarget")}>
-          <button type="button" className={captionEditTarget === "master" ? "is-active" : ""} onClick={() => setCaptionEditTarget("master")}>{t("captionDefaultStyleTab")}</button>
-          <button type="button" disabled={!selectedCaptionSegment} className={editingCurrentCaption ? "is-active" : ""} onClick={() => setCaptionEditTarget("current")}>{t("captionCurrentCaption")}</button>
-        </div>
+        <StudioTabs
+          className="caption-edit-target"
+          label={t("captionEditTarget")}
+          value={editingCurrentCaption ? "current" : "master"}
+          onChange={setCaptionEditTarget}
+          tabs={[
+            ["master", t("captionDefaultStyleTab")],
+            ["current", t("captionCurrentCaption"), !selectedCaptionSegment],
+          ]}
+        />
         <div className={`caption-edit-scope-note ${editingCurrentCaption ? "is-current" : "is-master"}`}><Diamond size={14} weight={editingCurrentCaption ? "fill" : "duotone"} /><span>{editingCurrentCaption ? t("captionEditingCurrentHint") : t("captionEditingMasterHint").replace("{count}", captionSegments.length)}</span></div>
         <div className="caption-position-heading">
           <span className="caption-field-title">{t("captionPositionLabel")}</span>
@@ -1373,9 +1273,8 @@ export function ToolPanel(props) {
             <label htmlFor="caption-size">{t("fontSize")}</label>
             <span>{effectiveCaptionSize}px</span>
           </div>
-          <input
+          <EditorRange
             id="caption-size"
-            type="range"
             min="12"
             max="42"
             step="1"
@@ -1413,7 +1312,7 @@ export function ToolPanel(props) {
             <label>{t("captionBorderColor")}<input type="color" value={effectiveCaptionStyle.borderColor} onChange={(event) => updateCaptionStyleField("borderColor", event.target.value)} /></label>
           </div>
           {[["letterSpacing", getCaptionSpacingCopy(uiLanguage)[0], 0, 12, 0.5, "px"], ["lineGap", getCaptionSpacingCopy(uiLanguage)[1], 0, 32, 1, "px"], ["backgroundOpacity", t("captionOpacity"), 0, 1, 0.05, "%"], ["textStrokeWidth", t("captionOutlineWidth"), 0, 6, 1, "px"], ["borderWidth", t("captionBorderWidth"), 0, 8, 1, "px"], ["radius", t("captionRadius"), 0, 28, 1, "px"], ["paddingX", getCaptionEditingCopy(uiLanguage)[4], 0, 52, 1, "px"], ["paddingY", getCaptionEditingCopy(uiLanguage)[5], 0, 32, 1, "px"], ["shadowOpacity", t("captionShadow"), 0, 1, 0.05, "%"]].map(([key, label, min, max, step, unit]) => (
-            <div className="slider-field compact-slider" key={key}><div><label>{label}</label><span>{unit === "%" ? `${Math.round(effectiveCaptionStyle[key] * 100)}%` : `${effectiveCaptionStyle[key] ?? 0}${unit}`}</span></div><input type="range" min={min} max={max} step={step} value={effectiveCaptionStyle[key] ?? 0} onChange={(event) => updateCaptionStyleField(key, Number(event.target.value))} /></div>
+            <div className="slider-field compact-slider" key={key}><div><label>{label}</label><span>{unit === "%" ? `${Math.round(effectiveCaptionStyle[key] * 100)}%` : `${effectiveCaptionStyle[key] ?? 0}${unit}`}</span></div><EditorRange min={min} max={max} step={step} value={effectiveCaptionStyle[key] ?? 0} onChange={(event) => updateCaptionStyleField(key, Number(event.target.value))} /></div>
           ))}
           <button className="caption-save-style-button" type="button" onClick={saveCurrentCaptionStyle}><Plus size={15} weight="bold" />{t("captionSaveAsStyle")}</button>
         </div>
@@ -1500,7 +1399,7 @@ export function ToolPanel(props) {
         title={t("stickers")}
         options={STICKERS}
         selectedId={selectedStickerId}
-        trOption={trOption}
+        language={uiLanguage}
         t={t}
         onStickerPointerDown={handleStickerPointerDown}
         onStickerClick={handleStickerClick}
@@ -1705,7 +1604,7 @@ function ColorWheelsPanel({ t, value, keyframes = [], localTime = 0, onChange, g
       <p className="color-grade-hint">{t("colorGradeHint")}</p>
       <div className="color-grade-keyframe-summary"><span><Diamond size={12} weight="fill" />{localTime.toFixed(2)}s · {keyframes.filter((frame) => COLOR_GRADE_KEYFRAME_KEYS.some((key) => key in frame)).length} {t("visualFrames")}</span><button type="button" onClick={addAllColorKeyframes}>{t("visualAddAllKeyframes")}</button></div>
       <div className="color-grade-basics">
-        {[["temperature", t("colorGradeTemperature")], ["tint", t("colorGradeTint")], ["saturation", t("colorGradeSaturation")]].map(([key, label]) => <div className="slider-field compact-slider" key={key}><div><label>{label}</label><span className="color-grade-basic-value">{Math.round(grade[key])}<ColorGradeKeyframeButton path={`colorGrade.${key}`} label={label} keyframes={keyframes} localTime={localTime} value={grade[key]} onChange={onChange} t={t} /></span></div><input aria-label={label} type="range" min="-100" max="100" value={grade[key]} onChange={(event) => updateBasic(key, Number(event.target.value))} /></div>)}
+        {[["temperature", t("colorGradeTemperature")], ["tint", t("colorGradeTint")], ["saturation", t("colorGradeSaturation")]].map(([key, label]) => <div className="slider-field compact-slider" key={key}><div><label>{label}</label><span className="color-grade-basic-value">{Math.round(grade[key])}<ColorGradeKeyframeButton path={`colorGrade.${key}`} label={label} keyframes={keyframes} localTime={localTime} value={grade[key]} onChange={onChange} t={t} /></span></div><EditorRange aria-label={label} min="-100" max="100" value={grade[key]} onChange={(event) => updateBasic(key, Number(event.target.value))} /></div>)}
       </div>
       <div className="color-grade-wheel-grid">
         {[["shadows", t("colorGradeShadows")], ["midtones", t("colorGradeMidtones")], ["highlights", t("colorGradeHighlights")], ["offset", t("colorGradeOffset")]].map(([key, label]) => <ColorGradeWheel key={key} label={label} value={grade[key]} keyframePrefix={`colorGrade.${key}`} keyframes={keyframes} localTime={localTime} onKeyframeChange={onChange} t={t} onChange={(wheel) => updateWheel(key, wheel)} onReset={() => updateWheel(key, DEFAULT_COLOR_GRADE[key])} />)}
@@ -1927,8 +1826,7 @@ export function VisualEffectsPanel({
   singleSection = "",
 }) {
   const [activeTab, setActiveTab] = useState("transform");
-  const [tabEdges, setTabEdges] = useState({ atStart: true, atEnd: false });
-  const tabsRef = useRef(null);
+  const tabBody = useRef(null);
   const [animationSection, setAnimationSection] = useState("in");
   const [hoveredAnimation, setHoveredAnimation] = useState(null);
   const keyframes = normalizeVisualKeyframes(segment?.keyframes ?? []);
@@ -1969,22 +1867,6 @@ export function VisualEffectsPanel({
     hasVectorEditor: Boolean(vectorEditor),
     isMobile: isMobileFocusedSection,
   }).concat(isMobileFocusedSection && isVideo && audioEditor ? ["audio"] : []).map((id) => [id, tabLabels[id]]);
-  const updateTabEdges = useCallback(() => {
-    const node = tabsRef.current;
-    if (!node) return;
-    setTabEdges({
-      atStart: node.scrollLeft <= 6,
-      atEnd: node.scrollLeft + node.clientWidth >= node.scrollWidth - 2,
-    });
-  }, []);
-  const scrollVisualTabs = (direction) => {
-    const node = tabsRef.current;
-    if (!node) return;
-    node.scrollBy({
-      left: direction * Math.max(148, node.clientWidth * 0.68),
-      behavior: "smooth",
-    });
-  };
   useEffect(() => {
     if (!tabs.some(([id]) => id === activeTab)) setActiveTab(tabs[0]?.[0] || "transform");
   }, [activeTab, isMobileFocusedSection, isOverlay, isVector, isVideo, vectorEditor]);
@@ -1997,27 +1879,8 @@ export function VisualEffectsPanel({
     onCanvasEditModeChange?.(activeTab === "mask" ? "mask" : "transform");
   }, [activeTab, onCanvasEditModeChange]);
   useEffect(() => {
-    tabsRef.current
-      ?.closest(".visual-effects-panel")
-      ?.querySelector(".visual-context-tab-body")
-      ?.scrollTo({ top: 0, behavior: "auto" });
+    tabBody.current?.scrollTo({ top: 0, behavior: "auto" });
   }, [activeTab, segment?.id]);
-  useEffect(() => {
-    const frame = requestAnimationFrame(() => {
-      const node = tabsRef.current;
-      const activeButton = node?.querySelector('[aria-selected="true"]');
-      if (node && activeButton) {
-        const start = activeButton.offsetLeft;
-        const end = start + activeButton.offsetWidth;
-        if (start < node.scrollLeft + 4) node.scrollTo({ left: Math.max(0, start - 4), behavior: "smooth" });
-        else if (end > node.scrollLeft + node.clientWidth - 28) {
-          node.scrollTo({ left: end - node.clientWidth + 28, behavior: "smooth" });
-        }
-      }
-      requestAnimationFrame(updateTabEdges);
-    });
-    return () => cancelAnimationFrame(frame);
-  }, [activeTab, segment?.id, updateTabEdges]);
   useEffect(() => {
     if (!hoveredAnimation || !segment || !onPreviewAnimation) return undefined;
     let frame = 0;
@@ -2052,38 +1915,18 @@ export function VisualEffectsPanel({
     <div className={`tool-panel visual-effects-panel ${contextMode ? "is-context-mode" : ""} ${singleSection ? "is-single-section" : ""}`}>
       {!contextMode ? <h2>{t("imageTrack")}</h2> : null}
       {!segment ? <div className="empty-state">{t("visualSelectClip")}</div> : <>
-        {!singleSection ? <div className={`visual-context-tabs-shell ${tabEdges.atStart ? "" : "has-left-shadow"} ${tabEdges.atEnd ? "" : "has-right-shadow"}`}>
-          {!tabEdges.atStart ? (
-            <button
-              className="visual-context-tabs-arrow is-left"
-              type="button"
-              aria-label={t("visualTabsPrevious")}
-              title={t("visualTabsPrevious")}
-              onClick={() => scrollVisualTabs(-1)}
-            >
-              <CaretLeft size={16} weight="bold" />
-            </button>
-          ) : null}
-          <div
-            ref={tabsRef}
-            className="visual-context-tabs"
-            role="tablist"
-            aria-label={t("imageTrack")}
-            onScroll={updateTabEdges}
-          >{tabs.map(([id, label]) => <button type="button" role="tab" aria-selected={activeTab === id} className={activeTab === id ? "is-active" : ""} key={id} onClick={() => setActiveTab(id)}>{label}</button>)}</div>
-          {!tabEdges.atEnd ? (
-            <button
-              className="visual-context-tabs-arrow is-right"
-              type="button"
-              aria-label={t("visualTabsNext")}
-              title={t("visualTabsNext")}
-              onClick={() => scrollVisualTabs(1)}
-            >
-              <CaretRight size={16} weight="bold" />
-            </button>
-          ) : null}
-        </div> : null}
-        <div className="visual-context-tab-body">
+        {!singleSection ? (
+          <ScrollableStudioTabs
+            visual
+            label={t("imageTrack")}
+            tabs={tabs}
+            value={activeTab}
+            onChange={setActiveTab}
+            previous={t("visualTabsPrevious")}
+            next={t("visualTabsNext")}
+          />
+        ) : null}
+        <div className="visual-context-tab-body" ref={tabBody}>
         {activeTab === "transform" ?
         <section className="visual-editor-card visual-transform-card">
           <div className="visual-editor-heading"><span><Diamond size={16} weight="fill" />{t("visualKeyframes")}</span><em>{localTime.toFixed(2)}s · {keyframes.length} {t("visualFrames")}</em></div>
@@ -2092,7 +1935,7 @@ export function VisualEffectsPanel({
           {[['scale', t('visualScale'), 0.2, 3, 0.01, 100], ['x', t('visualPositionX'), -100, 100, 1, 1], ['y', t('visualPositionY'), -100, 100, 1, 1], ['rotation', t('visualRotation'), -180, 180, 1, 1], ['opacity', t('visualOpacity'), 0, 1, 0.01, 100]].map(([key, label, min, max, step, displayScale]) => {
             const keyed = hasVisualPropertyKeyframe(keyframes, localTime, key);
             const displayValue = Math.round(transform[key] * displayScale * 100) / 100;
-            return <div className="slider-field compact-slider visual-keyframe-property" key={key}><div><label>{label}</label><span className="visual-property-value"><label className="visual-number-field"><input aria-label={`${label} · ${t("visualKeyframes")}`} type="number" min={min * displayScale} max={max * displayScale} step={step * displayScale} value={displayValue} onChange={(event) => updateTransform(key, Number(event.target.value) / displayScale)} /><i>{key === 'rotation' ? '°' : '%'}</i></label><button className={keyed ? "is-active" : ""} type="button" aria-label={`${keyed ? t("visualRemovePropertyKeyframe") : t("visualAddPropertyKeyframe")} · ${label}`} onClick={() => keyed ? onChange?.({ removePropertyKeyframe: { time: localTime, key } }) : onChange?.({ propertyKeyframe: { time: localTime, key, value: transform[key] } })}><Diamond size={13} weight={keyed ? "fill" : "regular"} /></button></span></div><input aria-label={`${label} · slider`} type="range" min={min} max={max} step={step} value={transform[key]} onChange={(event) => updateTransform(key, Number(event.target.value))} /></div>;
+            return <div className="slider-field compact-slider visual-keyframe-property" key={key}><div><label>{label}</label><span className="visual-property-value"><label className="visual-number-field"><input aria-label={`${label} · ${t("visualKeyframes")}`} type="number" min={min * displayScale} max={max * displayScale} step={step * displayScale} value={displayValue} onChange={(event) => updateTransform(key, Number(event.target.value) / displayScale)} /><i>{key === 'rotation' ? '°' : '%'}</i></label><button className={keyed ? "is-active" : ""} type="button" aria-label={`${keyed ? t("visualRemovePropertyKeyframe") : t("visualAddPropertyKeyframe")} · ${label}`} onClick={() => keyed ? onChange?.({ removePropertyKeyframe: { time: localTime, key } }) : onChange?.({ propertyKeyframe: { time: localTime, key, value: transform[key] } })}><Diamond size={13} weight={keyed ? "fill" : "regular"} /></button></span></div><EditorRange aria-label={`${label} · slider`} min={min} max={max} step={step} value={transform[key]} onChange={(event) => updateTransform(key, Number(event.target.value))} /></div>;
           })}
           <button className="panel-secondary" type="button" onClick={() => onChange?.({ removeKeyframeAt: localTime })}>{t("visualDeleteKeyframe")}</button>
         </section> : null}
@@ -2101,10 +1944,10 @@ export function VisualEffectsPanel({
           {!singleSection ? <div className="visual-editor-heading"><strong>{t("visualMask")}</strong><em>{t("visualClipScoped")}</em></div> : null}
           <div className="mask-choice-grid">{[['none',t('visualMaskNone')],['rectangle',t('visualMaskRectangle')],['rounded',t('visualMaskRounded')],['circle',t('visualMaskCircle')]].map(([id,label]) => <button type="button" key={id} className={mask.type === id ? 'is-active' : ''} onClick={() => onChange?.({ mask: { ...mask, type: id, ...(id === 'circle' && !Number.isFinite(mask.size) ? { size: 72 } : {}), ...(id === 'rounded' && !Number.isFinite(mask.cornerRadius) ? { cornerRadius: 12 } : {}) } })}>{label}</button>)}</div>
           {hasMask ? <>
-            <div className="slider-field compact-slider"><div><label>{t("visualFeather")}</label><span>{mask.feather || 0}%</span></div><input type="range" min="0" max="40" value={mask.feather || 0} onChange={(event) => onChange?.({ mask: { ...mask, feather: Number(event.target.value) } })} /></div>
-            {[['centerX',t('visualHorizontal'),0,100,50],['centerY',t('visualVertical'),0,100,50]].map(([key,label,min,max,fallback]) => <div className="slider-field compact-slider" key={key}><div><label>{label}</label><span>{Number.isFinite(mask[key]) ? Math.round(mask[key]) : fallback}%</span></div><input type="range" min={min} max={max} value={Number.isFinite(mask[key]) ? mask[key] : fallback} onChange={(event) => onChange?.({ mask: { ...mask, [key]: Number(event.target.value) } })} /></div>)}
-            {isCircleMask ? <div className="slider-field compact-slider"><div><label>{t("visualDiameter")}</label><span>{Number.isFinite(mask.size) ? Math.round(mask.size) : 72}%</span></div><input type="range" min="8" max="100" value={Number.isFinite(mask.size) ? mask.size : 72} onChange={(event) => onChange?.({ mask: { ...mask, size: Number(event.target.value) } })} /></div> : [['width',t('visualWidth'),8,100,80],['height',t('visualHeight'),8,100,80]].map(([key,label,min,max,fallback]) => <div className="slider-field compact-slider" key={key}><div><label>{label}</label><span>{Number.isFinite(mask[key]) ? Math.round(mask[key]) : fallback}%</span></div><input type="range" min={min} max={max} value={Number.isFinite(mask[key]) ? mask[key] : fallback} onChange={(event) => onChange?.({ mask: { ...mask, [key]: Number(event.target.value) } })} /></div>)}
-            {mask.type === "rounded" ? <div className="slider-field compact-slider"><div><label>{t("visualCornerRadius")}</label><span>{Number.isFinite(mask.cornerRadius) ? Math.round(mask.cornerRadius) : 12}%</span></div><input type="range" min="0" max="50" value={Number.isFinite(mask.cornerRadius) ? mask.cornerRadius : 12} onChange={(event) => onChange?.({ mask: { ...mask, cornerRadius: Number(event.target.value) } })} /></div> : null}
+            <div className="slider-field compact-slider"><div><label>{t("visualFeather")}</label><span>{mask.feather || 0}%</span></div><EditorRange min="0" max="40" value={mask.feather || 0} onChange={(event) => onChange?.({ mask: { ...mask, feather: Number(event.target.value) } })} /></div>
+            {[['centerX',t('visualHorizontal'),0,100,50],['centerY',t('visualVertical'),0,100,50]].map(([key,label,min,max,fallback]) => <div className="slider-field compact-slider" key={key}><div><label>{label}</label><span>{Number.isFinite(mask[key]) ? Math.round(mask[key]) : fallback}%</span></div><EditorRange min={min} max={max} value={Number.isFinite(mask[key]) ? mask[key] : fallback} onChange={(event) => onChange?.({ mask: { ...mask, [key]: Number(event.target.value) } })} /></div>)}
+            {isCircleMask ? <div className="slider-field compact-slider"><div><label>{t("visualDiameter")}</label><span>{Number.isFinite(mask.size) ? Math.round(mask.size) : 72}%</span></div><EditorRange min="8" max="100" value={Number.isFinite(mask.size) ? mask.size : 72} onChange={(event) => onChange?.({ mask: { ...mask, size: Number(event.target.value) } })} /></div> : [['width',t('visualWidth'),8,100,80],['height',t('visualHeight'),8,100,80]].map(([key,label,min,max,fallback]) => <div className="slider-field compact-slider" key={key}><div><label>{label}</label><span>{Number.isFinite(mask[key]) ? Math.round(mask[key]) : fallback}%</span></div><EditorRange min={min} max={max} value={Number.isFinite(mask[key]) ? mask[key] : fallback} onChange={(event) => onChange?.({ mask: { ...mask, [key]: Number(event.target.value) } })} /></div>)}
+            {mask.type === "rounded" ? <div className="slider-field compact-slider"><div><label>{t("visualCornerRadius")}</label><span>{Number.isFinite(mask.cornerRadius) ? Math.round(mask.cornerRadius) : 12}%</span></div><EditorRange min="0" max="50" value={Number.isFinite(mask.cornerRadius) ? mask.cornerRadius : 12} onChange={(event) => onChange?.({ mask: { ...mask, cornerRadius: Number(event.target.value) } })} /></div> : null}
             <label className="switch-row"><input type="checkbox" checked={Boolean(mask.inverted)} onChange={(event) => onChange?.({ mask: { ...mask, inverted: event.target.checked } })} />{t("visualInvertMask")}</label>
           </> : <p className="mask-empty-hint">{t("visualMaskNoneHint")}</p>}
         </section> : null}
@@ -2112,7 +1955,7 @@ export function VisualEffectsPanel({
           {!singleSection ? <div className="visual-editor-heading"><strong>{t("visualSpeed")}</strong><em>{t("visualClipScoped")}</em></div> : null}
           {isVideo ? <>
             <div className="visual-speed-presets" aria-label={t("visualSpeed")}>{[0.25, 0.5, 1, 1.5, 2, 3, 4].map((rate) => <button type="button" className={Math.abs(playbackRate - rate) < 0.001 ? "is-active" : ""} key={rate} onClick={() => onChange?.({ playbackRate: rate })}>{rate}×</button>)}</div>
-            <div className="slider-field compact-slider"><div><label>{t("visualSpeed")}</label><strong>{playbackRate.toFixed(playbackRate % 1 ? 2 : 0)}×</strong></div><input aria-label={t("visualSpeed")} type="range" min="0.25" max="4" step="0.05" value={playbackRate} onChange={(event) => onChange?.({ playbackRate: Number(event.target.value) })} /></div>
+            <div className="slider-field compact-slider"><div><label>{t("visualSpeed")}</label><strong>{playbackRate.toFixed(playbackRate % 1 ? 2 : 0)}×</strong></div><EditorRange aria-label={t("visualSpeed")} min="0.25" max="4" step="0.05" value={playbackRate} onChange={(event) => onChange?.({ playbackRate: Number(event.target.value) })} /></div>
             <div className="visual-speed-summary"><span><em>{t("visualSourceDuration")}</em><strong>{sourceDuration.toFixed(2)}s</strong></span><span><em>{t("visualTimelineDuration")}</em><strong>{Number(segment.duration).toFixed(2)}s</strong></span></div>
             <p className="visual-speed-hint">{sourceAudioLinked ? t("sourceAudioSynced") : t("visualSpeedVisualOnlyHint")}</p>
           </> : <div className="empty-state visual-speed-empty">{t("visualSpeedImageHint")}</div>}
@@ -2122,9 +1965,13 @@ export function VisualEffectsPanel({
         {activeTab === "filters" ? <VisualChoicePanel title={t("visualEffects")} hideTitle={Boolean(singleSection)} previewImage={getSegmentFilterPreview(segment)} allowFallbackPreview={false} kind="filter" options={FILTER_OPTIONS} selectedId={selectedFilterId} trOption={trOption} onSelect={onSelectFilter} /> : null}
         {activeTab === "animation" ? <section className="visual-editor-card visual-animation-card">
           {!singleSection ? <div className="visual-editor-heading"><strong>{t("visualAnimation")}</strong><em>{t("visualAnimationHoverHint")}</em></div> : null}
-          <div className="visual-animation-sections" role="tablist" aria-label={t("visualAnimation")}>
-            {[['in', t('visualAnimationIn')], ['out', t('visualAnimationOut')]].map(([id, label]) => <button type="button" role="tab" aria-selected={animationSection === id} className={animationSection === id ? 'is-active' : ''} key={id} onClick={() => setAnimationSection(id)}>{label}</button>)}
-          </div>
+          <StudioTabs
+            className="visual-animation-sections"
+            label={t("visualAnimation")}
+            value={animationSection}
+            onChange={setAnimationSection}
+            tabs={[["in", t("visualAnimationIn")], ["out", t("visualAnimationOut")]]}
+          />
           <div className="visual-animation-grid">
             {VISUAL_CLIP_ANIMATION_OPTIONS.map((option) => <button
               type="button"
@@ -2137,7 +1984,7 @@ export function VisualEffectsPanel({
               onClick={() => onChange?.({ animation: { ...clipAnimation, [animationSection]: { ...activeAnimation, id: option.id } } })}
             ><span className={`visual-animation-swatch is-${option.id}`} aria-hidden="true"><i /></span><strong>{t(option.labelKey)}</strong></button>)}
           </div>
-          {activeAnimation.id !== "none" ? <div className="slider-field compact-slider visual-animation-duration"><div><label>{t("visualAnimationDuration")}</label><strong>{activeAnimation.duration.toFixed(1)}s</strong></div><input aria-label={t("visualAnimationDuration")} type="range" min="0.1" max={Math.min(3, Math.max(0.1, Number(segment.duration) || 0.1))} step="0.1" value={activeAnimation.duration} onChange={(event) => onChange?.({ animation: { ...clipAnimation, [animationSection]: { ...activeAnimation, duration: Number(event.target.value) } } })} /></div> : null}
+          {activeAnimation.id !== "none" ? <div className="slider-field compact-slider visual-animation-duration"><div><label>{t("visualAnimationDuration")}</label><strong>{activeAnimation.duration.toFixed(1)}s</strong></div><EditorRange aria-label={t("visualAnimationDuration")} min="0.1" max={Math.min(3, Math.max(0.1, Number(segment.duration) || 0.1))} step="0.1" value={activeAnimation.duration} onChange={(event) => onChange?.({ animation: { ...clipAnimation, [animationSection]: { ...activeAnimation, duration: Number(event.target.value) } } })} /></div> : null}
         </section> : null}
         {activeTab === "colorWheels" ? <ColorWheelsPanel key={segment.id} t={t} value={segment.colorGrade} keyframes={keyframes} localTime={localTime} onChange={onChange} getScopeSource={getColorScopeSource ? () => getColorScopeSource(segment.id) : undefined} /> : null}
         {activeTab === "vector" ? <section className="visual-editor-card visual-vector-card">{vectorEditor}</section> : null}
@@ -2247,7 +2094,7 @@ function StickerPanel({
   title,
   options,
   selectedId,
-  trOption = (name) => name,
+  language,
   onSelect,
   t,
   onStickerPointerDown,
@@ -2258,6 +2105,7 @@ function StickerPanel({
 }) {
   const [activeCategory, setActiveCategory] = useState("all");
   const [visibleCount, setVisibleCount] = useState(STICKER_PAGE_SIZE);
+  const resultsRef = useRef(null);
   const loadMoreRef = useRef(null);
   const emptySticker = options.find((option) => option.id === "none") ?? { id: "none", name: "无贴纸" };
   const stickerOptions = useMemo(() => options.filter((option) => option.id !== "none"), [options]);
@@ -2273,11 +2121,7 @@ function StickerPanel({
   const selectedSticker = stickerOptions.find((option) => option.id === selectedId) ?? null;
 
   useEffect(() => {
-    setVisibleCount(STICKER_PAGE_SIZE);
-  }, [activeCategory]);
-
-  useEffect(() => {
-    if (!hasMore || !loadMoreRef.current) {
+    if (!hasMore || !loadMoreRef.current || typeof IntersectionObserver === "undefined") {
       return undefined;
     }
 
@@ -2289,12 +2133,12 @@ function StickerPanel({
 
         setVisibleCount((count) => Math.min(count + STICKER_PAGE_SIZE, filteredStickers.length));
       },
-      { root: null, rootMargin: "120px 0px" },
+      { root: resultsRef.current, rootMargin: "0px 0px 120px" },
     );
     observer.observe(loadMoreRef.current);
 
     return () => observer.disconnect();
-  }, [filteredStickers.length, hasMore]);
+  }, [activeCategory, filteredStickers.length, hasMore, visibleCount]);
 
   const loadMore = () => {
     setVisibleCount((count) => Math.min(count + STICKER_PAGE_SIZE, filteredStickers.length));
@@ -2308,66 +2152,69 @@ function StickerPanel({
         type="button"
         onClick={() => onSelect(emptySticker.id)}
       >
-        <span>{trOption(emptySticker.name, emptySticker)}</span>
+        <span>{getStickerLabel(language, emptySticker)}</span>
         {selectedId === emptySticker.id ? <Check size={15} weight="bold" /> : null}
       </button>
-      <div className="sticker-category-row" role="tablist" aria-label={t("stickerCategories")}>
-        {STICKER_CATEGORIES.map((category) => (
-          <button
-            className={activeCategory === category.id ? "is-active" : ""}
-            type="button"
-            role="tab"
-            aria-selected={activeCategory === category.id}
-            key={category.id}
-            onClick={() => setActiveCategory(category.id)}
-          >
-            {trOption(category.name, category)}
-          </button>
-        ))}
-      </div>
-      <div className="sticker-grid" aria-live="polite">
-        {visibleStickers.map((option) => {
-          const dragAsset = {
-            ...option,
-            type: "sticker",
-            meta: "贴纸",
-          };
+      <ScrollableStudioTabs
+        className="sticker-category-tabs"
+        label={t("stickerCategories")}
+        previous={t("scrollTabsLeft")}
+        next={t("scrollTabsRight")}
+        tabs={STICKER_CATEGORIES.map((category) => [category.id, getStickerLabel(language, category)])}
+        value={activeCategory}
+        onChange={(category) => {
+          if (category === activeCategory) return;
+          setActiveCategory(category);
+          setVisibleCount(STICKER_PAGE_SIZE);
+        }}
+      />
+      <div className="sticker-results" key={activeCategory} ref={resultsRef}>
+        <div className="sticker-grid" aria-live="polite">
+          {visibleStickers.map((option) => {
+            const dragAsset = {
+              ...option,
+              type: "sticker",
+              meta: title,
+            };
 
-          return (
-          <button
-            className={`sticker-tile ${selectedId === option.id ? "is-selected" : ""}`}
-            type="button"
-            key={option.id}
-            onPointerDown={(event) => onStickerPointerDown?.(event, dragAsset)}
-            onClick={(event) => {
-              if (onStickerClick) {
-                onStickerClick(event, option);
-                return;
-              }
-              onSelect(option.id);
-            }}
-          >
-            <span className="sticker-tile-thumb" aria-hidden="true">
-              <img src={option.src} alt="" loading="lazy" draggable={false} />
-            </span>
-            <span className="sticker-tile-label">
-              <span>{trOption(option.name, option)}</span>
-              {selectedId === option.id ? <Check size={13} weight="bold" /> : null}
+            return (
+              <button
+                className={`sticker-tile ${selectedId === option.id ? "is-selected" : ""}`}
+                type="button"
+                key={option.id}
+                aria-pressed={selectedId === option.id}
+                onPointerDown={(event) => {
+                  // Touch users scroll the list and tap to select. Mouse and pen can drag to a track.
+                  if (event.pointerType !== "touch") onStickerPointerDown?.(event, dragAsset);
+                }}
+                onClick={(event) => {
+                  if (onStickerClick) {
+                    onStickerClick(event, option);
+                    return;
+                  }
+                  onSelect(option.id);
+                }}
+              >
+                <span className="sticker-tile-thumb" aria-hidden="true">
+                  <img src={option.src} alt="" loading="lazy" draggable={false} />
+                </span>
+                <span className="sticker-tile-label">
+                  <span>{getStickerLabel(language, option)}</span>
+                  {selectedId === option.id ? <Check size={13} weight="bold" /> : null}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+        {hasMore ? (
+          <button className="sticker-load-more" type="button" ref={loadMoreRef} onClick={loadMore}>
+            <span>{t("loadMoreStickers")}</span>
+            <span>
+              {visibleStickers.length}/{filteredStickers.length}
             </span>
           </button>
-          );
-        })}
+        ) : null}
       </div>
-      {hasMore ? (
-        <button className="sticker-load-more" type="button" ref={loadMoreRef} onClick={loadMore}>
-          <span>{t("loadMoreStickers")}</span>
-          <span>
-            {visibleStickers.length}/{filteredStickers.length}
-          </span>
-        </button>
-      ) : (
-        <span className="sticker-load-sentinel" ref={loadMoreRef} aria-hidden="true" />
-      )}
       {mobilePanelOpen ? createPortal((
         <div className="mobile-sticker-actions" aria-label={t("mobileStickerActions")}>
           <button type="button" className="is-secondary" onClick={() => {
@@ -2386,6 +2233,7 @@ function StickerPanel({
 }
 
 export function VoiceSynthesisPanel({
+  captionId,
   script,
   updateScript,
   selectedVoiceId,
@@ -2464,16 +2312,7 @@ export function VoiceSynthesisPanel({
       <label className="field-label" htmlFor="script-input">
         {t("inputScript")}
       </label>
-      <div className="script-box">
-        <textarea id="script-input" value={script} maxLength={5000} onChange={(event) => updateScript(event.target.value)} />
-        <div className="script-meta">
-          <button type="button" onClick={() => updateScript("")}>
-            <Trash size={14} />
-            {t("clear")}
-          </button>
-          <span>{script.length} / 5000</span>
-        </div>
-      </div>
+      <VoiceScriptInput key={captionId} value={script} onChange={updateScript} t={t} />
 
       <div className="voice-header">
         <label className="field-label">{t("chooseVoice")}</label>
@@ -2575,7 +2414,7 @@ export function VoiceSynthesisPanel({
           <label htmlFor="speed">{t("speed")}</label>
           <span>{speed.toFixed(2)} x</span>
         </div>
-        <input id="speed" type="range" min="0.7" max="1.3" step="0.05" value={selectedVoice.engine === "hojo" ? 1 : speed} disabled={selectedVoice.engine === "hojo"} onChange={(event) => setSpeed(Number(event.target.value))} />
+        <EditorRange id="speed" min="0.7" max="1.3" step="0.05" value={selectedVoice.engine === "hojo" ? 1 : speed} disabled={selectedVoice.engine === "hojo"} onChange={(event) => setSpeed(Number(event.target.value))} />
       </div>
 
       <div className="slider-field">
@@ -2583,7 +2422,7 @@ export function VoiceSynthesisPanel({
           <label htmlFor="volume">{t("volume")}</label>
           <span>{Math.round(volume * 100)}%</span>
         </div>
-        <input id="volume" type="range" min="0" max="4" step="0.05" value={volume} onChange={(event) => setVolume(Number(event.target.value))} />
+        <EditorRange id="volume" min="0" max="4" step="0.05" value={volume} onChange={(event) => setVolume(Number(event.target.value))} />
         {volume > 1 ? <small className="voice-gain-hint">{t("voiceGainLimiterHint", "高增益已启用限幅保护")}</small> : null}
       </div>
 

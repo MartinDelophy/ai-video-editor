@@ -20,6 +20,7 @@ import {
 } from "@phosphor-icons/react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { EditorRange } from "./EditorRange.jsx";
 
 import {
   DEFAULT_SUBJECT_EFFECT,
@@ -35,10 +36,13 @@ import {
 } from "./SubjectMaterialFilter.jsx";
 
 function EffectRange({ label, value, min, max, step = 1, suffix = "", lowLabel = "", highLabel = "", onChange, bare = false }) {
+  const Range = bare ? EditorRange : "input";
+  const displayValue = suffix === "%" ? Math.round(value * 100)
+    : suffix === "s" ? Math.round(value * 100) / 100 : value;
   return (
     <label className="subject-effect-range">
-      <span>{label}<output>{suffix === "%" ? `${Math.round(value * 100)}%` : `${value}${suffix}`}</output></span>
-      <input type="range" min={min} max={max} step={step} value={value} style={bare ? {background:`linear-gradient(to right,#6be7df 0%,#6be7df ${100*(value-min)/Math.max(.0001,max-min)}%,#303940 ${100*(value-min)/Math.max(.0001,max-min)}%,#303940 100%)`} : undefined} onChange={(event) => onChange(Number(event.target.value))} />
+      <span>{label}<output>{displayValue}{suffix}</output></span>
+      <Range type="range" aria-label={label} min={min} max={max} step={step} value={value} onChange={(event) => onChange(Number(event.target.value))} />
       {lowLabel || highLabel ? <small><span>{lowLabel}</span><span>{highLabel}</span></small> : null}
     </label>
   );

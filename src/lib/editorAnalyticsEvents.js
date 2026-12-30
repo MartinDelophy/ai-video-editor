@@ -53,7 +53,7 @@ const featureEvents = {
     "visual-vector", "visual-timing", "visual-repair",
   ]),
   export_feature_used: new Set([
-    "captions", "subtitles", "overlay", "effect", "music", "voice", "stickers",
+    "captions", "subtitles", "overlay", "effect", "music", "voice", "sound-effect", "audio-upload", "separated-audio", "stickers",
     "multiple-clips", "transition", "keyframes", "smart-frame", "filter", "speed-change",
   ]),
   tool_opened: tools,
@@ -130,13 +130,20 @@ export function compositionFeatures(composition) {
   const clips = composition.visualSegments;
   const visibleClips = [...clips, ...composition.visualOverlaySegments].filter((clip) => !clip.hidden);
   const hasVisible = (segments) => segments?.some((segment) => !segment.hidden);
+  const inMix = (segment, fallback = 1) => segment.muted !== true && !segment.hidden &&
+    (segment.volume ?? fallback) > 0 && (segment.start ?? 0) < (composition.duration ?? Infinity);
+  const kinds = new Set(composition.voiceAudioSegments.filter((segment) => inMix(segment)).map((segment) => segment.sourceKind));
+  const music = composition.musicSegments?.length ? composition.musicSegments : [{ start: composition.musicStart }];
   const used = {
     captions: composition.captionsEnabled && hasVisible(composition.captionSegments),
     overlay: hasVisible(composition.visualOverlaySegments),
     stickers: hasVisible(composition.stickerSegments),
     effect: hasVisible(composition.effectClips),
-    music: Boolean(composition.musicBlob),
-    voice: composition.voiceAudioSegments.some((segment) => !["embedded-source", "embedded-overlay"].includes(segment.sourceKind)),
+    music: Boolean(composition.musicBlob) && music.some((segment) => inMix(segment, composition.musicVolume)),
+    voice: ["ai-voice", "ai-voiceover", "cloned-voiceover"].some((kind) => kinds.has(kind)),
+    "sound-effect": kinds.has("sound-effect"),
+    "audio-upload": kinds.has("upload"),
+    "separated-audio": kinds.has("separated"),
     "multiple-clips": clips.length > 1,
     transition: clips.some((clip) => clip.transition?.id && clip.transition.id !== "none"),
     keyframes: visibleClips.some((clip) => clip.keyframes?.length),

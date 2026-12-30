@@ -286,7 +286,10 @@ test("all reference template actions preserve their bounded feature ID", () => {
   const { tracker, subscribe, events } = browser({ choice: "granted" });
   subscribe();
   const expected = [];
-  for (const feature of ["3d-transform-beat", "memory-vortex-beat"]) {
+  for (const feature of [
+    "3d-transform-beat", "memory-vortex-beat", "beat-montage", "card-rotation",
+    "seven-slat-intro", "film-orbit-beat", "ripple-mask-beat", "staggered-mask-beat",
+  ]) {
     for (const name of ["template_selected", "template_applied", "template_blocked"]) {
       tracker.track(name, { feature });
       expected.push([name, feature]);
@@ -298,7 +301,10 @@ test("all reference template actions preserve their bounded feature ID", () => {
 test("exported composition flags count filters once and exclude hidden or muted content", () => {
   const base = {
     visualSegments: [{ filterId: "none" }], visualOverlaySegments: [{ hidden: true, filterId: "warm" }],
-    voiceAudioSegments: [{ sourceKind: "embedded-source" }], filter: "none",
+    voiceAudioSegments: [
+      { sourceKind: "embedded-source" }, { sourceKind: "video-source" }, { sourceKind: "overlay-video-audio" },
+      { sourceKind: "ai-voice", muted: true }, { sourceKind: "cloned-voiceover", volume: 0 },
+    ], filter: "none",
     musicBlob: null, musicSegments: [{}], captionsEnabled: false, captionSegments: [{}],
   };
   assert.deepEqual(compositionFeatures(base), []);
@@ -306,4 +312,17 @@ test("exported composition flags count filters once and exclude hidden or muted 
   const overlay = [{ filterId: "warm", playbackRate: 2, keyframes: [{}] }];
   assert.deepEqual(compositionFeatures({ ...base, visualOverlaySegments: overlay }), ["overlay", "keyframes", "filter", "speed-change"]);
   assert.deepEqual(compositionFeatures({ ...base, filter: "sepia(1)", visualSegments: [{ filterId: "warm" }] }), ["filter"]);
+});
+
+test("sound effects, uploaded audio and separated stems cannot inflate voiceover usage", () => {
+  const base = {
+    visualSegments: [], visualOverlaySegments: [], voiceAudioSegments: [], duration: 8,
+    musicBlob: {}, musicVolume: 0, musicSegments: [{ muted: true, volume: 1 }, { volume: 0 }, { start: 8, volume: 1 }],
+  };
+  const other = ["embedded-overlay", "sound-effect", "upload", "separated"].map((sourceKind) => ({ sourceKind }));
+  assert.deepEqual(compositionFeatures(base), []);
+  assert.deepEqual(compositionFeatures({ ...base, voiceAudioSegments: other }), ["sound-effect", "audio-upload", "separated-audio"]);
+  const voiceAudioSegments = ["ai-voiceover", "ai-voice", "cloned-voiceover"].map((sourceKind) => ({ sourceKind }));
+  assert.deepEqual(compositionFeatures({ ...base, voiceAudioSegments, musicSegments: [{ volume: 1 }] }), ["music", "voice"]);
+  assert.deepEqual(compositionFeatures({ ...base, musicVolume: 0.5, musicSegments: [] }), ["music"]);
 });

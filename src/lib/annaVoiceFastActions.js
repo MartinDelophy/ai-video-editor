@@ -4,6 +4,7 @@ const greetings = new Set(['你好','您好','嗨','哈喽','hello','hi','hey','
 const checks = new Set(['你好，听得到吗','你好听得到吗','听得到吗','你听得到吗','能听到吗','听得见吗','你在吗','can you hear me','are you there','聞こえますか','들리나요','me oyes','tu m’entends','kannst du mich hören','você me ouve','ได้ยินไหม','bạn có nghe thấy tôi không','ты меня слышишь','mi senti','bisa dengar saya']);
 const thanks = new Set(['谢谢','谢谢你','thanks','thank you','ありがとう','감사합니다','gracias','merci','danke','obrigado','ขอบคุณ','cảm ơn','спасибо','grazie','terima kasih']);
 const destinations = {
+  '画面处理':'clip-processing','图像和视频工具':'clip-processing','image & video tools':'clip-processing',
   '字幕':'captions','字幕面板':'captions','captions':'captions','subtitles':'captions',
   '媒体':'media-upload','本地上传':'media-upload','media':'media-upload','uploads':'media-upload',
   '素材库':'media-library','library':'media-library','我的素材':'my-assets','my assets':'my-assets',

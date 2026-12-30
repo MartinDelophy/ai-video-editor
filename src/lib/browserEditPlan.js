@@ -1,3 +1,6 @@
+import { getDepthAnalysisSignature, normalizeCinematicDepth } from "./depthOfField.js";
+import { getVisionKey } from "./vision.js";
+import { validateRelightPatch } from "./relightCommand.js";
 import { applyCommandPlan, diffProjects, inspectProject, materializeProjectCaptionTimings } from "./projectCommandEngine.js";
 import { applyTimelineRipple } from "./timelineRipple.js";
 import { MAX_TIMELINE_DURATION_SECONDS, MIN_VISUAL_SEGMENT_SECONDS } from "../config/editor.js";
@@ -6,7 +9,7 @@ import { getLinkedSourceAudioSegments } from "./sourceAudioSync.js";
 
 const TIME_EPSILON = 0.000001;
 const MEDIA_FIELDS = ["blob", "src", "url", "originalSrc", "thumbnail", "originalBlob", "originalPeaks", "compatibilityAudioBlob", "voiceColorOriginalBlob", "processingOriginalBlob", "peaks", "trackFrames", "trackFrameDuration", "trackFrameSampling", "trackFrameImportBudget", "cutoutVisual", "enhancement", "assetId", "archiveMediaId", "integrity"];
-const RIPPLE_ARRAY_FIELDS = ["audioSegments", "captionSegments", "visualOverlaySegments", "stickerSegments", "musicSegments"];
+const RIPPLE_ARRAY_FIELDS = ["effectClips", "audioSegments", "captionSegments", "visualOverlaySegments", "stickerSegments", "musicSegments"];
 const RIPPLE_FIELDS = [...RIPPLE_ARRAY_FIELDS, "musicStart", "sourceAudioStart"];
 const runtimeIdentities = new WeakMap();
 let nextRuntimeIdentity = 0;
@@ -329,13 +332,16 @@ export function buildBrowserTimelineReview(inputProject, response, options = {})
 }
 
 const MEDIA_COLLECTIONS = ["visualSegments", "visualOverlaySegments", "audioSegments", "musicSegments", "stickerSegments"];
-const CLIP_COLLECTIONS = [...MEDIA_COLLECTIONS, "captionSegments"];
+const CLIP_COLLECTIONS = [...MEDIA_COLLECTIONS, "captionSegments", "effectClips"];
 
 export const BROWSER_OPERATION_FIELDS = Object.freeze({
   "caption.configure": ["clipId", "settings", "placement"],
   "audio.configure": ["clipId", "settings"],
   "sticker.configure": ["clipId", "settings"],
-  "timed.move": ["clipId", "track", "start"],
+  "timed.move": ["track", "clipId", "start", "layer"],
+  "clip.set_speed": ["clipId", "speed"],
+  "clip.set_relight": ["clipId", "enabled", "quality", "light"],
+  "effect.add": ["clipId", "effect", "start", "duration", "intensity"],
   "clip.link_visual": ["clipId", "visualClipId"],
   "clip.delete": ["clipId", "track"],
   "audio.replace_media": ["clipId", "resultId"],
@@ -344,6 +350,16 @@ export const BROWSER_OPERATION_FIELDS = Object.freeze({
   "caption.delete": ["clipId"],
   "caption.link_audio": ["clipId", "audioClipId", "align"],
   "caption.unlink_audio": ["clipId"],
+  "caption.set_style": ["scope", "clipId", "style"],
+  "caption.set_position": ["scope", "clipId", "placement"],
+  "caption.sync_position": ["clipId"],
+  "timed.resize": ["track", "clipId", "start", "duration"],
+  "timed.trim": ["track", "clipId", "sourceIn", "sourceOut"],
+  "overlay.set_transform": ["clipId", "transform"],
+  "project.split_screen": ["clipIds", "layout", "time"],
+  "overlay.sync_reference": ["clipId", "referenceClipId", "targetTime", "referenceTime"],
+  "project.set_ratio": ["ratio"],
+  "project.set_fit": ["fitMode"],
   "clip.set_property": ["clipId", "property", "value"],
   "clip.set_muted": ["clipId", "muted"],
   "marker.add": ["markerId", "markerType", "time", "endTime", "title", "notes", "color"],
@@ -401,7 +417,7 @@ function assetMap(assets = []) {
 
 function assertClipUnlocked(project, clipId, originalLocks, originalAudioLanes) {
   const { key } = findProjectClip(project, clipId);
-  const stateKey = { visualSegments: "image", visualOverlaySegments: "overlay", captionSegments: "caption", musicSegments: "music", stickerSegments: "sticker", audioSegments: "audio" }[key];
+  const stateKey = { effectClips: "effects", visualSegments: "image", visualOverlaySegments: "overlay", captionSegments: "caption", musicSegments: "music", stickerSegments: "sticker", audioSegments: "audio" }[key];
   if (originalLocks[stateKey] || (key === "audioSegments" && originalLocks[originalAudioLanes.get(clipId) || getTimedSegmentLaneStateKey(project.audioSegments, clipId)])) reject("BROWSER_EDIT_TRACK_LOCKED");
 }
 
@@ -411,17 +427,23 @@ function validateBrowserOperation(operation) {
   if (!fields) reject("BROWSER_EDIT_INVALID_PLAN", "unsupported_operation_type");
   const unsupported = Object.keys(operation).filter(field => field !== "type" && !fields.includes(field));
   if (unsupported.length) reject("BROWSER_EDIT_INVALID_PLAN", `unsupported_fields:${unsupported.join(",")}`);
-  for (const field of ["clipId", "sourceClipId", "newClipId", "rightClipId", "assetId", "audioClipId", "visualClipId", "markerId"]) {
+  for (const field of ["clipId", "sourceClipId", "newClipId", "rightClipId", "assetId", "audioClipId", "visualClipId", "markerId", "referenceClipId"]) {
     if (Object.hasOwn(operation, field) && !(operation.type === "clip.link_visual" && field === "visualClipId" && operation[field] === null)) assertId(operation[field]);
   }
   if (operation.type.startsWith("marker.")) {
     assertId(operation.markerId);
     if (operation.markerId.length > 160) reject("BROWSER_EDIT_INVALID_PLAN");
   }
-  else assertId(operation.clipId);
+  else if (!operation.type.startsWith("project.") && !(["caption.set_style", "caption.set_position"].includes(operation.type) && operation.scope === "default")) assertId(operation.clipId);
+  if (operation.type.startsWith("timed.") || operation.type === "clip.delete") {
+    const tracks = ["audio", "music", "overlays", "stickers", "caption", "sticker"];
+    if ((operation.type !== "timed.move" || operation.track !== undefined) && !tracks.includes(operation.track)) reject("BROWSER_EDIT_INVALID_PLAN");
+    if (operation.type === "timed.trim" && !["audio", "music", "overlays"].includes(operation.track)) reject("BROWSER_EDIT_INVALID_PLAN");
+    if (Object.hasOwn(operation, "layer") && !["audio", "overlays"].includes(operation.track)) reject("BROWSER_EDIT_INVALID_PLAN");
+  }
   if (Object.hasOwn(operation, "text") && (typeof operation.text !== "string" || operation.text.length > 20000)) reject("BROWSER_EDIT_INVALID_PLAN");
   if (Object.hasOwn(operation, "muted") && typeof operation.muted !== "boolean") reject("BROWSER_EDIT_INVALID_PLAN");
-  if (Object.hasOwn(operation, "duration")) validTime(operation.duration, operation.type === "transition.set" ? 0.01 : MIN_VISUAL_SEGMENT_SECONDS);
+  if (Object.hasOwn(operation, "duration")) validTime(operation.duration, operation.type === "transition.set" ? 0.01 : operation.type === "effect.add" ? 0.1 : MIN_VISUAL_SEGMENT_SECONDS);
   for (const field of ["start", "end", "at"]) if (Object.hasOwn(operation, field)) validTime(operation[field]);
   for (const field of ["sourceIn", "sourceOut"]) if (Object.hasOwn(operation, field)) validSourceTime(operation[field]);
   if (Object.hasOwn(operation, "layer") && (!Number.isInteger(operation.layer) || operation.layer < 1 || operation.layer > 1000)) reject("BROWSER_EDIT_INVALID_PLAN");
@@ -436,6 +458,25 @@ function validateBrowserOperation(operation) {
 
 function assertPlainVisual(clip) {
   if (!clip || !["image", "video"].includes(clip.type) || !supportsBrowserTrim({ ...clip, type: "video" })) reject("BROWSER_EDIT_COMPLEX_TIMING");
+}
+
+function prepareAudioLaneEdit(project, operation, locks) {
+  const priorLanes = getAudioLaneStateKeys(project.audioSegments);
+  for (const clip of project.audioSegments) clip.lane = Number(priorLanes.get(clip.id).slice(6));
+  if (operation.type === "clip.delete") return;
+  const clip = project.audioSegments.find((item) => item.id === operation.clipId);
+  const start = operation.start ?? clip.start;
+  const duration = operation.duration ?? clip.duration;
+  let lane = operation.layer === undefined ? clip.lane : operation.layer - 1;
+  const overlaps = (candidate) => project.audioSegments.some((item) => item.id !== clip.id && item.lane === candidate
+    && item.start < start + duration - 0.001 && item.start + item.duration > start + 0.001);
+  if (overlaps(lane)) {
+    if (operation.layer !== undefined) reject("BROWSER_EDIT_INVALID_PLAN");
+    lane = Math.max(-1, ...project.audioSegments.map((item) => item.lane)) + 1;
+  }
+  if (locks[`audio-${lane}`]) reject("BROWSER_EDIT_TRACK_LOCKED");
+  if (operation.type === "timed.move") operation.layer = lane + 1;
+  else clip.lane = lane;
 }
 
 function projectDuration(project, options) {
@@ -531,6 +572,14 @@ export function buildBrowserOperationReview(inputProject, response, options = {}
   for (const [index, value] of requested.entries()) {
     validateBrowserOperation(value);
     let operation = { ...value };
+    if (operation.type === "project.split_screen" && Array.isArray(operation.clipIds)) {
+      for (const id of operation.clipIds) assertClipUnlocked(next, id, locks, originalAudioLanes);
+      focusTime = operation.time;
+    }
+    if (operation.type === "overlay.sync_reference") {
+      assertClipUnlocked(next, operation.clipId, locks, originalAudioLanes);
+      focusTime = operation.referenceTime;
+    }
     const beforeVisuals = next.visualSegments;
     const durationBefore = beforeVisuals.reduce((sum, clip) => sum + Number(clip.duration), 0);
     let boundary;
@@ -560,6 +609,49 @@ export function buildBrowserOperationReview(inputProject, response, options = {}
       }
     }
     if (operation.type === "marker.add") reserve(operation.markerId);
+    if (operation.type === "effect.add") {
+      if (locks.effects) reject("BROWSER_EDIT_TRACK_LOCKED");
+      reserve(operation.clipId);
+    }
+    if (operation.type === "transition.set" && locks.image) reject("BROWSER_EDIT_TRACK_LOCKED");
+    if (operation.type.startsWith("timed.") || operation.type === "clip.delete" || operation.type === "overlay.set_transform") {
+      const { key, clip } = findProjectClip(next, operation.clipId);
+      const expected = operation.type === "overlay.set_transform" ? "visualOverlaySegments"
+        : { audio: "audioSegments", music: "musicSegments", caption: "captionSegments", sticker: "stickerSegments", overlays: "visualOverlaySegments", stickers: "stickerSegments" }[operation.track];
+      if (key !== expected && !(operation.type === "timed.move" && operation.track === undefined)) reject("BROWSER_EDIT_INVALID_PLAN");
+      assertClipUnlocked(next, operation.clipId, locks, originalAudioLanes);
+      if (key === "audioSegments") {
+        if (locks.caption && next.captionSegments.some((caption) => caption.audioSegmentId === clip.id
+          || operation.type === "clip.delete" && caption.detachedAudioSegmentId === clip.id)) reject("BROWSER_EDIT_TRACK_LOCKED");
+        prepareAudioLaneEdit(next, operation, locks);
+      }
+      if (["timed.resize", "timed.trim"].includes(operation.type)) {
+        if (operation.type === "timed.resize") validTime(operation.duration, MIN_VISUAL_SEGMENT_SECONDS);
+        else {
+          validSourceTime(operation.sourceIn); validSourceTime(operation.sourceOut);
+          const rate = Math.max(0.25, Math.min(4, Number(clip.playbackRate) || 1));
+          validTime((operation.sourceOut - operation.sourceIn) / rate, MIN_VISUAL_SEGMENT_SECONDS);
+        }
+        if (operation.track === "overlays" && clip.type === "video") {
+          const live = restoreBrowserProjectMedia(next, initialRuntime, origins, options.assets).visualOverlaySegments.find((item) => item.id === clip.id);
+          assertPlainVisual({ ...clip, playbackRate: 1 }); assertPlainVisual({ ...live, playbackRate: 1 });
+        }
+        if (clip.speedCurve?.enabled || clip.reversed || clip.reverse) reject("BROWSER_EDIT_COMPLEX_TIMING");
+      }
+      focusTime = operation.start ?? clip.start;
+    }
+    if (operation.type === "clip.set_relight") {
+      validateRelightPatch(operation);
+      assertClipUnlocked(next, operation.clipId, locks, originalAudioLanes);
+      const { key, clip } = findProjectClip(next, operation.clipId);
+      if (!["visualSegments", "visualOverlaySegments"].includes(key) || !["image", "video"].includes(clip.type)) reject("BROWSER_EDIT_INVALID_PLAN");
+      const effect = normalizeCinematicDepth(clip.cinematicDepth);
+      if (operation.enabled ?? effect.enabled) {
+        const live = restoreBrowserProjectMedia(next, initialRuntime, origins, options.assets)[key].find((item) => item.id === clip.id);
+        const analysis = initialRuntime.depthRecords?.[getVisionKey(live)];
+        if (!analysis?.complete || !analysis.samples?.length || analysis.signature !== getDepthAnalysisSignature(live, operation.quality ?? effect.quality)) reject("AI_DEPTH_ANALYSIS_REQUIRED");
+      }
+    }
     if (operation.type === "visual.replace_media") {
       assertClipUnlocked(next, operation.clipId, locks, originalAudioLanes);
       const { clip, key } = findProjectClip(next, operation.clipId);
@@ -584,10 +676,23 @@ export function buildBrowserOperationReview(inputProject, response, options = {}
         if (operation.property !== "volume" && operation.value > clip.duration) reject("BROWSER_EDIT_INVALID_PLAN");
       }
     }
+    if (operation.type === "clip.set_speed") {
+      assertClipUnlocked(next, operation.clipId, locks, originalAudioLanes);
+      const { key, clip } = findProjectClip(next, operation.clipId);
+      if (clip.speedCurve?.enabled || clip.reversed || clip.reverse || clip.keyframes?.length ||
+          Object.values(clip.propertyKeyframes || {}).some(frames => frames?.length)) reject("BROWSER_EDIT_COMPLEX_TIMING");
+      if (!["audioSegments", "musicSegments", "visualSegments", "visualOverlaySegments"].includes(key) ||
+          key.startsWith("visual") && clip.type !== "video") reject("BROWSER_EDIT_INVALID_PLAN");
+      if (key === "audioSegments" && locks.caption && next.captionSegments.some(caption => caption.audioSegmentId === clip.id)) reject("BROWSER_EDIT_TRACK_LOCKED");
+      if (key === "visualSegments") {
+        if (hasTransition(clip) || hasTransition(beforeVisuals[sourceIndex - 1])) reject("BROWSER_EDIT_COMPLEX_TIMING");
+        boundary = clipStart + clip.duration;
+      }
+    }
     if (operation.type === "visual.split" || operation.type === "visual.trim") {
       const clip = beforeVisuals[sourceIndex];
       const live = restoreBrowserProjectMedia(next, initialRuntime, origins, options.assets).visualSegments.find((item) => item.id === operation.clipId);
-      assertPlainVisual(clip); assertPlainVisual(live);
+      assertPlainVisual({ ...clip, playbackRate: 1 }); assertPlainVisual({ ...live, playbackRate: 1 });
       if (hasTransition(beforeVisuals[sourceIndex - 1])) reject("BROWSER_EDIT_COMPLEX_TIMING");
       if (operation.type === "visual.split") {
         validTime(operation.at, MIN_VISUAL_SEGMENT_SECONDS);
@@ -595,7 +700,7 @@ export function buildBrowserOperationReview(inputProject, response, options = {}
         reserve(operation.rightClipId); inherit(operation.rightClipId, operation.clipId);
         focusTime = clipStart + operation.at;
       } else {
-        if (clip.type !== "video" || operation.sourceOut - operation.sourceIn < MIN_VISUAL_SEGMENT_SECONDS) reject("BROWSER_EDIT_INVALID_PLAN");
+        if (clip.type !== "video" || (operation.sourceOut - operation.sourceIn) / (Number(clip.playbackRate) || 1) < MIN_VISUAL_SEGMENT_SECONDS) reject("BROWSER_EDIT_INVALID_PLAN");
         boundary = clipStart + clip.duration;
       }
     }
@@ -659,6 +764,12 @@ export function buildBrowserOperationReview(inputProject, response, options = {}
     const result = applyCommandPlan(next, { schemaVersion: 1, baseRevision: next.commandState?.revision || 0, operations: [operation] });
     if (!result.ok) reject(result.code === "REVISION_CONFLICT" ? "BROWSER_EDIT_STALE_PLAN" : "BROWSER_EDIT_INVALID_PLAN", `command:${result.code}`);
     next = completeBrowserProject(result.project);
+    if (operation.type === "clip.delete" && operation.track === "music" && !next.musicSegments.length) musicAssetId = null;
+    if (["timed.move", "timed.resize", "clip.set_speed"].includes(operation.type) && next.musicSegments.some(clip => clip.id === operation.clipId)) {
+      const changed = next.musicSegments.find((clip) => clip.id === operation.clipId);
+      if (next.musicSegments.some((clip) => clip.id !== changed.id && clip.start < changed.start + changed.duration - TIME_EPSILON
+        && clip.start + clip.duration > changed.start + TIME_EPSILON)) reject("BROWSER_EDIT_MUSIC_OVERLAP");
+    }
     if (operation.type === "asset.insert" && operation.track === "audio") {
       const actualLane = getTimedSegmentLaneStateKey(next.audioSegments, operation.clipId);
       if (locks[actualLane] || operation.layer !== undefined && actualLane !== `audio-${operation.lane}`) reject("BROWSER_EDIT_TRACK_LOCKED");
@@ -680,6 +791,12 @@ export function buildBrowserOperationReview(inputProject, response, options = {}
       }
     }
   }
+  return finishBrowserOperationReview(inputProject, original, next, response, options, { commands, origins, focusTime, musicAdded: Boolean(musicAssetId) });
+}
+
+export function finishBrowserOperationReview(inputProject, original, next, response, options, {
+  commands = [], origins = {}, focusTime, musicAdded = false,
+} = {}) {
   const diff = diffProjects(original, next);
   for (const field of ["musicStart", "sourceAudioStart", "musicName", "musicDuration"]) {
     if (original[field] !== next[field]) diff.projectFields.push({ field, before: original[field] ?? null, after: next[field] ?? null });
@@ -697,7 +814,7 @@ export function buildBrowserOperationReview(inputProject, response, options = {}
     ...diff.projectFields.map((entry) => ({ track: "project", action: "modified", fields: [entry.field] })),
   ];
   const hasChanges = changes.length > 0;
-  if (hasChanges) next.commandState.revision = (original.commandState?.revision || 0) + 1;
+  if (hasChanges) next.commandState = { ...next.commandState, revision: (original.commandState?.revision || 0) + 1 };
   else next = structuredClone(original);
   let beforeCursor = 0;
   const beforeById = new Map(original.visualSegments.map((clip, index) => {
@@ -717,7 +834,7 @@ export function buildBrowserOperationReview(inputProject, response, options = {}
   return { project: next, beforeProject: original, operations: commands, mediaOrigins: origins, rows, diff, changes, hasChanges,
     visualsChanged: Boolean(diff.tracks.visuals), summary: response.summary || "", title: "",
     changeSummary: { reordered: rows.filter((row) => row.reordered).length, trimmed: rows.filter((row) => row.trimmed).length },
-    beforeDuration: projectDuration(original, options), duration: projectDuration(next, { ...options, hasMusic: options.hasMusic || Boolean(musicAssetId) }),
+    beforeDuration: projectDuration(original, options), duration: projectDuration(next, { ...options, hasMusic: options.hasMusic || musicAdded }),
     fingerprint: browserProjectFingerprint(inputProject, options.rippleEditing, options.visualSegments, options.runtimeProject),
     ...(focusTime === undefined ? {} : { focusTime: Math.min(focusTime, projectDuration(next, options)) }) };
 }

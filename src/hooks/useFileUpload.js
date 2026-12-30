@@ -11,7 +11,7 @@ export function shouldAutoAddImportedVisual(assets, visualSegments) {
 }
 
 export function useFileUpload(deps) {
-  return useCallback((files, { autoAdd = true, quiet = false, onAudioReady } = {}) => {
+  return useCallback((files, { insertFirstVisual = true, autoAdd = insertFirstVisual, quiet = false, onAudioReady } = {}) => {
     const epoch = deps.projectEpoch?.current;
     const currentProject = () => deps.projectEpoch?.current === epoch;
     const mediaFiles = Array.from(files ?? []).filter((file) =>
@@ -162,7 +162,7 @@ export function useFileUpload(deps) {
         const patch = { meta: `${image.naturalWidth || 0} x ${image.naturalHeight || 0}`, width: image.naturalWidth || 0, height: image.naturalHeight || 0, type: "image" };
         update(asset.id, patch); deps.updateVisualAssetInTimeline(asset.id, patch);
       };
-      image.onerror = () => update(asset.id, { meta: "读取失败" }); image.src = asset.src;
+      image.onerror = () => update(asset.id, { meta: "读取失败", mediaUnavailable: true }); image.src = asset.src;
     });
     if (!quiet) deps.notify(mediaFiles.length > 1 ? `已上传 ${mediaFiles.length} 个素材${shouldAutoAddFirstVisual ? "，项目首个画面已加入时间线" : "，请拖到目标轨道使用"}`
       : primaryVisual ? shouldAutoAddFirstVisual

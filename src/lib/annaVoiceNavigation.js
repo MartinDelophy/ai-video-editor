@@ -4,7 +4,7 @@ export const VOICE_DESTINATIONS = {
   'my-assets': ['media', 'mine'], captions: ['caption'],
   'voice-synthesis': ['audio', 'synthesis'], 'voice-clone': ['audio', 'mine'],
   'voice-favorites': ['audio', 'favorites'], 'voice-history': ['audio', 'history'],
-  audio: ['audio'], effects: ['effects'], stickers: ['stickers'],
+  audio: ['audio'], effects: ['effects'], 'clip-processing': ['effects'], stickers: ['stickers'],
   chatcut: ['smart', 'chatcut'], 'automatic-edit': ['smart', 'auto-edit'],
   'automatic-captions': ['smart', 'browser-captions'],
   settings: ['settings'], export: ['export'],
@@ -15,9 +15,11 @@ export const VOICE_UI_TOOLS = [
   { name: 'timeline_ui_navigate', description: 'Open an existing editor panel. Export opens settings only; it does not export or publish. Navigation never starts generation.', inputSchema: { type: 'object', properties: { destination: { type: 'string', enum: Object.keys(VOICE_DESTINATIONS) } }, required: ['destination'], additionalProperties: false } },
 ];
 export function createVoiceEditor(editor, inspect, navigate, control) {
+  // Voice can open export settings. Only the text chat renders an export confirmation card.
+  const tools = () => editor.tools().filter(tool => tool.name !== "timeline_export_prepare");
   return {
     ...editor,
-    tools: () => [...editor.tools(), ...VOICE_UI_TOOLS],
+    tools: () => [...tools(), ...VOICE_UI_TOOLS],
     execute: async (name, input, options) => {
       if (options?.signal?.aborted) throw new DOMException('Cancelled', 'AbortError');
       if (name === 'timeline_ui_control') {
@@ -27,7 +29,7 @@ export function createVoiceEditor(editor, inspect, navigate, control) {
       }
       if (name === 'timeline_ui_inspect') {
         if (Object.keys(input || {}).length) throw new Error('Invalid inspection');
-        return { ok: true, ...inspect(), destinations: Object.keys(VOICE_DESTINATIONS), capabilities: editor.tools().map(({ name, description }) => ({ name, description })) };
+        return { ok: true, ...inspect(), destinations: Object.keys(VOICE_DESTINATIONS), capabilities: tools().map(({ name, description }) => ({ name, description })) };
       }
       if (name === 'timeline_ui_navigate') {
         if (!VOICE_DESTINATIONS[input?.destination] || Object.keys(input).some(key => key !== 'destination')) throw new Error('Invalid destination');

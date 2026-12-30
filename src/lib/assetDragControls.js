@@ -7,7 +7,7 @@ export function resolveAssetDropTrack(asset, track) {
   if (asset?.type === "sticker" && track) return "sticker";
   if (asset?.type === "audio" && track === "source") return asset.kind === "music" ? "music" : "audio";
   if (asset?.kind === "music" && track === "audio") return "music";
-  return track;
+  return asset?.kind === "sound-effect" && track === "image" ? "audio" : track;
 }
 
 export function resolveVisualDropIntent({ track = "image" } = {}) {
@@ -33,6 +33,7 @@ export function createAssetDragControls(deps) {
     if (track === "sticker") return asset.type === "sticker";
     if (track === "audio" || track === "music") {
       if (asset.type !== "audio" || asset.preparing || asset.mediaUnavailable || deps.trackVisibility?.[track] === false) return false;
+      if (asset.kind === "sound-effect") return track === "audio";
       return asset.kind === "music" ? track === "music" : true;
     }
     return track === "source" && asset.type === "video";
@@ -108,7 +109,7 @@ export function createAssetDragControls(deps) {
   const handleAssetPointerDown = (event, asset) => {
     if (event.button !== 0 || (event.target instanceof Element && event.target.closest(".asset-delete"))) return;
     void deps.prefetchAsset?.(asset);
-    deps.setSelectedLibraryAssetId(asset.id);
+    if (asset.kind !== "sound-effect") deps.setSelectedLibraryAssetId(asset.id);
     deps.pointerAssetDragRef.current = { assetId: asset.id, startX: event.clientX, startY: event.clientY, dragging: false };
     const move = (e) => {
       const state = deps.pointerAssetDragRef.current;

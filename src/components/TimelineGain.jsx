@@ -9,7 +9,7 @@ const toDb = (gain) => gain > 0 ? Math.max(MIN_DB, Math.min(MAX_DB, 20 * Math.lo
 const toGain = (db) => db <= MIN_DB ? 0 : Math.min(4, 10 ** (db / 20));
 
 // Edits the existing linear gain, shared by project persistence, preview and export.
-export function TimelineGain({ volume = 1, disabled, onChange, t, compact = false, segment }) {
+export function TimelineGain({ volume = 1, disabled, onChange, t, compact = false, segment, fadePlateau }) {
   const job = useSyncExternalStore(subscribeDucking, () => getDuckingStatus(segment?.id));
   const points = normalizeAutoDuck(segment?.autoDuck).enabled && job.status === "ready" ? job.points : null;
   const drag = useRef(null);
@@ -24,9 +24,10 @@ export function TimelineGain({ volume = 1, disabled, onChange, t, compact = fals
   const db = toDb(volume);
   // Reserve most of the rail above unity for boosting; keep attenuation below it.
   const unityPosition = 65;
-  const linePosition = db >= 0
+  const defaultLinePosition = db >= 0
     ? unityPosition - (db / MAX_DB) * (unityPosition - (compact ? 8 : 18))
     : unityPosition + (db / MIN_DB) * ((compact ? 80 : 82) - unityPosition);
+  const linePosition = fadePlateau?.peakY ?? defaultLinePosition;
   const curve = points?.length && segment.duration > 0 ? points.map(([time, gain]) => [
     Math.max(0, Math.min(100, (time - (segment.start || 0)) / segment.duration * 100)),
     linePosition + (95 - linePosition) * (1 - gain),
@@ -41,15 +42,19 @@ export function TimelineGain({ volume = 1, disabled, onChange, t, compact = fals
     if (event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId);
   };
   return <>{curve ? <svg className="timeline-ducking-envelope" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><polyline points={curve.map(point => point.join(",")).join(" ")} />{curve.map(([x,y], index) => <ellipse key={index} cx={x} cy={y} rx="0.25" ry="2.5" />)}</svg> : null}<div
-    className={`timeline-gain ${curve ? "has-ducking-envelope" : ""} ${active ? "is-adjusting" : ""}`}
-    style={{ top: `${linePosition}%` }}
+    className={`timeline-gain ${curve ? "has-ducking-envelope" : ""} ${active ? "is-adjusting" : ""} ${fadePlateau ? "is-fade-plateau" : ""}`}
+    style={{
+      top: `${linePosition}%`,
+      left: fadePlateau ? `${fadePlateau.start}%` : undefined,
+      right: fadePlateau ? `${100 - fadePlateau.end}%` : undefined,
+    }}
     role="slider" tabIndex={disabled ? -1 : 0} aria-disabled={disabled}
     aria-label={t("timelineGain")} aria-valuemin={MIN_DB} aria-valuemax={MAX_DB}
     aria-valuenow={db} aria-valuetext={label} aria-orientation="vertical"
     aria-description={t("timelineGainHint")}
     onPointerEnter={(event) => { locate(event); setHovered(true); }}
     onPointerLeave={() => setHovered(false)}
-    onFocus={(event) => { locate(event); setFocused(true); }}
+    onFocus={(event) => { locate(event); setFocused(!fadePlateau || event.currentTarget.matches(":focus-visible")); }}
     onBlur={() => setFocused(false)}
     onClick={(event) => event.stopPropagation()}
     onDoubleClick={(event) => { event.stopPropagation(); if (!disabled) onChange(1); }}
@@ -80,6 +85,8 @@ export function TimelineGain({ volume = 1, disabled, onChange, t, compact = fals
         if (drag.current) { onChange(drag.current.volume); drag.current = null; setActive(false); }
         return;
       }
+      locate(event);
+      setFocused(true);
       const step = event.shiftKey ? 0.1 : 1;
       onChange(event.key === "Home" ? 1 : event.key === "End" ? 0 : toGain(Math.max(MIN_DB, Math.min(MAX_DB, db + (["ArrowUp", "ArrowRight"].includes(event.key) ? step : -step)))));
     }}

@@ -1,4 +1,6 @@
 import { getDuckingCopy } from "../i18nAudioDucking.js";
+import { isFaceEffect, faceAnalysisKey } from "../lib/faceAttachmentAnalysis.js";
+import { faceEffectCopy } from "../i18nFaceEffects.js";
 import { useCallback } from "react";
 import { ensureCaptionFontLoaded } from "../lib/captionFonts.js";
 import { isExportAbortError, throwIfExportAborted } from "../lib/exportCancellation.js";
@@ -11,17 +13,9 @@ import {
   sanitizeExportFileName,
 } from "../lib/exportSettings.js";
 import { downloadBlob, exportBrowserVideo, transcodeWebmToMp4 } from "../lib/media.js";
-import { exportOfflineVideo } from "../lib/offlineVideoExport.js";
 import { exportAudioMix } from "../lib/audioExport.js";
 import { serializeSrt } from "../lib/subtitles.js";
-import { getVisionKey } from "../lib/vision.js";
-import { prepareEmbeddedVideoAudio } from "../lib/embeddedVideoAudioExport.js";
-import { shouldMuteEmbeddedVideoAudio } from "../lib/sourceAudioSync.js";
-import {
-  createGeneratedExportMetadata,
-  embedGeneratedMediaMetadata,
-} from "../lib/generatedMediaMetadata.js";
-import { filterTimedSegmentsByLaneVisibility } from "../lib/timeline.js";
+import { embedGeneratedMediaMetadata } from "../lib/generatedMediaMetadata.js";
 import { EXPORT_FAILURE_COPY } from "../i18nExportFailure.js";
 import { isAnnaEdition } from "../lib/annaRuntime.js";
 import { createAnnaTranslator } from "../i18nAnna.js";
@@ -48,7 +42,7 @@ export function useVideoExport(d) {
     if (options.signal?.aborted) return { status: "canceled" };
     const requestedSettings = normalizeExportSettings(options.settings || d.exportSettings);
     const audioOnly = requestedSettings.mediaType === "audio";
-    if (!audioOnly && !d.imageSrc) {
+    if (!audioOnly && !d.imageSrc && !d.visualOverlaySegments.some((segment) => segment.src && !segment.hidden && segment.duration > 0)) {
       d.notify(d.t("exportVisualRequired"));
       return { status: "blocked", error: d.t("exportVisualRequired") };
     }
@@ -61,6 +55,27 @@ export function useVideoExport(d) {
     const notify = (message) => {
       if (!options.suppressNotification) d.notify(message);
     };
+    const fullDuration = getExportContentDuration({
+      visualDuration: d.imageDuration,
+      voiceDuration: d.voiceTrackDuration,
+      captionDuration: d.captionDuration,
+      sourceAudioDuration: d.sourceAudioBlob ? d.sourceAudioTimelineEnd : 0,
+      musicDuration: d.musicBlob ? d.musicTimelineEnd : 0,
+      stickerDuration: d.stickerDuration,
+      overlaySegments: d.visualOverlaySegments,
+    });
+    const exportRange = getExportRange(exportSettings, fullDuration);
+    if (!audioOnly && d.trackVisibility.effects !== false && (d.effectClips || []).some((clip) =>
+      isFaceEffect(clip) && !clip.hidden &&
+      clip.start < Math.min(exportRange.end, d.imageDuration) &&
+      clip.start + clip.duration > exportRange.start &&
+      (!clip.faceAnalysis?.complete ||
+        clip.faceAnalysis.key !== faceAnalysisKey(clip, d.renderedVisualSegments))
+    )) {
+      const error = faceEffectCopy(d.language).waitExport;
+      notify(error);
+      return { status: "blocked", error };
+    }
     const controller = new AbortController();
     d.exportAbortControllerRef.current = controller;
     const { signal } = controller;
@@ -112,16 +127,6 @@ export function useVideoExport(d) {
         )));
         throwIfExportAborted(signal);
       }
-      const fullDuration = getExportContentDuration({
-        visualDuration: d.imageDuration,
-        voiceDuration: d.voiceTrackDuration,
-        captionDuration: d.captionDuration,
-        sourceAudioDuration: d.sourceAudioBlob ? d.sourceAudioTimelineEnd : 0,
-        musicDuration: d.musicBlob ? d.musicTimelineEnd : 0,
-        stickerDuration: d.stickerDuration,
-        overlaySegments: d.visualOverlaySegments,
-      });
-      const exportRange = getExportRange(exportSettings, fullDuration);
       if (exportRange.duration < 1 / Math.max(24, Number(exportSettings.frameRate) || 30)) {
         throw new Error(localize("exportRangeInvalid"));
       }
@@ -164,109 +169,12 @@ export function useVideoExport(d) {
         }
         return { fileName, extension, byteSize: blob.size, mimeType: blob.type, sidecars };
       };
-      // Preserve the full visual sequence when selecting embedded audio so
-      // source segments retain their actual timeline positions after edits.
-      const embeddedVisuals = d.sourceAudioBlob ? d.renderedVisualSegments.map((segment) => ({
-        ...segment,
-        sourceAudioDisabled: shouldMuteEmbeddedVideoAudio(segment, {
-          sourceAudioBlob: d.sourceAudioBlob, sourceAudioAssetId: d.sourceAudioAssetId,
-          sourceAudioLinked: d.sourceAudioLinked,
-          linkedSegments: d.linkedSourceAudioSegments,
-        }),
-      })) : d.renderedVisualSegments;
-      const embeddedVideoAudio = exportAudio && d.trackVisibility.source !== false
-        ? await prepareEmbeddedVideoAudio(embeddedVisuals, progress, signal, { strict: isAnnaEdition, range: exportRange })
-        : { blob: null, segments: [] };
+      const { prepareEditorComposition } = await import("../lib/editorComposition.js");
       throwIfExportAborted(signal);
-      const exportSourceAudioBlob = exportAudio && d.trackVisibility.source !== false
-        ? d.sourceAudioBlob
-          ? d.sourceAudioLinked && !d.linkedSourceAudioSegments?.length ? null : d.sourceAudioBlob
-          : embeddedVideoAudio.blob
-        : null;
-      const exportSourceAudioSegments = d.sourceAudioBlob
-        ? d.sourceAudioLinked ? d.linkedSourceAudioSegments : [{id:"source-audio",start:d.sourceAudioStart,duration:d.sourceAudioDuration,autoDuck:d.sourceAudioAutoDuck}]
-        : embeddedVideoAudio.segments;
-      const exportedVisualSegments = d.renderedVisualSegments.map((segment) => {
-        const record = d.visionRecords[getVisionKey(segment)];
-        const depth = d.depthRecords?.[getVisionKey(segment)];
-        return {
-          ...segment,
-          ...(record ? { vision: { ...record.analysis, options: record.options } } : {}),
-          ...(depth ? { depth } : {}),
-        };
+      const exportOptions = await prepareEditorComposition(d, {
+        exportSettings, exportRange, exportAudio, burnCaptions, signal, onProgress: progress,
       });
-      const exportedOverlaySegments = d.trackVisibility.overlay === false
-        ? []
-        : d.visualOverlaySegments
-            .filter((segment) => segment.hidden !== true)
-            .map((segment) => {
-              const record = d.visionRecords[getVisionKey(segment)];
-              const depth = d.depthRecords?.[getVisionKey(segment)];
-              return {
-                ...segment,
-                ...(record ? { vision: { ...record.analysis, options: record.options } } : {}),
-                ...(depth ? { depth } : {}),
-              };
-            });
-      const overlayAudio = exportAudio
-        ? await prepareEmbeddedVideoAudio(
-            exportedOverlaySegments.map((segment) => ({
-              ...segment,
-              sourceAudioDisabled: segment.muted === true || segment.sourceAudioDisabled === true,
-            })),
-            progress,
-            signal,
-            { preserveTimelineStarts: true, strict: isAnnaEdition, range: exportRange },
-          )
-        : { blob: null, segments: [] };
-      throwIfExportAborted(signal);
-      const generationMetadata = createGeneratedExportMetadata({
-        visualSegments: exportedVisualSegments,
-        visualOverlaySegments: exportedOverlaySegments,
-      });
-      const voiceAudioSegments = exportAudio
-        ? filterTimedSegmentsByLaneVisibility(d.audioSegments, d.trackVisibility)
-        : [];
-      const visibleVoiceSegments = voiceAudioSegments.filter((segment) => (
-        Math.max(0, Number(segment.start) || 0) < exportRange.end
-        && Math.max(0, Number(segment.start) || 0) + Math.max(0, Number(segment.duration) || 0) > exportRange.start
-      ));
-      if (visibleVoiceSegments.some((segment) => !(segment.blob instanceof Blob))) {
-        throw new Error("配音片段的音频媒体已丢失，请重新生成或重新添加后再导出。");
-      }
-      const exportOptions = {
-        imageSrc: d.imageSrc, visualType: d.visualType,
-        visualSegments: exportedVisualSegments,
-        audioBlob: null,
-        voiceAudioSegments: [
-          ...voiceAudioSegments,
-          ...(d.sourceAudioBlob && embeddedVideoAudio.blob
-            ? embeddedVideoAudio.segments.map((segment) => ({ ...segment, blob: embeddedVideoAudio.blob, volume: segment.volume ?? 1, sourceKind: "embedded-source" }))
-            : []),
-          ...overlayAudio.segments.map((segment) => ({ ...segment, blob: overlayAudio.blob, volume: segment.volume ?? 1, sourceKind: "embedded-overlay" })),
-        ],
-        voiceVolume: d.volume,
-        sourceAudioBlob: exportSourceAudioBlob, sourceAudioVolume: d.sourceAudioBlob ? d.sourceAudioVolume : 1,
-        sourceAudioSpatialEffect: d.sourceAudioSpatialEffect, sourceAudioSpatialAmount: d.sourceAudioSpatialAmount,
-        sourceAudioSegments: exportSourceAudioSegments,
-        sourceAudioStart: d.sourceAudioStart, musicBlob: exportAudio && d.trackVisibility.music ? d.musicBlob : null,
-        musicVolume: d.musicVolume, musicStart: d.musicStart, musicSegments: d.musicSegments, text: d.script, captionSegments: d.captionSegments,
-        duration: exportRange.duration,
-        timelineOffset: exportRange.start,
-        captionTargetDuration: d.captionTargetDuration || d.captionDuration,
-        ratio: d.ratio, fitMode: d.fitMode, filter: d.selectedFilter.css,
-        captionsEnabled: burnCaptions,
-        captionPosition: d.captionPosition, captionPlacement: d.captionPlacement,
-        captionSize: d.captionSize, captionStyle: d.captionStyle,
-        captionReferenceSize: d.previewFrameSize.width > 0 && d.previewFrameSize.height > 0 ? d.previewFrameSize
-          : { width: (360 * d.ratio.width) / d.ratio.height, height: 360 },
-        // Stickers are timeline clips; a selected library item is not export content.
-        sticker: null,
-        stickerSegments: d.trackVisibility.sticker ? d.stickerSegments : [],
-        visualOverlaySegments: exportedOverlaySegments,
-        generationMetadata,
-        transitionId: "none", exportSettings, onProgress: progress, signal,
-      };
+      const { generationMetadata } = exportOptions;
       if (audioOnly) {
         actualPipeline = "offline-audio";
         const audio = await exportAudioMix({
@@ -292,6 +200,7 @@ export function useVideoExport(d) {
         video = await exportBrowserVideo(exportOptions);
         actualPipeline = "compatible";
       } else try {
+        const { exportOfflineVideo } = await import("../lib/offlineVideoExport.js");
         video = await exportOfflineVideo(exportOptions);
         actualPipeline = "deterministic";
       } catch (offlineError) {
@@ -306,7 +215,7 @@ export function useVideoExport(d) {
         actualPipeline = "compatible";
       }
       if (
-        visibleVoiceSegments.length
+        exportOptions.hasVisibleVoice
         && (
           (actualPipeline === "deterministic" && !video.diagnostics?.audioBitrate)
           || (actualPipeline === "compatible" && !video.diagnostics?.audioTrackCount)

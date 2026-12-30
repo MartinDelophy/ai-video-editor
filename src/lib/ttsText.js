@@ -165,7 +165,11 @@ function prepareKokoroText(rawText) {
 }
 
 function prepareKokoroMultilangText(rawText) {
-  const normalized = normalizeBaseText(rawText);
+  const normalized = normalizeBaseText(rawText)
+    // Only "-" is kept between numbers. Dropping another mark joins them: "10～20" became "1020".
+    .replace(/(?<=\d%?)[ \t]*[~/\u2010\u2012\u2013\u301c][ \t]*(?=\p{Sc}?\d)/gu, "-")
+    .replace(/[\u2018\u2019]/g, "'")
+    .replace(/[\u201c\u201d]/g, '"');
   const text = normalized
     .replace(/[^\p{Script=Han}\p{Script=Latin}0-9\s，。！？；：、,.!?;:\-""''()…—·]/gu, "")
     .replace(/,/g, "，")

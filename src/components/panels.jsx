@@ -1,9 +1,13 @@
+import { AnnaMontage } from "./AnnaMontage.jsx";
+import { montageCopy } from "../i18nAnnaMontage.js";
 import { AudioPreviewPlayer } from "./AudioPreviewPlayer.jsx";
 import { SpeechEntry } from "./SilenceRemovalPanel.jsx";
 import { getAnnaMusicCopy } from "../i18nAnnaMusic.js";
 import { AutoCaptionAction } from "./AutoCaptionAction.jsx";
 import { useAnnaSpeech } from "../hooks/useAnnaSpeech.js";
 import { getAnnaAudioCopy, getAnnaAuditionCopy } from "../i18nAnnaAudio.js";
+import { ColorGradeScope } from "./ColorGradeScope.jsx";
+import { AudioWorkspace } from "./AudioWorkspace.jsx";
 import { getCaptionEditingCopy, getCaptionSpacingCopy } from "../i18nCaptionEditing.js";
 import { getAnnaVideoCopy } from "../i18nAnnaVideo.js";
 import { getAnnaImageCopy } from "../plugins/generation/providers/anna/copy.js";
@@ -56,6 +60,8 @@ import {
 } from "../config/editor.js";
 import { APP_LANGUAGES } from "../i18n.js";
 import { getCatalogCopy } from "../i18nCatalog.js";
+import { getSoundEffectsCopy } from "../i18nSoundEffects.js";
+import { SoundEffectsLibrary } from "./SoundEffectsLibrary.jsx";
 import { AI_MUSIC_PRESETS, buildEnglishMusicPrompt } from "../lib/aiMusicPrompt.js";
 import {
   ensureCaptionFontLoaded,
@@ -161,6 +167,9 @@ export function MediaPanel({
   applyAssetToTrack,
   closeMobilePanel,
   mobilePanelOpen,
+  soundAddDisabled,
+  isPlaying,
+  pauseForTimelineEdit,
   language = "en",
   onGeneratedVector,
   onOpenAiMusic,
@@ -168,6 +177,10 @@ export function MediaPanel({
 }) {
   const assets = mediaTab === "library" ? builtInAssets : userAssets;
   const catalogCopy = getCatalogCopy(language, libraryProvider);
+  const soundCopy = getSoundEffectsCopy(language);
+  const showSoundLibrary = mediaTab === "library" && libraryType === "sound";
+  const searchLabel = libraryType === "sound" ? soundCopy.search
+    : t(libraryType === "vector" ? "librarySearchVectorPlaceholder" : libraryType === "audio" ? "librarySearchMusicPlaceholder" : "librarySearchPlaceholder");
   const [vectorCategory, setVectorCategory] = useState("all");
   const visibleAssets = libraryType === "vector" && vectorCategory !== "all"
     ? assets.filter((asset) => asset.category === vectorCategory)
@@ -297,9 +310,9 @@ export function MediaPanel({
         </>
       ) : mediaTab === "library" ? (
         <>
-          <LibraryTypeTabs t={t} activeType={libraryType} onSelect={selectLibraryType} />
+          <LibraryTypeTabs t={t} activeType={libraryType} soundLabel={soundCopy.tab} onSelect={selectLibraryType} />
           <form className="library-search" onSubmit={(event) => event.preventDefault()}>
-            <input value={libraryQuery} onChange={(event) => setLibraryQuery(event.target.value)} placeholder={t(libraryType === "vector" ? "librarySearchVectorPlaceholder" : libraryType === "audio" ? "librarySearchMusicPlaceholder" : "librarySearchPlaceholder")} aria-label={t(libraryType === "vector" ? "librarySearchVectorPlaceholder" : libraryType === "audio" ? "librarySearchMusicPlaceholder" : "librarySearchPlaceholder")} />
+            <input value={libraryQuery} onChange={(event) => setLibraryQuery(event.target.value)} placeholder={searchLabel} aria-label={searchLabel} />
           </form>
           {libraryType === "vector" ? (
             <div className="vector-category-row" role="group" aria-label={t("vectorCategories", "矢量素材分类")}>
@@ -316,8 +329,15 @@ export function MediaPanel({
               ))}
             </div>
           ) : null}
-          <div className="library-provider">{t("libraryProvidedBy")} <strong>{libraryProvider}</strong></div>
-          {renderAssetList(visibleAssets, {
+          {showSoundLibrary ? (
+            <SoundEffectsLibrary
+              assets={assets} copy={soundCopy} language={language} empty={t("libraryEmpty")}
+              addDisabled={soundAddDisabled} isPlaying={isPlaying} onPointerDown={handleAssetPointerDown}
+              pauseTimeline={pauseForTimelineEdit}
+              onAdd={(asset) => applyAssetToTrack?.(asset, "audio")}
+            />
+          ) : <div className="library-provider">{t("libraryProvidedBy")} <strong>{libraryProvider}</strong></div>}
+          {showSoundLibrary ? null : renderAssetList(visibleAssets, {
             prepend: import.meta.env?.VITE_ANNA_EDITION === "true" && libraryType === "image" && generationPlugins ? (
               <AnnaImageLibraryCard language={language} onClick={() => setAnnaImageOpen(true)} />
             ) : libraryType === "audio" && import.meta.env?.VITE_ANNA_EDITION !== "true" ? (
@@ -337,7 +357,7 @@ export function MediaPanel({
         renderAssetList(assets, { deletable: mediaTab === "mine" })
       )}
 
-      {selectedAsset && mobilePanelOpen ? createPortal((
+      {selectedAsset && mobilePanelOpen && !showSoundLibrary ? createPortal((
         <div className="mobile-asset-actions" aria-label={t("mobileAssetActions")}>
           <span><strong>{selectedAsset.name}</strong><small>{t("mobileAssetSelected")}</small></span>
           {selectedAsset.type === "audio" ? (
@@ -680,7 +700,7 @@ function AiVectorDesignDialog({ language, onClose, onGenerated }) {
   );
 }
 
-function LibraryTypeTabs({ t, activeType, onSelect }) {
+function LibraryTypeTabs({ t, activeType, onSelect, soundLabel }) {
   const viewportRef = useRef(null);
   const [edges, setEdges] = useState({ left: false, right: false });
   const updateEdges = useCallback(() => {
@@ -714,9 +734,9 @@ function LibraryTypeTabs({ t, activeType, onSelect }) {
       const activeRect = active.getBoundingClientRect();
       const maxScroll = Math.max(0, viewport.scrollWidth - viewport.clientWidth);
       if (activeRect.left < viewportRect.left + 4) {
-        viewport.scrollTo({ left: Math.max(0, viewport.scrollLeft + activeRect.left - viewportRect.left - 4), behavior: "smooth" });
-      } else if (activeRect.right > viewportRect.right - 4) {
-        viewport.scrollTo({ left: Math.min(maxScroll, viewport.scrollLeft + activeRect.right - viewportRect.right + 4), behavior: "smooth" });
+        viewport.scrollTo({ left: Math.max(0, viewport.scrollLeft + activeRect.left - viewportRect.left - 36), behavior: "smooth" });
+      } else if (activeRect.right > viewportRect.right - (maxScroll > 2 ? 36 : 4)) {
+        viewport.scrollTo({ left: Math.min(maxScroll, viewport.scrollLeft + activeRect.right - viewportRect.right + 36), behavior: "smooth" });
       }
     }
     const timer = setTimeout(updateEdges, 220);
@@ -746,10 +766,10 @@ function LibraryTypeTabs({ t, activeType, onSelect }) {
           <CaretLeft size={16} weight="bold" />
         </button>
       ) : null}
-      <div className="library-type-tabs" role="tablist" aria-label={t("libraryMediaType")} ref={viewportRef}>
-        {["image", "video", "audio", "vector"].map((type) => (
+      <div className="library-type-tabs has-sound-library" role="tablist" aria-label={t("libraryMediaType")} ref={viewportRef}>
+        {["image", "video", "audio", "sound", "vector"].map((type) => (
           <button type="button" role="tab" aria-selected={activeType === type} className={activeType === type ? "is-active" : ""} key={type} onClick={() => onSelect(type)}>
-            {t(`library${type[0].toUpperCase()}${type.slice(1)}`)}
+            {type === "sound" ? soundLabel : t(`library${type[0].toUpperCase()}${type.slice(1)}`)}
           </button>
         ))}
       </div>
@@ -1140,20 +1160,14 @@ export function ToolPanel(props) {
     closeMobilePanel,
     mobilePanelOpen,
     audioBlob,
-    audioDuration,
-    sourceAudioBlob,
+    sourceAudioBlob, sourceAudioVolume, setSourceAudioVolume, musicVolume, setMusicVolume,
     sourceAudioName,
-    sourceAudioDuration,
-    sourceAudioVolume,
-    sourceAudioLinked,
-    setSourceAudioVolume,
     clearSourceAudioTrack,
     speech, generateCaptionsFromSourceAudio,
     isGeneratingCaptions,
     automaticCaptionProgress,
-    separateSourceVocals,
     selectedAudioToolTarget,
-    separateSelectedAudioVocals,
+    audioWorkspace,
     vocalSeparationJob,
     analyzeCurrentVisual,
     analyzeEffectVisual,
@@ -1165,10 +1179,7 @@ export function ToolPanel(props) {
     musicBlob,
     musicName,
     musicDuration,
-    musicVolume,
-    setMusicVolume,
     clearMusicTrack,
-    selectedVoice,
     downloadBlob,
     notify,
     t,
@@ -1520,37 +1531,7 @@ export function ToolPanel(props) {
   if (activeTool === "audio") {
     const sourceSelected = selectedAudioToolTarget?.track === "source";
     return (
-      <div className="tool-panel audio-tool-panel mobile-panel-scroll-body">
-        <h2>{sourceSelected ? t("sourceAudio") : t("audioPanel")}</h2>
-        {sourceSelected ? <div className="source-audio-identity">
-          <span className="source-audio-identity-icon"><Waveform size={26} weight="duotone" /></span>
-          <div><strong>{t("sourceAudio")}</strong><span title={sourceAudioName}>{sourceAudioName}</span></div>
-        </div> : <button
-          className="audio-entry-card"
-          type="button"
-          onClick={openVoiceSynthesis}
-        >
-          <MicrophoneStage size={24} weight="duotone" />
-          <span>
-            <strong>{t("aiVoiceEntryTitle")}</strong>
-            <em>{t("aiVoiceEntryDesc")}</em>
-          </span>
-        </button>}
-        {import.meta.env?.VITE_ANNA_EDITION !== "true" ? <AnnaModelGate anna={anna}>
-        <button
-          className="audio-entry-card separation-entry-card"
-          type="button"
-          disabled={!selectedAudioToolTarget || vocalSeparationJob.running}
-          onClick={separateSelectedAudioVocals || separateSourceVocals}
-        >
-          <Waveform size={24} weight="duotone" />
-          <span>
-            <strong>{vocalSeparationJob.running ? t("vocalSeparationRunning") : t("vocalSeparationTitle")}</strong>
-            <em>{selectedAudioToolTarget ? (vocalSeparationJob.phase || t("vocalSeparationDesc")) : t("vocalSeparationNeedsSource")}</em>
-          </span>
-          {vocalSeparationJob.running ? <span className="inline-progress" aria-hidden="true"><span style={{ width: `${vocalSeparationJob.progress}%` }} /></span> : null}
-        </button>
-        </AnnaModelGate> : null}
+      <AudioWorkspace {...audioWorkspace} language={uiLanguage} t={t} onCreateVoice={openVoiceSynthesis} onDownload={downloadBlob}>
         {speech ? <SpeechEntry speech={speech} audio /> : <AutoCaptionAction language={uiLanguage} t={t} available={Boolean(selectedAudioToolTarget)} running={isGeneratingCaptions} progress={automaticCaptionProgress} onCancel={generateCaptionsFromSourceAudio.cancel}
           onStart={() => selectedAudioToolTarget && generateCaptionsFromSourceAudio({
             blob: selectedAudioToolTarget.blob,
@@ -1560,23 +1541,11 @@ export function ToolPanel(props) {
             duration: selectedAudioToolTarget.duration,
             append: selectedAudioToolTarget.track !== "source",
           })} />}
-        <div className="audio-summary-list">
-          {!sourceSelected && <div className="audio-summary-row">
-            <span>{t("currentVoice")}</span>
-            <div><strong>{selectedVoice.name}</strong>{audioBlob && <small>{formatTime(audioDuration)}</small>}</div>
-          </div>}
-          {sourceSelected ? <div className="audio-summary-row"><span>{t("sourceDuration")}</span><strong>{formatTime(sourceAudioBlob ? sourceAudioDuration : 0)}</strong></div> : <>
-            <div className="audio-summary-row">
-              <span>{t("sourceAudio")}</span>
-              <div><strong title={sourceAudioName}>{sourceAudioBlob ? sourceAudioName : t("notSeparated")}</strong>{sourceAudioBlob && <small>{formatTime(sourceAudioDuration)}</small>}</div>
-            </div>
-            <div className="audio-summary-row">
-              <span>{t("bgm")}</span>
-              <div><strong title={musicName}>{musicBlob ? musicName : t("notAdded")}</strong>{musicBlob && <small>{formatTime(musicDuration)}</small>}</div>
-            </div>
-          </>}
-        </div>
-        <div className="slider-field compact-slider">
+        {vocalSeparationJob.running && <div role="status">
+          <span>{vocalSeparationJob.phase}</span>
+          <progress value={vocalSeparationJob.progress} max={100} />
+        </div>}
+        {sourceAudioBlob && <div className="slider-field compact-slider">
           <div>
             <label htmlFor="source-audio-volume">{t("sourceAudio")} {t("volume")}</label>
             <span>{Math.round(sourceAudioVolume * 100)}%</span>
@@ -1592,7 +1561,7 @@ export function ToolPanel(props) {
             onInput={(event) => setSourceAudioVolume(Number(event.currentTarget.value))}
             onChange={(event) => setSourceAudioVolume(Number(event.target.value))}
           />
-        </div>
+        </div>}
         {!sourceSelected && musicBlob && <div className="slider-field compact-slider">
           <div>
             <label htmlFor="music-volume">{t("bgm")} {t("volume")}</label>
@@ -1644,13 +1613,18 @@ export function ToolPanel(props) {
             {t("deleteBgm")}
           </button>}
         </div>
-      </div>
+      </AudioWorkspace>
     );
   }
 
   if (activeTool === "workflow") {
+    if (anna?.enabled && smartMode === "montage") return <AnnaMontage key={anna.session?.state?.projectId}
+      projectId={anna.session?.state?.projectId} language={uiLanguage} onChoose={props.onMontageTemplate}
+      onBack={() => setSmartMode("auto-edit")} />;
     return <div className="tool-panel workflow-panel" role="region" aria-label={t("workflow")}>
       <div className="workflow-card-grid">
+        {anna?.enabled && props.onMontageTemplate && <button type="button" className="workflow-card workflow-card--workflowStoryboard"
+          onClick={() => setSmartMode("montage")}><FilmStrip size={24} weight="duotone" /><h3>{montageCopy(uiLanguage).title}</h3></button>}
         {[["workflowCanvas", InfinityIcon], ["workflowStoryboard", FilmStrip], ["workflowBlockout", Cube]].map(([key, Icon]) =>
           <button className={`workflow-card workflow-card--${key}`} type="button" key={key} onClick={() => setSmartMode({workflowCanvas:"canvas",workflowStoryboard:"storyboard",workflowBlockout:"blockout"}[key])}><Icon size={24} weight="duotone" aria-hidden="true" /><h3>{t(key)}</h3></button>
         )}
@@ -1682,7 +1656,6 @@ export function ToolPanel(props) {
   if (activeTool === "effects") {
     return (
       <SubjectEffectsWorkspace
-        basicEffectsOnly={import.meta.env?.VITE_ANNA_EDITION === "true"}
         t={t}
         segment={selectedEffectSegment}
         analysis={effectAnalysis}
@@ -1849,7 +1822,7 @@ function ColorGradeWheel({ label, value, keyframePrefix, keyframes, localTime, o
   );
 }
 
-function ColorWheelsPanel({ t, value, keyframes = [], localTime = 0, onChange }) {
+function ColorWheelsPanel({ t, value, keyframes = [], localTime = 0, onChange, getScopeSource }) {
   const baseGrade = normalizeColorGrade(value);
   const grade = resolveColorGrade(keyframes, localTime, baseGrade);
   const updateBasic = (key, nextValue) => {
@@ -1881,6 +1854,7 @@ function ColorWheelsPanel({ t, value, keyframes = [], localTime = 0, onChange })
       <div className="color-grade-wheel-grid">
         {[["shadows", t("colorGradeShadows")], ["midtones", t("colorGradeMidtones")], ["highlights", t("colorGradeHighlights")], ["offset", t("colorGradeOffset")]].map(([key, label]) => <ColorGradeWheel key={key} label={label} value={grade[key]} keyframePrefix={`colorGrade.${key}`} keyframes={keyframes} localTime={localTime} onKeyframeChange={onChange} t={t} onChange={(wheel) => updateWheel(key, wheel)} onReset={() => updateWheel(key, DEFAULT_COLOR_GRADE[key])} />)}
       </div>
+      {getScopeSource && <ColorGradeScope t={t} getSource={getScopeSource} />}
     </section>
   );
 }
@@ -2074,6 +2048,7 @@ export function VisualEffectsPanel({
   t,
   anna,
   segment,
+  getColorScopeSource,
   localTime,
   onChange,
   onSeek,
@@ -2093,6 +2068,7 @@ export function VisualEffectsPanel({
   onDelete = null,
   onCanvasEditModeChange,
   requestedTab = "",
+  requestedTabRevision = 0,
   singleSection = "",
 }) {
   const [activeTab, setActiveTab] = useState("transform");
@@ -2161,7 +2137,7 @@ export function VisualEffectsPanel({
     const nextTab = tabs.some(([id]) => id === requestedTab) ? requestedTab : "transform";
     setActiveTab(nextTab);
     onCanvasEditModeChange?.(nextTab === "mask" ? "mask" : "transform");
-  }, [mode, onCanvasEditModeChange, requestedTab, segment?.id]);
+  }, [mode, onCanvasEditModeChange, requestedTab, requestedTabRevision, segment?.id]);
   useEffect(() => {
     onCanvasEditModeChange?.(activeTab === "mask" ? "mask" : "transform");
   }, [activeTab, onCanvasEditModeChange]);
@@ -2308,7 +2284,7 @@ export function VisualEffectsPanel({
           </div>
           {activeAnimation.id !== "none" ? <div className="slider-field compact-slider visual-animation-duration"><div><label>{t("visualAnimationDuration")}</label><strong>{activeAnimation.duration.toFixed(1)}s</strong></div><input aria-label={t("visualAnimationDuration")} type="range" min="0.1" max={Math.min(3, Math.max(0.1, Number(segment.duration) || 0.1))} step="0.1" value={activeAnimation.duration} onChange={(event) => onChange?.({ animation: { ...clipAnimation, [animationSection]: { ...activeAnimation, duration: Number(event.target.value) } } })} /></div> : null}
         </section> : null}
-        {activeTab === "colorWheels" ? <ColorWheelsPanel t={t} value={segment.colorGrade} keyframes={keyframes} localTime={localTime} onChange={onChange} /> : null}
+        {activeTab === "colorWheels" ? <ColorWheelsPanel key={segment.id} t={t} value={segment.colorGrade} keyframes={keyframes} localTime={localTime} onChange={onChange} getScopeSource={getColorScopeSource ? () => getColorScopeSource(segment.id) : undefined} /> : null}
         {activeTab === "vector" ? <section className="visual-editor-card visual-vector-card">{vectorEditor}</section> : null}
         {activeTab === "timing" ? <section className="visual-editor-card visual-overlay-timing-card">
           {!singleSection ? <div className="visual-editor-heading"><strong>{t("overlayTiming", "Timing & layer")}</strong><em>{t("visualClipScoped")}</em></div> : null}
@@ -2345,12 +2321,12 @@ export function VisualEffectsPanel({
             <article className="repair-capability is-available">
               <span><Scan size={18} weight="duotone" /></span>
               <div><strong>{t("repairHdCapability")}</strong><small>{t("repairHdCapabilityHint")}</small></div>
-              <button className="panel-primary" type="button" onClick={hdRestoration?.openDialog}>{segment?.enhancement?.mode === "nanovsr-644k" ? t("repairEditAgain") : t("repairOpenEditor")}</button>
+              <button className="panel-primary" type="button" onClick={hdRestoration?.openDialog}>{["nanovsr-644k", "detail-enhancement"].includes(segment?.enhancement?.mode) ? t("repairEditAgain") : t("repairOpenEditor")}</button>
             </article>
           </div>
           </AnnaModelGate>
           {segment?.repair ? <label className="switch-row repair-result-toggle"><input type="checkbox" checked={segment.repair.enabled !== false} onChange={(event) => onChange?.({ repairEnabled: event.target.checked })} />{t("repairUseResult")}</label> : null}
-          {segment?.enhancement?.mode === "nanovsr-644k" ? <label className="switch-row repair-result-toggle"><input type="checkbox" checked={segment.enhancement.enabled !== false} onChange={(event) => onChange?.({ enhancementEnabled: event.target.checked })} />{t("hdRestoreUseResult")}</label> : null}
+          {["nanovsr-644k", "detail-enhancement"].includes(segment?.enhancement?.mode) ? <label className="switch-row repair-result-toggle"><input type="checkbox" checked={segment.enhancement.enabled !== false} onChange={(event) => onChange?.({ enhancementEnabled: event.target.checked })} />{t("hdRestoreUseResult")}</label> : null}
           {segment?.enhancement?.mode === "smart-denoise-drunet" ? <label className="switch-row repair-result-toggle"><input type="checkbox" checked={segment.enhancement.enabled !== false} onChange={(event) => onChange?.({ enhancementEnabled: event.target.checked })} />{t("denoiseUseResult")}</label> : null}
         </section> : null}
         </div>

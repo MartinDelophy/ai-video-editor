@@ -1,4 +1,3 @@
-import { getAutoDuckGain } from "./audioDucking.js";
 import { MAX_TIMELINE_DURATION_SECONDS } from "../config/editor.js";
 import { getAudioSegmentPreviewVolume, getTimelineTrackLocalTime, isAudioSegmentAudible, isTimelineTimeInsideTrack, requestTimelineMediaPlay, setTimelineAudioGain } from "./editorRuntime.js";
 import { filterTimedSegmentsByLaneVisibility, getVisualTimelineIndexAtTime } from "./timeline.js";
@@ -55,6 +54,7 @@ export function createPlaybackControls(deps) {
       ? Math.max(0, duration - 0.001)
       : sourceTime;
     const targetTime = Math.max(0, Math.min(sourceTime, maxTime));
+    video.__timelineCatchUp = false;
     video.playbackRate = getVisualPlaybackRateAtTime(segment, localTime);
     if ("preservesPitch" in video) video.preservesPitch = true;
     if (Number.isFinite(targetTime)) {
@@ -261,7 +261,8 @@ export function createPlaybackControls(deps) {
       const sourceState = getSourceState(timelineTime);
       source.currentTime = sourceState.sourceTime;
       source.playbackRate = sourceState.playbackRate;
-      setTimelineAudioGain(source, (sourceState.segment?.volume ?? deps.sourceAudioVolume) * getAutoDuckGain(sourceState.segment || {id:"source-audio",autoDuck:deps.sourceAudioAutoDuck},timelineTime), deps.sourceAudioSpatialEffect, deps.sourceAudioSpatialAmount);
+      const clip = sourceState.segment || { id: 'source-audio', autoDuck: deps.sourceAudioAutoDuck, start: deps.sourceAudioStart, duration: deps.sourceAudioDuration, ...deps.sourceAudioFades };
+      setTimelineAudioGain(source, getAudioSegmentPreviewVolume({ ...clip, volume: clip.volume ?? deps.sourceAudioVolume }, timelineTime), deps.sourceAudioSpatialEffect, deps.sourceAudioSpatialAmount);
       if ("preservesPitch" in source) source.preservesPitch = true;
       playIf(source, sourceState.active);
     }

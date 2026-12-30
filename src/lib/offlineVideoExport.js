@@ -1,4 +1,6 @@
+import { isMaskTransition } from "./maskTransitions.js";
 import { getExportFrameCount } from "./exportSettings.js";
+import { ensureFaceAttachmentAssets } from "./faceAttachmentAssets.js";
 import {
   AudioSample,
   AudioSampleSource,
@@ -333,9 +335,17 @@ async function renderCompositionAt(context, canvas, prepared, options, time) {
   const depthSample = resolveDepthAnalysisAtTime(item.segment.depth || null, sourceTime);
   if (depthSample?.depthUrl) await prepareDepthFrame(item.depthCache, depthSample);
   const frameDepth = getDepthFrame(item.depthCache, depthSample);
-  const nextLocalTime = transitionProgress * transitionDuration;
+  const holdIncomingFrame = isMaskTransition(junction?.id);
+  const nextLocalTime = holdIncomingFrame ? 0 : transitionProgress * transitionDuration;
   if (next?.segment.type === "video") {
-    await seekVideoFrame(next.visual, getVisualSourceTime(next.segment, nextLocalTime), undefined, options.signal);
+    const sourceTime = getVisualSourceTime(next.segment, nextLocalTime);
+    const heldTime = Math.min(sourceTime, Math.max(0, (next.visual.duration || sourceTime) - 0.04));
+    // Masks reveal a single incoming frame. Waiting on another native
+    // video-frame callback at the same seek position otherwise incurs a
+    // timeout on each output frame of every transition.
+    const alreadyReady = holdIncomingFrame && next.visual.readyState >= 2 && !next.visual.seeking
+      && Math.abs(next.visual.currentTime - heldTime) < 0.002;
+    if (!alreadyReady) await seekVideoFrame(next.visual, sourceTime, holdIncomingFrame ? 0.002 : undefined, options.signal);
   }
   const captionSegments = options.captionSegments?.length ? options.captionSegments : createCaptionSegments(options.text);
   const captionIndex = getSegmentIndexAtTime(captionSegments, time, options.captionTargetDuration || 0);
@@ -376,6 +386,7 @@ async function renderCompositionAt(context, canvas, prepared, options, time) {
       return frame.value;
     });
     drawPreviewFrame(context, frameVisual, canvas, {
+      effectClips: options.effectClips, timelineMarkers: options.timelineMarkers, timelineTime: time,
       subtitle: caption, fitMode: options.fitMode, filter: options.filter,
       captionsEnabled: options.captionsEnabled, captionPosition: options.captionPosition,
       captionPlacement: resolveCaptionSegmentPlacement(activeCaptionSegment, options.captionPlacement),
@@ -404,8 +415,38 @@ function disposeComposition(prepared) {
   prepared.activeItems.clear();
 }
 
+/** Render bounded review images through exactly the exported composition. */
+export async function renderOfflineFrames(options, times) {
+  await ensureFaceAttachmentAssets(options.effectClips || []);
+  throwIfExportAborted(options.signal);
+  const canvas = document.createElement("canvas");
+  canvas.width = options.exportSettings.width;
+  canvas.height = options.exportSettings.height;
+  const context = canvas.getContext("2d", { alpha: false });
+  if (!context) throw new Error("MEDIA_SAMPLE_UNAVAILABLE");
+  const renderOptions = {
+    ...options,
+    getTimestamps: (range) => times.filter((time) => time >= range.start && time < range.end),
+  };
+  const prepared = await prepareComposition(renderOptions);
+  try {
+    const frames = [];
+    for (const time of times) {
+      throwIfExportAborted(options.signal);
+      await renderCompositionAt(context, canvas, prepared, renderOptions, time);
+      throwIfExportAborted(options.signal);
+      frames.push({ time, width: canvas.width, height: canvas.height, mimeType: "image/jpeg", dataUrl: canvas.toDataURL("image/jpeg", 0.82) });
+    }
+    return frames;
+  } finally {
+    disposeComposition(prepared);
+    canvas.width = 0; canvas.height = 0;
+  }
+}
+
 export async function exportOfflineVideo(options) {
   throwIfExportAborted(options.signal);
+  await ensureFaceAttachmentAssets(options.effectClips || []);
   if (typeof VideoEncoder === "undefined") throw new Error("当前浏览器不支持 WebCodecs 离线编码。");
   const settings = options.exportSettings || {};
   const width = Math.max(2, Math.round(Number(settings.width) || options.ratio.width));

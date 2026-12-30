@@ -6,7 +6,7 @@ import { getLinkedSourceAudioSegments } from "./sourceAudioSync.js";
 
 const TIME_EPSILON = 0.000001;
 const MEDIA_FIELDS = ["blob", "src", "url", "peaks", "trackFrames", "cutoutVisual", "enhancement", "assetId", "archiveMediaId", "integrity"];
-const RIPPLE_ARRAY_FIELDS = ["audioSegments", "captionSegments", "visualOverlaySegments", "stickerSegments", "musicSegments"];
+const RIPPLE_ARRAY_FIELDS = ["effectClips", "audioSegments", "captionSegments", "visualOverlaySegments", "stickerSegments", "musicSegments"];
 const RIPPLE_FIELDS = [...RIPPLE_ARRAY_FIELDS, "musicStart", "sourceAudioStart"];
 const runtimeIdentities = new WeakMap();
 let nextRuntimeIdentity = 0;

@@ -133,6 +133,7 @@ export function createAudioTrackActions(d) {
     d.setSourceAudioPeaks(nextPeaks);
     d.setSourceAudioVolume(1);
     d.setSourceAudioAutoDuck?.(null);
+    d.setSourceAudioFades?.({});
     d.setSourceAudioSpatialEffect?.("original");
     d.setSourceAudioSpatialAmount?.(1);
     d.setSourceAudioStart(nextStart);
@@ -155,6 +156,7 @@ export function createAudioTrackActions(d) {
       d.sourceAudioUrlRef.current = "";
     }
     d.setSourceAudioAutoDuck?.(null);
+    d.setSourceAudioFades?.({});
     d.setSourceAudioBlob(null);
     d.setSourceAudioUrl("");
     d.setSourceAudioName("");

@@ -2,12 +2,6 @@ import { getExportFrameCount } from "./exportSettings.js";
 import { getAutoDuckGain } from "./audioDucking.js";
 import { RATIO_OPTIONS } from "../config/editor.js";
 import { applyAudioSpatialEffect, createAudioSpatialGraph, normalizeAudioSpatialAmount, normalizeAudioSpatialEffect } from "./audioSpatialEffects.js";
-import {
-  BufferTarget,
-  CanvasSource,
-  Output,
-  WebMOutputFormat,
-} from "mediabunny";
 
 // Preserve display-frame updates for preview effects and keyframes. The
 // timeline playhead paints independently through useTimelinePlayhead.
@@ -125,6 +119,8 @@ export async function encodeAvatarFrames(blobs, width, height, fps, keyframeTime
   const context = canvas.getContext("2d", { alpha: false });
   if (!context) throw new Error("无法创建视频编码画布");
   if (typeof VideoEncoder === "undefined") throw new Error("当前浏览器不支持 WebCodecs 视频编码");
+  const { BufferTarget, CanvasSource, Output, WebMOutputFormat } = await import("mediabunny");
+  if (options.signal?.aborted) throw new DOMException("Canceled", "AbortError");
   const bitmaps = await Promise.all(blobs.map((blob) => createImageBitmap(blob)));
   const totalFrames = Math.max(1, getExportFrameCount(duration, fps));
   const target = new BufferTarget();
@@ -169,6 +165,11 @@ export async function encodeAvatarFrames(blobs, width, height, fps, keyframeTime
   return result;
 }
 
+export function getAutoRatioSourceKey(segments = []) {
+  const source = segments.find((segment) => segment.width > 0 && segment.height > 0);
+  return source ? `${source.assetId || source.id}:${source.width}x${source.height}` : "";
+}
+
 export function getNearestRatioIdForSize(width, height) {
   const w = Number(width); const h = Number(height);
   if (!Number.isFinite(w) || !Number.isFinite(h) || w <= 0 || h <= 0) return "";
@@ -202,6 +203,8 @@ export function getTimelineTrackLocalTime(time, start = 0, duration = 0) { retur
 export function isTimelineTimeInsideTrack(time, start = 0, duration = 0) { return duration > 0 && time >= start && time < start + duration; }
 
 export function requestTimelineMediaPlay(media) {
+  // Proxy pictures wait for their untouched source audio after seek/buffering.
+  if (media?.__timelineProxyAudioPending || media?.__timelineLinkedAudioPending) return;
   if (!media || media.__timelinePlayPending) return;
   timelineAudioGainNodes.get(media)?.context?.resume?.().catch(() => {});
   media.__timelinePlayPending = true;

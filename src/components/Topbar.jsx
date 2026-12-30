@@ -1,15 +1,45 @@
 import { AnnaProjects } from "./AnnaProjects.jsx";
 import { getAnnaProjectsCopy } from "../i18nAnnaProjects.js";
-import { useEffect, useRef, useState } from "react";
+import { DesktopMenus } from "./DesktopMenus.jsx";
+import { cancelVideoProxy, clearVideoProxyCache, getVideoProxyMode, getVideoProxyRecord, getVideoProxyRevision, subscribeVideoProxy, setVideoProxyMode } from "../lib/videoProxy.js";
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import {
   ArrowClockwise,
+  BookOpen,
+  Bug,
+  CheckCircle,
+  Copy,
+  CornersOut,
+  FrameCorners,
+  Cursor,
+  Gauge,
+  Info,
+  Keyboard,
+  Link,
+  LinkBreak,
+  MagnifyingGlassMinus,
+  MagnifyingGlassPlus,
+  Scissors,
+  SelectionAll,
+  SpeakerHigh,
+  StopCircle,
+  Trash,
+  ArrowsHorizontal,
+  ArrowsInLineHorizontal,
   ArrowCounterClockwise,
   CaretDown,
   CircleNotch,
   Database,
   FileArrowDown,
+  DiscordLogo,
   FileArrowUp,
   FilePlus,
+  FilmSlate,
+  FloppyDisk,
+  FolderOpen,
+  Images,
+  MusicNotes,
+  Package,
   GearSix,
   GithubLogo,
   Pause,
@@ -28,9 +58,13 @@ import { IconButton, Popover } from "./ui.jsx";
 
 const COMMUNITY_LINKS = Object.freeze({
   github: "https://github.com/MartinDelophy/ai-video-editor",
+  x: "https://x.com/delophy37406",
 });
 
 export function Topbar({
+  proxySource = "",
+  proxyPlaybackSrc = "",
+  desktopActions = {},
   t,
   compactRail,
   setCompactRail,
@@ -74,6 +108,23 @@ export function Topbar({
 }) {
   const [projectManager, setProjectManager] = useState("");
   const projectCopy = getAnnaProjectsCopy(activeLanguage);
+  useSyncExternalStore(subscribeVideoProxy, getVideoProxyRevision);
+  const proxyMode = getVideoProxyMode();
+  const proxyRecord = getVideoProxyRecord(proxySource);
+  const proxyPending = ["queued", "preparing"].includes(proxyRecord?.state);
+  const [showProxyCache, setShowProxyCache] = useState(false);
+  const [clearingProxyCache, setClearingProxyCache] = useState(false);
+  const proxyCacheAnchor = useRef(null);
+  const [activeMenu, setActiveMenu] = useState("");
+  const [shortcutRequest, setShortcutRequest] = useState(0);
+  const fileAnchorRef = useRef(null);
+  const fileKeyboardOpen = useRef(false);
+  useLayoutEffect(() => {
+    if (!showFileMenu || !fileKeyboardOpen.current) return;
+    fileAnchorRef.current?.querySelector(".file-menu-action:not(:disabled)")?.focus();
+    fileKeyboardOpen.current = false;
+  }, [showFileMenu]);
+  const shortcutGuideRef = useRef(null);
   const exportAnchorRef = useRef(null);
   const ratioAnchorRef = useRef(null);
   const settingsAnchorRef = useRef(null);
@@ -123,6 +174,85 @@ export function Topbar({
     return () => window.cancelAnimationFrame(frame);
   }, [modelCacheInspection.state, showSettings]);
 
+  useLayoutEffect(() => {
+    if (showProxyCache) document.querySelector(".proxy-cache-popover .popover-close")?.focus();
+  }, [showProxyCache]);
+  const closeProxyCache = () => {
+    const containedFocus = document.querySelector(".proxy-cache-popover")?.contains(document.activeElement);
+    setShowProxyCache(false);
+    if (containedFocus) proxyCacheAnchor.current?.parentElement?.querySelector(".is-compact-view [data-editor-menu-trigger]")?.focus();
+  };
+  const closeDesktopMenu = () => setActiveMenu("");
+  const openMenu = (id) => {
+    setActiveMenu(id === "file" ? "" : id);
+    setShowFileMenu(id === "file");
+    setShowSettings(false); setShowRatioMenu(false); setShowExportMenu(false); setShowProxyCache(false);
+  };
+  const timelineCommand = command => window.dispatchEvent(new CustomEvent("editor-timeline-command", { detail: command }));
+  const menuIcons = {
+    undo: ArrowCounterClockwise, redo: ArrowClockwise, desktopDuplicate: Copy, desktopDelete: Trash,
+    desktopSelectAll: SelectionAll, desktopSplit: Scissors, desktopTrim: ArrowsInLineHorizontal,
+    desktopSlip: ArrowsHorizontal, desktopSlide: Cursor, desktopSpeed: Gauge, desktopSeparate: SpeakerHigh,
+    desktopLink: Link, desktopUnlink: LinkBreak, desktopZoomIn: MagnifyingGlassPlus, desktopZoomOut: MagnifyingGlassMinus,
+    desktopFit: FrameCorners, desktopFullscreen: CornersOut, proxyAuto: Gauge, proxyOriginal: FilmSlate,
+    proxyCacheManage: Database, proxyCancel: StopCircle, desktopGuide: BookOpen, desktopShortcuts: Keyboard,
+    desktopFeedback: Bug, desktopAbout: Info,
+  };
+  const item = (key, run, disabled = false, shortcut = "") => ({ key, run, disabled, shortcut, icon: menuIcons[key] });
+  const proxySourceLabel = proxySource
+    ? t("proxyUsing").replace("{source}", t(proxyPlaybackSrc && proxyPlaybackSrc !== proxySource ? "proxyVideo" : "proxyOriginal"))
+    : t("proxyNoVideo");
+  const menus = [
+    { id: "edit", label: t("desktopEdit"), items: [
+      item("undo", undo, false, `${shortcutModifier}+Z`), item("redo", redo, false, `${shortcutModifier}+Shift+Z`), null,
+      item("desktopDuplicate", desktopActions.duplicate, !desktopActions.hasSelection || desktopActions.selectionLocked, `${shortcutModifier}+D`),
+      item("desktopDelete", desktopActions.delete, !desktopActions.hasSelection || desktopActions.selectionLocked, "Delete"),
+      item("desktopSelectAll", () => timelineCommand("select-all"), !desktopActions.hasClips),
+    ] },
+    { id: "clip", label: t("desktopClip"), items: [
+      item("desktopSplit", desktopActions.split, !desktopActions.canSplit, `${shortcutModifier}+B`),
+      item("desktopTrim", () => timelineCommand("trim"), !desktopActions.canMainEdit),
+      item("desktopSlip", () => timelineCommand("slip"), !desktopActions.canMainEdit),
+      item("desktopSlide", () => timelineCommand("slide"), !desktopActions.canMainEdit),
+      item("desktopSpeed", desktopActions.speed, !desktopActions.canSpeedEdit), null,
+      item("desktopSeparate", () => timelineCommand("separate-audio"), !desktopActions.canVideoEdit), null,
+      item("desktopLink", () => timelineCommand("link-captions"), !desktopActions.canLink),
+      item("desktopUnlink", () => timelineCommand("unlink-captions"), !desktopActions.canUnlink),
+    ] },
+    { id: "view", label: t("desktopView"), items: [
+      { key: "desktopTimelineGroup", kind: "heading" },
+      item("desktopZoomIn", () => timelineCommand("zoom-in"), false, "+"),
+      item("desktopZoomOut", () => timelineCommand("zoom-out"), false, "−"),
+      item("desktopFit", () => timelineCommand("zoom-fit"), false, "Shift+Z"), null,
+      { key: "proxyMode", kind: "heading" },
+      { ...item("proxyAuto", () => setVideoProxyMode("auto")), checked: proxyMode === "auto" },
+      { ...item("proxyOriginal", () => setVideoProxyMode("original")), checked: proxyMode === "original" },
+      { key: "proxyStatus", kind: "status", spinning: proxyPending, icon: proxyPending ? CircleNotch : CheckCircle, text: proxySourceLabel,
+        detail: proxyPending ? `${t("proxyPreparing")} ${Math.round((proxyRecord.progress || 0) * 100)}%` : proxySource && proxyRecord?.state === "ready" ? t("proxyReady") : "" },
+      ...(proxyPending ? [item("proxyCancel", () => cancelVideoProxy(proxySource))] : []), null,
+      item("proxyCacheManage", () => setShowProxyCache(true)),
+      item("desktopFullscreen", () => window.dispatchEvent(new CustomEvent("editor-preview-command", { detail: "fullscreen" })), !imageSrc),
+      { key: "proxyExportHint", kind: "note" },
+    ] },
+    { id: "help", label: t("desktopHelp"), items: [
+      { key: "desktopGuide", icon: BookOpen, href: "/how-it-works/", external: true },
+      item("desktopShortcuts", () => { setShowSettings(true); setShortcutRequest(value => value + 1); }),
+      { key: "desktopFeedback", icon: Bug, href: "https://github.com/MartinDelophy/ai-video-editor/issues", external: true }, null,
+      { key: "desktopAbout", icon: Info, href: "/features/", external: true },
+    ] },
+  ];
+  useEffect(() => {
+    if (!showSettings || !shortcutRequest) return;
+    const frame = requestAnimationFrame(() => { shortcutGuideRef.current?.scrollIntoView({ block: "nearest" }); shortcutGuideRef.current?.focus(); setShortcutRequest(0); });
+    return () => cancelAnimationFrame(frame);
+  }, [showSettings, shortcutRequest]);
+  useEffect(() => {
+    const query = window.matchMedia("(min-width: 1280px)");
+    const resized = () => { if (!query.matches) setActiveMenu(""); };
+    query.addEventListener("change", resized);
+    return () => query.removeEventListener("change", resized);
+  }, []);
+
   return (
     <header className="topbar">
       {projectManager && annaSession ? <AnnaProjects session={annaSession} language={activeLanguage} initialMode={projectManager} onClose={() => setProjectManager("")} /> : null}
@@ -133,33 +263,60 @@ export function Topbar({
         <div>
           <div className="project-title-row">
             <div className="project-title">{annaSession ? annaSession.state.projectName || projectCopy.untitled : t("projectTitle")}</div>
-            <div className="menu-anchor">
-              <button className="project-file-button" type="button" onClick={() => setShowFileMenu((open) => !open)}>
-                {t("fileMenu")} <CaretDown size={13} />
+            <nav className="editor-main-menu" role="menubar" aria-label={t("desktopMenuBar")} onKeyDown={event => {
+              if (event.defaultPrevented) return;
+              if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
+              const triggers = [...event.currentTarget.querySelectorAll("[data-editor-menu-trigger]")].filter(node => node.getClientRects().length);
+              const focusedTrigger = document.activeElement?.closest?.(".menu-anchor")?.querySelector("[data-editor-menu-trigger]") || document.activeElement;
+              const index = triggers.indexOf(focusedTrigger);
+              if (index < 0) return;
+              event.preventDefault();
+              const next = triggers[event.key === "Home" ? 0 : event.key === "End" ? triggers.length - 1 : (index + (event.key === "ArrowRight" ? 1 : -1) + triggers.length) % triggers.length];
+              next?.focus();
+              if ((activeMenu || showFileMenu) && next !== focusedTrigger) { if (next === fileAnchorRef.current?.querySelector("[data-editor-menu-trigger]")) openMenu("file"); else next?.click(); }
+            }}>
+            <div className="menu-anchor" ref={fileAnchorRef}>
+              <button className="project-file-button" type="button" role="menuitem" data-editor-menu-trigger aria-haspopup="menu" aria-expanded={showFileMenu}
+                onKeyDown={event => { if (event.key === "ArrowDown") { event.preventDefault(); if (showFileMenu) fileAnchorRef.current?.querySelector(".file-menu-action:not(:disabled)")?.focus(); else { fileKeyboardOpen.current = true; openMenu("file"); } } }}
+                onClick={() => { fileKeyboardOpen.current = false; if (showFileMenu) setShowFileMenu(false); else openMenu("file"); }}>
+                <span>{t("fileMenu")}</span><CaretDown size={12} weight="bold" aria-hidden="true" />
               </button>
               {showFileMenu ? (
-                <Popover className="project-file-popover" closeLabel={t("close")} onClose={() => setShowFileMenu(false)}>
-                  <div className="file-menu-card">
+                <Popover anchorRef={fileAnchorRef} className="project-file-popover" closeLabel={t("close")} onClose={() => setShowFileMenu(false)}>
+                  <div className="file-menu-card" role="menu" aria-label={t("fileMenu")} onKeyDown={event => {
+                    const items = [...event.currentTarget.querySelectorAll('button:not(:disabled), a[href]')];
+                    const index = items.indexOf(document.activeElement);
+                    if (["ArrowDown", "ArrowUp", "Home", "End"].includes(event.key)) {
+                      event.preventDefault();
+                      items[event.key === "Home" ? 0 : event.key === "End" ? items.length - 1 : (index + (event.key === "ArrowDown" ? 1 : -1) + items.length) % items.length]?.focus();
+                    } else if (event.key === "Escape") { setShowFileMenu(false); fileAnchorRef.current?.querySelector("[data-editor-menu-trigger]")?.focus(); }
+                    else if (event.key === "Tab") setShowFileMenu(false);
+                  }}>
                     <div className="file-menu-heading">
                       <span>{t("projectMenuHeading")}</span>
                       <small>Timeline Studio</small>
                     </div>
-                    <button className="file-menu-action file-menu-new" type="button" onClick={() => { if (annaSession) { setProjectManager("new"); setShowFileMenu(false); } else handleNewProject(); }}>
+                    <button role="menuitem" className="file-menu-action file-menu-new" type="button" onClick={() => { if (annaSession) { setProjectManager("new"); setShowFileMenu(false); } else handleNewProject(); }}>
                       <span className="file-menu-icon"><FilePlus size={17} /></span>
                       <span className="file-menu-copy"><strong>{t("newProject")}</strong><small>{t("newProjectHint")}</small></span>
                     </button>
                     {annaSession ? <button className="file-menu-action" type="button" onClick={() => { setProjectManager("list"); setShowFileMenu(false); }}><span className="file-menu-icon"><Database size={17} /></span><span className="file-menu-copy"><strong>{projectCopy.title}</strong></span></button> : null}
                     <div className="file-menu-divider" />
-                    <button className="file-menu-action" type="button" onClick={() => handleImportProject()}>
+                    <button role="menuitem" className="file-menu-action" type="button" onClick={() => handleImportProject()}>
                       <span className="file-menu-icon"><FileArrowUp size={17} /></span>
                       <span className="file-menu-copy"><strong>{t("importProject")}</strong><small>{t("importProjectHint")}</small></span>
                       <span className="file-menu-format">.timeline</span>
                     </button>
-                    <button className="file-menu-action is-primary" type="button" onClick={handleExportProject}>
-                      <span className="file-menu-icon"><FileArrowDown size={17} /></span>
+                    <button role="menuitem" className="file-menu-action is-primary" type="button" onClick={handleExportProject}>
+                      <span className="file-menu-icon"><Package size={17} /></span>
                       <span className="file-menu-copy"><strong>{t("exportProject")}</strong><small>{t("exportProjectHint")}</small></span>
                       <span className="file-menu-format">.timeline</span>
                     </button>
+                    <div className="desktop-file-actions">
+                      <div className="file-menu-divider" />
+                      <button role="menuitem" className="file-menu-action" type="button" onClick={() => { setShowFileMenu(false); desktopActions.importMedia?.(); }}><span className="file-menu-icon"><Images size={17} /></span><span className="file-menu-copy"><strong>{t("desktopImportMedia")}</strong></span></button>
+                      <button role="menuitem" className="file-menu-action" type="button" disabled={!imageSrc || exporting} onClick={() => { setShowFileMenu(false); setShowExportMenu(true); }}><span className="file-menu-icon"><FilmSlate size={17} /></span><span className="file-menu-copy"><strong>{t("exportVideo")}</strong></span></button>
+                    </div>
                     <div className="file-menu-divider" />
                     <nav className="file-menu-resources" aria-label={t("resourceLinks")}>
                       <a href="/features/">{t("resourceFeatures")}</a>
@@ -172,6 +329,21 @@ export function Topbar({
               ) : null}
               <input ref={projectFileInputRef} className="project-file-input" type="file" accept="application/zip,.timeline" onChange={(event) => event.target.files?.[0] && handleImportProject(event.target.files[0])} />
             </div>
+            <DesktopMenus menus={menus} activeMenu={activeMenu} onOpen={openMenu} onClose={closeDesktopMenu} t={t} />
+              <div className="menu-anchor" ref={proxyCacheAnchor}>
+                {showProxyCache ? <Popover portal anchorRef={proxyCacheAnchor} className="proxy-cache-popover" closeLabel={t("close")} onClose={closeProxyCache}>
+                  <section className="proxy-cache-panel" aria-label={t("proxyCacheManage")}>
+                    <h3><Database size={18} />{t("proxyCacheManage")}</h3>
+                    <p>{t("proxyCacheDescription")}</p>
+                    <button type="button" className="panel-secondary" disabled={clearingProxyCache} onClick={async () => {
+                      setClearingProxyCache(true);
+                      try { await clearVideoProxyCache(); closeProxyCache(); }
+                      finally { setClearingProxyCache(false); }
+                    }}>{clearingProxyCache ? <CircleNotch size={16} className="is-spinning" /> : <Trash size={16} />}{t("proxyClear")}</button>
+                  </section>
+                </Popover> : null}
+              </div>
+            </nav>
           </div>
           {annaSession ? <AnnaAutosaveStatus session={annaSession} language={activeLanguage} /> : <div className="autosave">
             <ShieldCheck size={13} weight="fill" />
@@ -249,8 +421,8 @@ export function Topbar({
             disabled={exporting}
             onClick={() => setShowExportMenu((open) => !open)}
           >
-            <FileArrowDown size={17} weight="bold" />
-            {exporting ? t("exporting") : t(exportSettings.mediaType === "audio" ? "audioExportTitle" : "exportVideo")}
+            {exportSettings.mediaType === "audio" ? <MusicNotes size={17} weight="bold" /> : <FilmSlate size={17} weight="bold" />}
+            <span className="export-button-label">{exporting ? t("exporting") : t(exportSettings.mediaType === "audio" ? "audioExportTitle" : "exportVideo")}</span>
             {!exporting ? <CaretDown size={13} weight="bold" /> : null}
           </button>
           {showExportMenu ? (
@@ -327,7 +499,7 @@ export function Topbar({
                   />
                   {t("enableMusicTrack")}
                 </label>
-                <section className="shortcut-guide" aria-labelledby="shortcut-guide-title">
+                <section ref={shortcutGuideRef} tabIndex={-1} className="shortcut-guide" aria-labelledby="shortcut-guide-title">
                   <div className="shortcut-guide-heading">
                     <strong id="shortcut-guide-title">{t("keyboardShortcuts")}</strong>
                     <span>Timeline Studio</span>

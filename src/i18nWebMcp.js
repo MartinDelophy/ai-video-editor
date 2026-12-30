@@ -2,6 +2,12 @@ import { getChatCutFeatureCopy } from "./i18nChatCutFeatures.js";
 import { AUDIO_SPATIAL_EFFECTS } from "./lib/audioSpatialEffects.js";
 import { WEB_MCP_AI_COPY } from "./i18nWebMcpAi.js";
 import { createTranslator } from "./i18n.js";
+import { SPECIAL_EFFECTS_LABELS } from "./i18nEffectClips.js";
+import { referenceEffectsCopy } from "./i18nReferenceTemplates.js";
+import { WEBMCP_DEPTH_COPY } from "./i18nWebMcpDepth.js";
+import { WEBMCP_MEDIA_COPY } from "./i18nWebMcpMedia.js";
+import { WEBMCP_AI_COPY } from "./i18nWebMcpLocalAi.js";
+import { WEBMCP_STYLE_COPY } from "./i18nWebMcpStyle.js";
 import { WEBMCP_EXTENDED_COPY } from "./i18nWebMcpExtended.js";
 
 // WebMCP review UI and tool metadata have direct copy in all 13 interface languages.
@@ -231,9 +237,31 @@ export const WEBMCP_COPY = {
 
 for (const [locale, copy] of Object.entries(WEBMCP_EXTENDED_COPY)) Object.assign(WEBMCP_COPY[locale], copy);
 
+for (const [locale, copy] of Object.entries(WEBMCP_MEDIA_COPY)) Object.assign(WEBMCP_COPY[locale], copy);
+
+for (const [locale, copy] of Object.entries(WEBMCP_AI_COPY)) Object.assign(WEBMCP_COPY[locale], copy);
+
+for (const [locale, copy] of Object.entries(WEBMCP_STYLE_COPY)) Object.assign(WEBMCP_COPY[locale], copy);
+
+for (const [locale, copy] of Object.entries(WEBMCP_DEPTH_COPY)) Object.assign(WEBMCP_COPY[locale], copy);
+
+
+const layoutReviewLabels = {
+  zh: ["分屏区域", "宽度", "高度"], en: ["Split-screen cell", "Width", "Height"],
+  ja: ["分割領域", "幅", "高さ"], ko: ["분할 영역", "너비", "높이"],
+  es: ["Celda de pantalla dividida", "Anchura", "Altura"], fr: ["Case de l’écran partagé", "Largeur", "Hauteur"],
+  de: ["Bildschirmzelle", "Breite", "Höhe"], pt: ["Célula da tela dividida", "Largura", "Altura"],
+  th: ["พื้นที่แบ่งจอ", "ความกว้าง", "ความสูง"], vi: ["Ô chia màn hình", "Chiều rộng", "Chiều cao"],
+  ru: ["Ячейка разделённого экрана", "Ширина", "Высота"], it: ["Riquadro dello schermo diviso", "Larghezza", "Altezza"],
+  id: ["Sel layar terbagi", "Lebar", "Tinggi"],
+};
+for (const [locale, [fieldSplitScreen, fieldWidth, fieldHeight]] of Object.entries(layoutReviewLabels))
+  Object.assign(WEBMCP_COPY[locale], { fieldSplitScreen, fieldWidth, fieldHeight });
+
 export function createWebMcpTranslator(language) {
   const locale = String(language || "en").toLowerCase().split(/[-_]/)[0];
   const copy = { ...(WEBMCP_COPY[locale] || WEBMCP_COPY.en), ...(WEB_MCP_AI_COPY[locale] || WEB_MCP_AI_COPY.en), ...getChatCutFeatureCopy(locale) };
+  const effects = referenceEffectsCopy(locale);
   const editorCopy = createTranslator(locale);
   const direct = {
     it: { editColor: "Ruote colore", editTransition: "Impostazioni transizione", editTemperature: "Temperatura", editTint: "Tinta", editSaturation: "Saturazione", editShadows: "Ombre", editMidtones: "Mezzitoni", editHighlights: "Luci", editOffset: "Offset", editHue: "Tonalità", editLuminance: "Luminanza" },
@@ -245,5 +273,5 @@ export function createWebMcpTranslator(language) {
     id: ["Asli", "Kamar tidur", "Ruang tamu", "Kamar mandi", "Aula", "Koridor", "Alun-alun", "Lembah", "Studio rekaman", "Kantor", "Kafe", "Ruang kelas", "Teater", "Gereja", "Hutan", "Kereta bawah tanah"],
   };
   const spaces = Object.fromEntries(AUDIO_SPATIAL_EFFECTS.map((effect, index) => [`space_${effect.id}`, spatialFallbacks[locale]?.[index] || editorCopy(effect.labelKey)]));
-  return (key, values = {}) => String(spaces[key] ?? direct[key] ?? (editKeys[key] ? editorCopy(editKeys[key]) : copy[key] ?? key)).replace(/\{(\w+)\}/g, (match, name) => Object.prototype.hasOwnProperty.call(values, name) ? String(values[name]) : match);
+  return (key, values = {}) => String(key === "trackEffects" ? SPECIAL_EFFECTS_LABELS[locale] || SPECIAL_EFFECTS_LABELS.en : spaces[key] ?? direct[key] ?? (editKeys[key] ? editorCopy(editKeys[key]) : copy[key] ?? effects[key] ?? key)).replace(/\{(\w+)\}/g, (match, name) => Object.prototype.hasOwnProperty.call(values, name) ? String(values[name]) : match);
 }

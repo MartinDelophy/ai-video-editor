@@ -538,3 +538,27 @@ test("real jump cuts, new audio, excluded clips and speed changes start a new pa
     assert.equal(result.results.length, 2);
   }
 });
+
+test("ripple cuts preserve effect phase, absolute markers and locked effects", () => {
+  const project = fixture();
+  const parameterKeyframes = [{ time: 2, values: { intensity: 0.6 } }];
+  project.effectClips = [{ id: "fx", effect: "glow", start: 0.5, duration: 2.3, sourceOffset: 0.25, parameterKeyframes },
+    { id: "later", effect: "shake", start: 8, duration: 0.4, sourceOffset: 0 }];
+  project.timelineMarkers = [{ id: "chapter", time: 8 }];
+  const cut = [{ clipId: "one", start: 1.2, end: 1.8 }];
+  const run = ripple => buildSpeechCutReview(project, project, cut, ripple).project;
+  const edited = run(true);
+  assert.deepEqual(edited.timelineMarkers, project.timelineMarkers);
+  assert.equal(edited.effectClips.length, 3);
+  const [first, second, later] = edited.effectClips;
+  close(first.duration, 0.7);
+  close(second.start, 1.2);
+  close(second.duration, 1);
+  close(second.sourceOffset, 1.55);
+  assert.notEqual(second.id, "fx");
+  assert.deepEqual(second.parameterKeyframes, parameterKeyframes);
+  close(later.start, 7.4);
+  assert.deepEqual(run(false).effectClips, project.effectClips);
+  project.trackLocks.effects = true;
+  assert.deepEqual(run(true).effectClips, project.effectClips);
+});

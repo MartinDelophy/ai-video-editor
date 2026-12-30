@@ -3,6 +3,7 @@ import { getAvailableAudioLane } from "./timeline.js";
 import { decodeWaveform, extractVideoTrackFrames, getVideoTrackImportFrameBudget } from "./media.js";
 import { getRemoteAssetBlob } from "./remoteAssetCache.js";
 import { getVisualInsertionHover, resolveVisualInsertion } from "./visualDropInsertion.js";
+import { getSoundEffectsCopy } from "../i18nSoundEffects.js";
 
 function getRemoteVideoImportFrameBudget(duration) {
   const seconds = Math.max(0, Number(duration) || 0);
@@ -36,6 +37,36 @@ export function createAssetDropActions(d) {
     if (asset?.type === "audio" && asset.kind === "music") track = "music";
     if (!d.canDropAssetOnTrack(asset, track)) {
       d.notify(tr("assetTrackMismatch", "请把素材拖到匹配的轨道"));
+      return;
+    }
+    if (asset.kind === "sound-effect") {
+      const { audioLane } = options;
+      const isDrop = Number.isInteger(audioLane);
+      const start = options.startTime ?? d.currentTimeRef.current;
+      const copy = getSoundEffectsCopy(d.language);
+      let blob = asset.blob;
+      if (!blob) {
+        try {
+          const response = await fetch(asset.src);
+          if (!response.ok) throw new Error(response.statusText);
+          blob = await response.blob();
+          if (!blob.size) throw new Error("Empty sound effect");
+        } catch {
+          d.notify(copy.unavailable);
+          return;
+        }
+      }
+      if (epoch !== d.projectEpoch?.current) return;
+      const { trackLocks, trackVisibility } = d.audioDropTracksRef.current;
+      if (trackLocks.audio || trackVisibility.audio === false) return;
+      d.checkpointHistory();
+      d.pauseForTimelineEdit();
+      const segment = d.replaceAudio(blob, asset.duration, asset.peaks, copy.added, {
+        start, name: asset.name, sourceKind: asset.kind, assetId: asset.id, seekToStart: !isDrop,
+        getLane: (segments) => getAvailableAudioLane(segments, { start, duration: asset.duration }, trackLocks, trackVisibility, audioLane),
+      });
+      d.revealAudioSegment(segment.id, isDrop);
+      d.notify(copy.added);
       return;
     }
     const isRemoteVisual = (track === "image" || track === "overlay") && asset?.src && !asset.blob && /^https?:/i.test(asset.src);
@@ -153,7 +184,7 @@ export function createAssetDropActions(d) {
         return;
       }
       const dropped = Number.isInteger(options.audioLane);
-      d.replaceAudio(decoded.normalizedBlob || asset.blob, decoded.duration, decoded.peaks, tr("audioDroppedOnVoiceTrack", "音频已拖入配音轨"), {
+      const segment = d.replaceAudio(decoded.normalizedBlob || asset.blob, decoded.duration, decoded.peaks, tr("audioDroppedOnVoiceTrack", "音频已拖入配音轨"), {
         seekToStart: !dropped,
         getLane: segments => getAvailableAudioLane(
           segments, { start: dropStart ?? d.currentTimeRef.current, duration: decoded.duration }, trackLocks, trackVisibility, options.audioLane,
@@ -163,6 +194,7 @@ export function createAssetDropActions(d) {
         name: asset.name,
         start: dropStart,
       });
+      if (dropped && segment) d.revealAudioSegment?.(segment.id, true);
       d.setSelectedTrack("audio");
       d.notify(tr("audioDroppedOnVoiceTrack", "音频已拖入配音音频轨"));
       return;

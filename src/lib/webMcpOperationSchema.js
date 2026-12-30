@@ -1,14 +1,34 @@
+import { RELIGHT_PROPERTY_SCHEMA } from "./relightCommand.js";
+import { MASK_TRANSITION_IDS } from "./maskTransitions.js";
+import { TIMELINE_EFFECT_IDS } from "./timelineEffects.js";
+import { isFaceEffect } from "./faceEffectKinds.js";
 import { CAPTION_FONT_CATALOG } from "./captionFonts.js";
 import { AUDIO_SPATIAL_EFFECTS } from "./audioSpatialEffects.js";
 import { MAX_TIMELINE_DURATION_SECONDS, MIN_VISUAL_SEGMENT_SECONDS } from "../config/editor.js";
 import { MAX_TIMELINE_MARKER_SECONDS, TIMELINE_MARKER_COLORS, TIMELINE_MARKER_TYPES } from "./timelineMarkers.js";
 
+export const CAPTION_STYLE_PROPERTY_SCHEMA = Object.freeze({
+  fontId: { type: "string", enum: CAPTION_FONT_CATALOG.map((font) => font.id) },
+  captionSize: { type: "number", minimum: 12, maximum: 42 },
+  ...Object.fromEntries(["textColor", "backgroundColor", "borderColor", "textStrokeColor"].map((key) => [key, { type: "string", pattern: "^#[0-9a-fA-F]{6}$" }])),
+  ...Object.fromEntries(Object.entries({ backgroundOpacity: 1, shadowOpacity: 1, textStrokeWidth: 6, borderWidth: 8, radius: 28, paddingX: 52, paddingY: 32 })
+    .map(([key, maximum]) => [key, { type: "number", minimum: 0, maximum }])),
+  effect: { type: "string", enum: ["normal", "neon"] },
+});
+
+export const PROJECT_TRANSITION_IDS = Object.freeze(["none", "fade", "zoom", "flash", "wipe-left", "wipe-up", "blur", "split", "glitch", ...MASK_TRANSITION_IDS]);
+// Face attachments require interactive tracking before export.
+export const AUTOMATIC_EFFECT_IDS = Object.freeze(TIMELINE_EFFECT_IDS.filter(id => !isFaceEffect({ effect: id })));
 const id = { type: "string", minLength: 1, maxLength: 256 };
 const time = { type: "number", minimum: 0, maximum: MAX_TIMELINE_DURATION_SECONDS };
+const sourceTime = { type: "number", minimum: 0, maximum: Number.MAX_SAFE_INTEGER };
 const duration = { ...time, minimum: MIN_VISUAL_SEGMENT_SECONDS };
 const index = { type: "integer", minimum: 0, maximum: 500 };
 const layer = { type: "integer", minimum: 1, maximum: 1000 };
 const muted = { type: "boolean" };
+const timedTrack = { type: "string", enum: ["audio", "music", "overlays", "stickers", "caption", "sticker"] };
+const scope = { type: "string", enum: ["default", "current"] };
+const captionScopeRule = { if: { properties: { scope: { const: "current" } } }, then: { required: ["clipId"] }, else: { not: { required: ["clipId"] } } };
 const transform = {
   type: "object", additionalProperties: false,
   properties: {
@@ -66,9 +86,7 @@ export const WEB_MCP_OPERATION_SCHEMA = {
     operation("caption.configure", { clipId: id, settings: CAPTION_SETTINGS_SCHEMA, placement: objectPatch({ x: number(0, 100), y: number(0, 100) }) }, ["clipId"]),
     operation("audio.configure", { clipId: id, settings: AUDIO_SETTINGS_SCHEMA }, ["clipId", "settings"]),
     operation("sticker.configure", { clipId: id, settings: STICKER_SETTINGS_SCHEMA }, ["clipId", "settings"]),
-    operation("timed.move", { clipId: id, start: time, track: { type: "string", enum: ["audio", "caption", "sticker"] } }, ["clipId", "start"]),
     operation("clip.link_visual", { clipId: id, visualClipId: { anyOf: [id, { type: "null" }] } }, ["clipId", "visualClipId"]),
-    operation("clip.delete", { clipId: id, track: { type: "string", enum: ["audio", "caption", "sticker"] } }, ["clipId", "track"]),
     operation("audio.replace_media", { clipId: id, resultId: id }, ["clipId", "resultId"]),
     operation("caption.add", { clipId: id, text: { type: "string", maxLength: 20000 }, start: time, end: time, audioClipId: id, visualClipId: id }, ["clipId", "text", "start", "end"]),
     operation("caption.update", { clipId: id, text: { type: "string", maxLength: 20000 }, start: time, end: time }, ["clipId"]),
@@ -76,21 +94,44 @@ export const WEB_MCP_OPERATION_SCHEMA = {
     operation("caption.unlink_audio", { clipId: id }, ["clipId"]),
     operation("caption.delete", { clipId: id }, ["clipId"]),
     {
+      ...operation("caption.set_style", { scope, clipId: id, style: { type: "object", additionalProperties: false, minProperties: 1, properties: CAPTION_STYLE_PROPERTY_SCHEMA } }, ["scope", "style"]),
+      allOf: [captionScopeRule],
+    },
+    {
+      ...operation("caption.set_position", { scope, clipId: id, placement: {
+        type: "object", additionalProperties: false, properties: { x: { type: "number", minimum: 10, maximum: 90 }, y: { type: "number", minimum: 10, maximum: 90 } }, required: ["x", "y"],
+      } }, ["scope", "placement"]),
+      allOf: [captionScopeRule],
+    },
+    operation("caption.sync_position", { clipId: id }, ["clipId"]),
+    operation("timed.move", { track: timedTrack, clipId: id, start: time, layer }, ["clipId", "start"]),
+    operation("timed.resize", { track: timedTrack, clipId: id, start: time, duration }, ["track", "clipId", "duration"]),
+    operation("timed.trim", { track: { type: "string", enum: ["audio", "music", "overlays"] }, clipId: id, sourceIn: sourceTime, sourceOut: sourceTime }, ["track", "clipId", "sourceIn", "sourceOut"]),
+    operation("clip.delete", { track: timedTrack, clipId: id }, ["track", "clipId"]),
+    operation("project.split_screen", { clipIds: { type: "array", minItems: 2, maxItems: 100, uniqueItems: true, items: id }, layout: { type: "string", enum: ["columns", "rows", "grid"] }, time }, ["clipIds", "layout", "time"]),
+    operation("overlay.sync_reference", { clipId: id, referenceClipId: id, targetTime: time, referenceTime: time }, ["clipId", "referenceClipId", "targetTime", "referenceTime"]),
+    operation("overlay.set_transform", { clipId: id, transform: { ...transform, minProperties: 1 } }, ["clipId", "transform"]),
+    operation("project.set_ratio", { ratio: { type: "string", enum: ["16:9", "9:16", "1:1", "4:5"] } }, ["ratio"]),
+    operation("project.set_fit", { fitMode: { type: "string", enum: ["contain", "cover"] } }, ["fitMode"]),
+    {
       ...operation("clip.set_property", { clipId: id, property: { type: "string", enum: ["volume", "fadeIn", "fadeOut"] }, value: { type: "number", minimum: 0, maximum: 1800 } }, ["clipId", "property", "value"]),
       allOf: [{ if: { properties: { property: { const: "volume" } } }, then: { properties: { value: { maximum: 4 } } } }],
     },
+    operation("clip.set_relight", { clipId: id, enabled: { type: "boolean" }, quality: { type: "string", enum: ["fast", "balanced", "quality"] }, light: { type: "object", additionalProperties: false, minProperties: 1, properties: RELIGHT_PROPERTY_SCHEMA } }, ["clipId"]),
+    operation("clip.set_speed", { clipId: id, speed: { type: "number", minimum: 0.25, maximum: 4 } }, ["clipId", "speed"]),
     operation("clip.set_muted", { clipId: id, muted }, ["clipId", "muted"]),
     operation("marker.add", marker, ["markerId", "time"]),
     operation("marker.update", marker, ["markerId"]),
     operation("marker.delete", { markerId: marker.markerId }, ["markerId"]),
     operation("visual.replace_media", { clipId: id, resultId: id }, ["clipId", "resultId"]),
     operation("visual.configure", { clipId: id, settings: VISUAL_SETTINGS_SCHEMA }, ["clipId", "settings"]),
-    operation("transition.set", { clipId: id, transitionId: { type: "string", enum: ["none", "fade", "zoom", "flash", "wipe-left", "wipe-up", "blur", "split", "glitch"] }, duration: number(0.01, 2) }, ["clipId", "transitionId"]),
+    operation("transition.set", { clipId: id, transitionId: { type: "string", enum: PROJECT_TRANSITION_IDS }, duration: number(0.01, MAX_TIMELINE_DURATION_SECONDS) }, ["clipId", "transitionId"]),
+    operation("effect.add", { clipId: id, effect: { type: "string", enum: AUTOMATIC_EFFECT_IDS }, start: time, duration: number(0.1, MAX_TIMELINE_DURATION_SECONDS), intensity: number(0, 1) }, ["clipId", "effect", "start", "duration", "intensity"]),
     operation("visual.split", { clipId: id, at: duration, rightClipId: id }, ["clipId", "at", "rightClipId"]),
     operation("visual.delete", { clipId: id }, ["clipId"]),
     operation("visual.duplicate", { clipId: id, newClipId: id, atIndex: index }, ["clipId", "newClipId"]),
     operation("visual.reorder", { clipId: id, toIndex: index }, ["clipId", "toIndex"]),
-    operation("visual.trim", { clipId: id, sourceIn: time, sourceOut: time }, ["clipId", "sourceIn", "sourceOut"]),
+    operation("visual.trim", { clipId: id, sourceIn: sourceTime, sourceOut: sourceTime }, ["clipId", "sourceIn", "sourceOut"]),
     {
       ...operation("visual.insert", { clipId: id, sourceClipId: id, assetId: id, atIndex: index, duration }, ["clipId", "atIndex"]),
       oneOf: [{ required: ["sourceClipId"] }, { required: ["assetId"] }],

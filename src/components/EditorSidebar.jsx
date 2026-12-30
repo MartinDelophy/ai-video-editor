@@ -1,11 +1,21 @@
 import { useCallback, useLayoutEffect, useRef, useState } from "react";
 import { CaretDown, CaretUp } from "@phosphor-icons/react";
 import { COMPACT_WORKSPACE_QUERY, TOOL_RAIL } from "../config/editor.js";
+import { SPECIAL_EFFECTS_LABELS } from "../i18nEffectClips.js";
+import { TimelineEffectCatalog } from "./TimelineEffects.jsx";
+import { templateCopy } from "../i18nTemplates.js";
+import { TemplateLibrary } from "./TemplateLibrary.jsx";
+import { createEffectClip } from "../lib/timelineEffects.js";
 import { MediaPanel, ToolPanel } from "./panels.jsx";
 import { PluginCatalogPanel } from "./GenerationPlugins.jsx";
 
 export function EditorSidebar({ model: d }) {
   const toolRailRef = useRef(null);
+  const toolLabel = (id, label) => {
+    if (id === "specialEffects") return SPECIAL_EFFECTS_LABELS[d.activeLanguage] || SPECIAL_EFFECTS_LABELS.en;
+    if (id === "templates") return templateCopy(d.activeLanguage).title;
+    return d.t(id, label);
+  };
   const [visibleRows, setVisibleRows] = useState(0);
   const [atEnd, setAtEnd] = useState(false);
   const updateRailDirection = useCallback(() => {
@@ -69,9 +79,9 @@ export function EditorSidebar({ model: d }) {
               type="button"
               key={id}
               data-tool={id}
-              title={d.t(id, label)}
+              title={toolLabel(id, label)}
               aria-pressed={d.activeTool === id}
-              aria-label={d.t(id, label)}
+              aria-label={toolLabel(id, label)}
               onClick={() => {
                 d.selectTool(id);
                 if (window.matchMedia?.(COMPACT_WORKSPACE_QUERY).matches) {
@@ -81,7 +91,7 @@ export function EditorSidebar({ model: d }) {
               }}
             >
               <Icon size={23} />
-              <span>{d.t(id, label)}</span>
+              <span>{toolLabel(id, label)}</span>
             </button>
           ))}
         </aside>
@@ -135,6 +145,9 @@ export function EditorSidebar({ model: d }) {
             applyAssetToTrack={d.applyAssetToTrack}
             closeMobilePanel={() => d.setMobilePanel?.("")}
             mobilePanelOpen={d.mobilePanel === "tools"}
+            soundAddDisabled={d.trackLocks.audio || d.trackVisibility.audio === false}
+            isPlaying={d.isPlaying}
+            pauseForTimelineEdit={d.pauseForTimelineEdit}
             language={d.activeLanguage}
             generationPlugins={d.generationPlugins}
             onGeneratedVector={d.handleGeneratedVector}
@@ -144,13 +157,26 @@ export function EditorSidebar({ model: d }) {
               if (window.matchMedia?.(COMPACT_WORKSPACE_QUERY).matches) d.setMobilePanel?.("inspector");
             }}
           />
+        ) : d.activeTool === "specialEffects" ? (
+          <TimelineEffectCatalog
+            selectedEffect={d.effectClips.find((clip) => clip.id === d.selectedEffectClipId)?.effect}
+            language={d.activeLanguage}
+            onAdd={(effect) => {
+              if (d.trackLocks?.effects) return;
+              const clip = createEffectClip(effect, d.currentTime);
+              d.setEffectClips((items) => [...items, clip]);
+              d.setSelectedEffectClipId(clip.id);
+              d.setSelectedTrack("effects");
+              d.setMobilePanel?.("inspector");
+            }}
+          />
+        ) : d.activeTool === "templates" ? (
+          <TemplateLibrary language={d.activeLanguage} selected={d.selectedTemplateId} onSelect={d.selectTemplate} />
         ) : d.activeTool === "plugins" ? (
           <PluginCatalogPanel
             language={d.activeLanguage}
             plugins={d.generationPlugins}
-            onOpenInspector={() => {
-              if (window.matchMedia?.(COMPACT_WORKSPACE_QUERY).matches) d.setMobilePanel?.("inspector");
-            }}
+            onOpenInspector={d.showPluginInspector}
           />
         ) : (
           <ToolPanel
@@ -199,18 +225,18 @@ export function EditorSidebar({ model: d }) {
             audioBlob={d.audioBlob}
             audioDuration={d.audioDuration}
             sourceAudioBlob={d.sourceAudioBlob}
+            sourceAudioVolume={d.sourceAudioVolume}
+            setSourceAudioVolume={d.setSourceAudioVolume}
+            musicVolume={d.musicVolume}
+            setMusicVolume={d.setMusicVolume}
             sourceAudioName={d.sourceAudioName}
             sourceAudioDuration={d.sourceAudioDuration}
-            sourceAudioVolume={d.sourceAudioVolume}
-            sourceAudioLinked={d.sourceAudioLinked}
-            setSourceAudioVolume={d.setSourceAudioVolume}
             clearSourceAudioTrack={d.clearSourceAudioTrack}
             generateCaptionsFromSourceAudio={d.generateCaptionsFromSourceAudio}
             isGeneratingCaptions={d.status === "captioning"}
             automaticCaptionProgress={d.status === "captioning" ? d.progress : 0}
-            separateSourceVocals={d.separateSourceVocals}
             selectedAudioToolTarget={d.selectedAudioToolTarget}
-            separateSelectedAudioVocals={d.separateSelectedAudioVocals}
+            audioWorkspace={d.audioWorkspace}
             vocalSeparationJob={d.vocalSeparationJob}
             hasVisual={Boolean(d.previewVisualSrc)}
             visualType={d.previewVisualType}
@@ -222,12 +248,11 @@ export function EditorSidebar({ model: d }) {
             speech={d.speech}
             anna={d.anna}
             setSmartMode={d.setSmartMode}
+            onMontageTemplate={d.onMontageTemplate}
             openMobileInspector={() => d.setMobilePanel?.("inspector")}
             musicBlob={d.musicBlob}
             musicName={d.musicName}
             musicDuration={d.musicDuration}
-            musicVolume={d.musicVolume}
-            setMusicVolume={d.setMusicVolume}
             clearMusicTrack={d.clearMusicTrack}
             selectedVoice={d.selectedVoice}
             downloadBlob={d.downloadBlob}

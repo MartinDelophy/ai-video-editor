@@ -39,6 +39,7 @@ function createSnapshot(d) {
     ratioId: d.ratioId,
     selectedFilterId: d.selectedFilterId,
     selectedTransitionId: d.selectedTransitionId,
+    effectClips: structuredClone(d.effectClips || []),
     stickerSegments: cloneItems(d.stickerSegments),
     timelineMarkers: normalizeTimelineMarkers(d.timelineMarkers),
     selectedStickerId: d.selectedStickerId,
@@ -59,6 +60,7 @@ function createSnapshot(d) {
     sourceAudioPeaks: d.sourceAudioPeaks,
     sourceAudioVolume: d.sourceAudioVolume,
     sourceAudioAutoDuck: d.sourceAudioAutoDuck,
+    sourceAudioFades: d.sourceAudioFades || {},
     sourceAudioStart: d.sourceAudioStart,
     sourceAudioAssetId: d.sourceAudioAssetId,
     sourceAudioLinked: d.sourceAudioLinked,
@@ -103,6 +105,7 @@ export function createEditorSnapshotSignature(snapshot) {
       filter: snapshot.selectedFilterId,
       transition: snapshot.selectedTransitionId,
     },
+    effects: snapshot.effectClips,
     stickers: snapshot.stickerSegments,
     timelineMarkers: snapshot.timelineMarkers ?? [],
     selectedStickerId: snapshot.selectedStickerId,
@@ -121,6 +124,7 @@ export function createEditorSnapshotSignature(snapshot) {
       duration: snapshot.sourceAudioDuration,
       volume: snapshot.sourceAudioVolume,
       autoDuck: snapshot.sourceAudioAutoDuck,
+      fades: snapshot.sourceAudioFades,
       start: snapshot.sourceAudioStart,
       assetId: snapshot.sourceAudioAssetId,
       linked: snapshot.sourceAudioLinked,
@@ -182,6 +186,7 @@ function restoreSnapshot(snapshot, d) {
   if (snapshot.ratioId) d.setRatioId?.(snapshot.ratioId);
   d.setSelectedFilterId(snapshot.selectedFilterId);
   d.setSelectedTransitionId(snapshot.selectedTransitionId);
+  d.setEffectClips(structuredClone(snapshot.effectClips || []));
   d.setStickerSegments(cloneItems(snapshot.stickerSegments));
   d.setTimelineMarkers?.(normalizeTimelineMarkers(snapshot.timelineMarkers));
   d.setSelectedStickerId(snapshot.selectedStickerId);
@@ -209,6 +214,7 @@ function restoreSnapshot(snapshot, d) {
   d.setSourceAudioPeaks(snapshot.sourceAudioPeaks);
   d.setSourceAudioVolume(snapshot.sourceAudioVolume);
   d.setSourceAudioAutoDuck(snapshot.sourceAudioAutoDuck || null);
+  d.setSourceAudioFades(snapshot.sourceAudioFades || {});
   d.setSourceAudioStart(snapshot.sourceAudioStart);
   d.setSourceAudioAssetId(snapshot.sourceAudioAssetId || "");
   d.setSourceAudioLinked(snapshot.sourceAudioLinked !== false);
@@ -252,6 +258,7 @@ export function useEditorHistory(d) {
     ratioId: d.ratioId,
     selectedFilterId: d.selectedFilterId,
     selectedTransitionId: d.selectedTransitionId,
+    effectClips: d.effectClips,
     stickerSegments: d.stickerSegments,
     timelineMarkers: d.timelineMarkers,
     selectedStickerId: d.selectedStickerId,
@@ -272,6 +279,7 @@ export function useEditorHistory(d) {
     sourceAudioPeaks: d.sourceAudioPeaks,
     sourceAudioVolume: d.sourceAudioVolume,
     sourceAudioAutoDuck: d.sourceAudioAutoDuck,
+    sourceAudioFades: d.sourceAudioFades,
     sourceAudioStart: d.sourceAudioStart,
     sourceAudioAssetId: d.sourceAudioAssetId,
     sourceAudioLinked: d.sourceAudioLinked,
@@ -284,11 +292,11 @@ export function useEditorHistory(d) {
     d.captionsEnabled, d.visualSegments, d.visualOverlaySegments, d.imageSrc,
     d.imageName, d.imageMeta, d.visualType, d.imageDuration, d.imageClipCount,
     d.fitMode, d.ratioId, d.selectedFilterId, d.selectedTransitionId, d.stickerSegments,
-    d.timelineMarkers, d.selectedStickerId, d.audioSegments, d.timelineHorizon,
+    d.effectClips, d.timelineMarkers, d.selectedStickerId, d.audioSegments, d.timelineHorizon,
     d.musicBlob, d.musicSegments, d.musicStart, d.musicUrl, d.musicName,
     d.musicDuration, d.musicPeaks, d.musicVolume, d.sourceAudioBlob,
     d.sourceAudioUrl, d.sourceAudioName, d.sourceAudioDuration, d.sourceAudioPeaks,
-    d.sourceAudioVolume, d.sourceAudioAutoDuck, d.sourceAudioStart, d.sourceAudioAssetId,
+    d.sourceAudioVolume, d.sourceAudioAutoDuck, d.sourceAudioFades, d.sourceAudioStart, d.sourceAudioAssetId,
     d.sourceAudioLinked, d.trackVisibility, d.trackLocks, d.userAssets,
   ]);
   const signature = useMemo(() => createEditorSnapshotSignature(contentSnapshot), [contentSnapshot]);
@@ -364,6 +372,16 @@ export function useEditorHistory(d) {
     if (pendingRef.current) pendingRef.current = latest;
     else historyRef.current = { ...historyRef.current, current: latest };
   }, [contentSnapshot]);
+
+  useEffect(() => {
+    // Refresh runtime media in place without adding an undo step, resetting
+    // the edit debounce, or discarding the redo branch.
+    const latest = latestSnapshotRef.current;
+    if (createEditorSnapshotSignature(historyRef.current.current) === signature) {
+      historyRef.current = { ...historyRef.current, current: latest };
+    }
+    if (pendingRef.current && createEditorSnapshotSignature(pendingRef.current) === signature) pendingRef.current = latest;
+  }, [contentSnapshot, signature]);
 
   useEffect(() => () => window.clearTimeout(timerRef.current), []);
 

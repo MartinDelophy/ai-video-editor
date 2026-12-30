@@ -211,6 +211,19 @@ export function buildSpeechCutReview(snapshot, runtime, candidates, rippleEditin
   if (rippleEditing) {
     const locks = project.trackLocks || {};
     const { fixedAudio } = plan;
+    // Effect keyframes are indexed by source-local seconds. Each surviving
+    // piece keeps its original phase, even if several cuts cross one effect.
+    // Project markers stay on their absolute clock, like manual ripple edits.
+    if (!locks.effects && project.effectClips?.length) {
+      next.effectClips = project.effectClips.flatMap(clip => {
+        const from = Number(clip.start) || 0;
+        return retainedRanges(from, from + clip.duration, cuts).map(({ start, end }, i) => {
+          if (end - start < 0.1 - EPS) fail("pauseComplexOverlap");
+          return { ...clip, id: i ? crypto.randomUUID() : clip.id, start: plan.clock(start), duration: end - start,
+            sourceOffset: (clip.sourceOffset || 0) + (start - from) };
+        });
+      });
+    }
     for (const [key, locked] of [["audioSegments", false], ["visualOverlaySegments", locks.overlay], ["stickerSegments", locks.sticker], ["musicSegments", locks.music]]) {
       next[key] = (project[key] || []).flatMap((clip) => {
         if (locked || key === "audioSegments" && fixedAudio.has(clip.id)) return [clip];

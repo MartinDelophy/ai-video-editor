@@ -1,0 +1,156 @@
+.chatcut-export-plan {
+  display: grid;
+  gap: 8px;
+  padding: 12px;
+  border: 1px solid #31545b;
+  border-radius: 10px;
+}
+.chatcut-export-plan button {
+  padding: 8px;
+  border: 0;
+  border-radius: 7px;
+  background: #24d8cb;
+  color: #062526;
+  cursor: pointer;
+}
+.chatcut-montage-strategy {
+  display: flex;
+  align-items: center;
+  align-self: flex-start;
+  gap: 8px;
+  margin: 6px 14px;
+  padding: 3px 5px 3px 9px;
+  max-width: calc(100% - 28px);
+  border: 1px solid #3c5363;
+  border-radius: 7px;
+  background: #172833;
+  color: #d2e7ef;
+  font-size: 12px;
+}
+.chatcut-montage-strategy button {
+  display: grid;
+  place-items: center;
+  padding: 4px;
+  color: inherit;
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+}
+.chatcut-montage-strategy button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.montage-templates {
+  padding: 6px 4px 18px;
+  color: #dce9ed;
+}
+.montage-back {
+  display: flex;
+  margin-bottom: 12px;
+  gap: 7px;
+  align-items: center;
+  background: transparent;
+  border: 0;
+  color: #a5bbc4;
+  cursor: pointer;
+}
+.montage-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.montage-card {
+  display: flex;
+  flex-direction: column;
+  text-align: left;
+  gap: 7px;
+  padding: 9px;
+  background: #121e25;
+  border: 1px solid #2c3b44;
+  border-radius: 13px;
+  color: #e2edf0;
+  cursor: pointer;
+  min-width: 0;
+  overflow: hidden;
+}
+.montage-card:hover,
+.montage-card:focus-visible {
+  border-color: var(--montage-color, #48cbb5);
+  box-shadow: 0 4px 18px #0003;
+}
+.montage-card strong {
+  font-size: 13px;
+}
+.montage-card small {
+  font-size: 10px;
+  color: #90a6b1;
+  line-height: 1.5;
+}
+.montage-preview {
+  position: relative;
+  aspect-ratio: 16/10;
+  border-radius: 8px;
+  overflow: hidden;
+  width: 100%;
+  background: #0c141b;
+}
+.montage-preview video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.montage-preview span {
+  position: absolute;
+  bottom: 5px;
+  left: 5px;
+  font-size: 9px;
+  padding: 3px 5px;
+  background: #081017b8;
+  border-radius: 4px;
+  color: #cadde5;
+}
+.montage-templates {
+  overflow-y: auto;
+  min-height: 0;
+  height: 100%;
+  scrollbar-width: thin;
+  scrollbar-color: #45606b transparent;
+}
+.chatcut-generation-actions {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  padding-right: 12px;
+}
+.chatcut-generation-actions > button {
+  border: 1px solid #34525b;
+  background: #14252e;
+  color: #b8d8df;
+  padding: 7px 10px;
+  border-radius: 7px;
+  cursor: pointer;
+  font-size: 11px;
+}
+.chatcut-music-composer {
+  max-height: 45vh;
+  overflow: auto;
+}
+.montage-custom {
+  min-height: 90px;
+  justify-content: center;
+}
+.montage-card-effects {
+  font-size: 10px;
+  color: #b9a5e4;
+  line-height: 1.4;
+}
+.chatcut-music-composer > button {
+  float: right;
+  background: transparent;
+  color: inherit;
+  border: 0;
+  cursor: pointer;
+}
+.montage-custom small {
+  overflow-wrap: anywhere;
+}

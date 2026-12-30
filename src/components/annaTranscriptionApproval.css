@@ -1,0 +1,18 @@
+.anna-transcription-approval {
+  margin: auto;
+  padding: 22px;
+  width: min(400px, calc(100vw - 32px));
+  background: #192127;
+  color: #eff7fa;
+  border: 1px solid #3d4e58;
+  border-radius: 14px;
+  overflow-wrap: anywhere;
+  box-shadow: 0 15px 60px #03080c66;
+}
+.anna-transcription-approval::backdrop { background: #040a12a8; }
+.anna-transcription-approval h2 { font-size: 17px; margin: 0; }
+.anna-transcription-approval p { font-size: 13px; line-height: 1.6; color: #c0d0da; }
+.anna-transcription-approval .anna-asr-source { color: #64eade; font-variant-numeric: tabular-nums; }
+.anna-transcription-approval footer { display: flex; gap: 10px; justify-content: flex-end; margin-top: 20px; }
+.anna-transcription-approval button { padding: 9px 13px; border: none; border-radius: 8px; cursor: pointer; background: #34404b; color: #eff7fa; }
+.anna-transcription-approval button.panel-primary { background: #62e8da; color: #0a2224; width: auto; }

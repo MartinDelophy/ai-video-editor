@@ -34,12 +34,13 @@ function atempoChain(rate) {
 
 function assertSupportedProject(project) {
   const unsupported = [];
+  if ((project.effectClips || []).length) unsupported.push("timeline effects (use browser export)");
   if ((project.captionSegments || []).some((item) => !item.hidden)) unsupported.push("captions");
   if ((project.stickerSegments || []).length) unsupported.push("stickers");
   if ((project.visualOverlaySegments || []).length) unsupported.push("overlays");
   if (project.trackVisibility?.source !== false && (project.sourceAudioSegments || []).length) unsupported.push("source audio");
   if ((project.visualSegments || []).some((item) => item.transition?.id && item.transition.id !== "none")) unsupported.push("transitions");
-  if ((project.visualSegments || []).some((item) => item.keyframes?.length || item.mask?.type || item.filter || item.effects?.length || item.vision || item.speedCurve?.enabled || item.glitch?.enabled || item.beatShake?.enabled || !isColorGradeNeutral(item.colorGrade) || JSON.stringify(normalizeVisualTransform(item.baseTransform)) !== JSON.stringify(normalizeVisualTransform()))) unsupported.push("visual effects");
+  if (project.effectClips?.length || (project.visualSegments || []).some((item) => item.splitScreenRect || item.cinematicDepth?.enabled || item.keyframes?.length || item.mask?.type || item.filter || item.effects?.length || item.vision || item.speedCurve?.enabled || item.glitch?.enabled || item.beatShake?.enabled || !isColorGradeNeutral(item.colorGrade) || JSON.stringify(normalizeVisualTransform(item.baseTransform)) !== JSON.stringify(normalizeVisualTransform()))) unsupported.push("visual effects");
   if ((project.visualSegments || []).some(item => item.type === "video" && item.muted !== true && item.sourceAudioDisabled !== true)) unsupported.push("embedded video audio");
   const audibleClips = [...(project.visualSegments || []), ...(project.audioSegments || []), ...(project.musicSegments || [])];
   if (audibleClips.some(item => item.spatialEffect && item.spatialEffect !== "original" && (item.spatialAmount ?? 1) > 0)) unsupported.push("spatial audio");

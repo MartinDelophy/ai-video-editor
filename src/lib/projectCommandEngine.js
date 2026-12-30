@@ -3,7 +3,13 @@ import { normalizeVisualTransform } from "./visualEffects.js";
 import { normalizeColorGrade } from "./colorGrade.js";
 import { normalizeGlitch } from "./glitchEffect.js";
 import { normalizeBeatShake } from "./beatShakeEffect.js";
-import { VISUAL_SETTINGS_SCHEMA, CAPTION_SETTINGS_SCHEMA, AUDIO_SETTINGS_SCHEMA, STICKER_SETTINGS_SCHEMA } from "./webMcpOperationSchema.js";
+import { MAX_TIMELINE_DURATION_SECONDS } from "../config/editor.js";
+import { normalizeEffectClips } from "./timelineEffects.js";
+import { DEFAULT_CLICK_RIPPLE_EFFECT } from "./clickRippleEffect.js";
+import { AUTOMATIC_EFFECT_IDS, PROJECT_TRANSITION_IDS, CAPTION_STYLE_PROPERTY_SCHEMA, VISUAL_SETTINGS_SCHEMA, CAPTION_SETTINGS_SCHEMA, AUDIO_SETTINGS_SCHEMA, STICKER_SETTINGS_SCHEMA } from "./webMcpOperationSchema.js";
+import { isMaskTransition } from "./maskTransitions.js";
+import { applySplitScreenLayout, applyReferenceFrameSync } from "./visualLayoutCommands.js";
+import { applyRelightPatch } from "./relightCommand.js";
 import { MAX_TIMELINE_MARKER_SECONDS, TIMELINE_MARKER_COLORS, TIMELINE_MARKER_TYPES, normalizeTimelineMarkers } from "./timelineMarkers.js";
 import { getCaptionTimeline, getTimedSegmentsEnd } from "./timeline.js";
 
@@ -11,6 +17,40 @@ export const PROJECT_COMMAND_SCHEMA_VERSION = 1;
 
 const COMMAND_STATE_KEY = "commandState";
 const MIN_TIMED_CAPTION_SECONDS = 0.2;
+
+const TIMED_COLLECTIONS = Object.freeze({ audio: "audioSegments", music: "musicSegments", overlay: "visualOverlaySegments", overlays: "visualOverlaySegments", sticker: "stickerSegments", stickers: "stickerSegments" });
+
+function invalidArgument(message) {
+  throw Object.assign(new Error(message), { code: "INVALID_ARGUMENT" });
+}
+
+function timedClip(project, operation) {
+  const key = TIMED_COLLECTIONS[operation.track];
+  if (!key) throw Object.assign(new Error(`Unsupported timed track: ${operation.track}`), { code: "UNSUPPORTED_TRACK" });
+  return findById(project[key], operation.clipId, "Timed clip");
+}
+
+function shiftCaptionWords(words, delta, start, end) {
+  return words.flatMap((word) => {
+    if (!word || typeof word !== "object" || !Number.isFinite(word.start) || !Number.isFinite(word.end) || word.end <= word.start) return [];
+    const wordStart = Math.max(start, word.start + delta);
+    const wordEnd = Math.min(end, word.end + delta);
+    return wordEnd > wordStart ? [{ ...word, start: wordStart, end: wordEnd }] : [];
+  });
+}
+
+function updateLinkedCaptionTiming(project, audioId, delta, end, lowerBound) {
+  project.captionSegments = (project.captionSegments || []).map((caption) => {
+    if (caption.audioSegmentId !== audioId) return caption;
+    const shiftedStart = (Number(caption.start) || 0) + delta;
+    const start = finiteNonNegative(lowerBound === undefined ? shiftedStart : Math.max(lowerBound, shiftedStart), "caption start");
+    const captionEnd = Math.min(end ?? Infinity, finiteNonNegative(Math.max(0, (Number(caption.end) || 0) + delta), "caption end"));
+    requireCaptionRange(start, captionEnd);
+    return { ...caption, start, end: captionEnd,
+      ...(Array.isArray(caption.words) ? { words: shiftCaptionWords(caption.words, delta, start, captionEnd) } : {}),
+    };
+  });
+}
 
 function failure(code, message, operationId = "") {
   return { ok: false, code, message, ...(operationId ? { operationId } : {}) };
@@ -89,12 +129,23 @@ function replaceTimedGroup(project, group) {
 }
 function moveTimed(project, operation) {
   const { track, clip } = findClipMatch(project, operation.clipId);
-  if (operation.track && ({ caption: "captions", sticker: "stickers" }[operation.track] || operation.track) !== track) throw Object.assign(new Error("Mismatched timed track"), { code: "UNSUPPORTED_TRACK" });
+  const requested = { overlay: "overlays", caption: "captions", sticker: "stickers" }[operation.track] || operation.track;
+  if (requested && requested !== track) throw Object.assign(new Error("Mismatched timed track"), { code: "UNSUPPORTED_TRACK" });
+  if (operation.layer !== undefined) {
+    if (!["audio", "overlays"].includes(track) || !Number.isInteger(operation.layer) || operation.layer < 1 || operation.layer > 1000) invalidArgument("Invalid audio lane or overlay layer");
+    if (track === "audio") clip.lane = operation.layer - 1;
+    else clip.layer = operation.layer;
+  }
+  if (["overlays", "music"].includes(track)) {
+    clip.start = finiteNonNegative(operation.start, "start");
+    return;
+  }
   const delta = finiteNonNegative(operation.start, "start") - (Number(clip.start) || 0);
   if (!delta) return;
-  const group = timedGroup(project, clip.id).map(item => ({ ...item, start: finiteNonNegative((item.start || 0) + delta, "start"), ...(Number.isFinite(item.end) ? { end: finiteNonNegative(item.end + delta, "end") } : {}) }));
+  const group = timedGroup(project, clip.id).map(item => ({ ...item, start: finiteNonNegative((item.start || 0) + delta, "start"), ...(Array.isArray(item.words) ? { words: shiftCaptionWords(item.words, delta, 0, Infinity) } : {}), ...(Number.isFinite(item.end) ? { end: finiteNonNegative(item.end + delta, "end") } : {}) }));
   if (group.some(item => (Number.isFinite(item.end) ? item.end : item.start + item.duration) > 86400)) throw Object.assign(new Error("Timed range exceeds project limit"), { code: "INVALID_RANGE" });
   replaceTimedGroup(project, rebindMovedVisualGroup(group, project.visualSegments || []));
+  if (track === "audio") project.audioDuration = getTimedSegmentsEnd(project.audioSegments);
 }
 function linkVisual(project, operation) {
   const group = timedGroup(project, operation.clipId);
@@ -127,24 +178,29 @@ function replaceAudioMedia(project, operation) {
 }
 
 function resizeTimed(project, operation) {
-  const collections = { audio: "audioSegments", sticker: "stickerSegments", overlay: "visualOverlaySegments" };
-  const key = collections[operation.track];
-  if (!key) throw Object.assign(new Error(`Unsupported timed track: ${operation.track}`), { code: "UNSUPPORTED_TRACK" });
-  const segment = findById(project[key], operation.clipId, "Timed clip");
+  if (operation.track === "audio") project.captionSegments = materializeProjectCaptionTimings(project).captionSegments;
+  const segment = timedClip(project, operation);
   const previousStart = Number(segment.start) || 0;
   const start = Object.hasOwn(operation, "start") ? finiteNonNegative(operation.start, "start") : previousStart;
   const duration = finitePositive(operation.duration, "duration");
+  const sourceBacked = ["audio", "music"].includes(operation.track) || segment.type === "video";
+  if (sourceBacked) {
+    if (segment.speedCurve?.enabled || segment.reversed || segment.reverse) throw Object.assign(new Error("Complex source timing cannot be resized"), { code: "UNSUPPORTED_TIMING" });
+    const rate = visualPlaybackRate(segment);
+    const retainedSourceDuration = Number(segment.sourceDuration) || Number(segment.duration) * rate;
+    if (duration * rate > retainedSourceDuration + 0.000001) throw Object.assign(new Error("Resize exceeds the retained source range"), { code: "SOURCE_RANGE_EXCEEDED" });
+    segment.sourceDuration = duration * rate;
+  }
   segment.start = start;
   segment.duration = duration;
+  if (Number.isFinite(segment.fadeIn)) segment.fadeIn = Math.min(segment.fadeIn, duration);
+  if (Number.isFinite(segment.fadeOut)) segment.fadeOut = Math.min(segment.fadeOut, duration);
+  if (Array.isArray(segment.keyframes)) segment.keyframes = remapKeyframes(segment.keyframes, 0, duration);
+  if (segment.propertyKeyframes) segment.propertyKeyframes = Object.fromEntries(Object.entries(segment.propertyKeyframes).map(([key, frames]) => [key, remapKeyframes(frames, 0, duration)]));
   if (operation.track === "audio") {
     const delta = start - previousStart;
-    const clipEnd = start + duration;
-    project.captionSegments = (project.captionSegments || []).map((caption) => {
-      if (caption.audioSegmentId !== segment.id) return caption;
-      const captionStart = finiteNonNegative((Number(caption.start) || 0) + delta, "caption start");
-      const captionEnd = Math.min(clipEnd, finiteNonNegative((Number(caption.end) || 0) + delta, "caption end"));
-      return { ...caption, start: Math.min(captionStart, captionEnd), end: captionEnd };
-    });
+    updateLinkedCaptionTiming(project, segment.id, delta, start + duration);
+    project.audioDuration = getTimedSegmentsEnd(project.audioSegments);
   }
 }
 
@@ -180,13 +236,17 @@ function trimVisual(project, operation) {
   materializeSourceAudioMappings(project);
   const segment = findById(project.visualSegments, operation.clipId, "Visual clip");
   if (segment.type !== "video") throw Object.assign(new Error("visual.trim currently supports video clips only"), { code: "UNSUPPORTED_MEDIA_TYPE" });
+  trimSourceRange(segment, operation);
+}
+
+function trimSourceRange(segment, operation) {
   const sourceIn = finiteNonNegative(operation.sourceIn, "sourceIn");
   const sourceOut = finiteNonNegative(operation.sourceOut, "sourceOut");
   if (sourceOut <= sourceIn) throw Object.assign(new Error("sourceOut must be after sourceIn"), { code: "INVALID_RANGE" });
   const previousSourceIn = Math.max(0, Number(segment.sourceStart) || 0);
   const previousSourceDuration = Math.max(0, Number(segment.sourceDuration) || (Number(segment.duration) || 0) * visualPlaybackRate(segment));
   const previousSourceOut = previousSourceIn + previousSourceDuration;
-  if (sourceIn < previousSourceIn || sourceOut > previousSourceOut) {
+  if (sourceIn < previousSourceIn - 1e-6 || sourceOut > previousSourceOut + 1e-6) {
     throw Object.assign(new Error(`Trim range must stay within ${previousSourceIn}-${previousSourceOut}`), { code: "SOURCE_RANGE_EXCEEDED" });
   }
   const rate = visualPlaybackRate(segment);
@@ -196,6 +256,27 @@ function trimVisual(project, operation) {
   segment.sourceDuration = sourceOut - sourceIn;
   segment.duration = duration;
   if (Array.isArray(segment.keyframes)) segment.keyframes = remapKeyframes(segment.keyframes, removedLocalTime, removedLocalTime + duration);
+  if (segment.propertyKeyframes) segment.propertyKeyframes = Object.fromEntries(Object.entries(segment.propertyKeyframes)
+    .map(([key, frames]) => [key, remapKeyframes(frames, removedLocalTime, removedLocalTime + duration)]));
+  if (Number.isFinite(segment.fadeIn)) segment.fadeIn = Math.min(segment.fadeIn, duration);
+  if (Number.isFinite(segment.fadeOut)) segment.fadeOut = Math.min(segment.fadeOut, duration);
+  return { removedLocalTime, duration };
+}
+
+function trimTimed(project, operation) {
+  if (operation.track === "audio") project.captionSegments = materializeProjectCaptionTimings(project).captionSegments;
+  const segment = timedClip(project, operation);
+  if (!["audio", "music", "overlay", "overlays"].includes(operation.track)
+    || !["audio", "music"].includes(operation.track) && segment.type !== "video") {
+    throw Object.assign(new Error("Source trimming requires audio or video media"), { code: "UNSUPPORTED_MEDIA_TYPE" });
+  }
+  if (segment.speedCurve?.enabled || segment.reversed || segment.reverse) throw Object.assign(new Error("Complex source timing cannot be trimmed"), { code: "UNSUPPORTED_TIMING" });
+  const { removedLocalTime, duration } = trimSourceRange(segment, operation);
+  if (operation.track === "audio") {
+    const start = Number(segment.start) || 0;
+    updateLinkedCaptionTiming(project, segment.id, -removedLocalTime, start + duration, start);
+    project.audioDuration = getTimedSegmentsEnd(project.audioSegments);
+  }
 }
 
 function splitVisual(project, operation) {
@@ -370,7 +451,7 @@ function insertPreparedAsset(project, operation) {
   }
   if (source.type !== "image") {
     const available = finitePositive(source.sourceDuration, "sourceDuration");
-    if (duration > available) throw Object.assign(new Error("Asset duration exceeds its source"), { code: "SOURCE_RANGE_EXCEEDED" });
+    if (duration > available + 1e-6) throw Object.assign(new Error("Asset duration exceeds its source"), { code: "SOURCE_RANGE_EXCEEDED" });
     segment.sourceDuration = duration;
   }
   if (operation.track === "visuals") {
@@ -485,8 +566,7 @@ function configureVisual(project, operation) {
 }
 
 function setTransition(project, operation) {
-  const transitions = new Set(["none", "fade", "zoom", "flash", "wipe-left", "wipe-up", "blur", "split", "glitch"]);
-  if (!transitions.has(operation.transitionId)) throw Object.assign(new Error(`Unknown transition: ${operation.transitionId}`), { code: "INVALID_TRANSITION" });
+  if (!PROJECT_TRANSITION_IDS.includes(operation.transitionId)) throw Object.assign(new Error(`Unknown transition: ${operation.transitionId}`), { code: "INVALID_TRANSITION" });
   const visuals = Array.isArray(project.visualSegments) ? project.visualSegments : [];
   const index = visuals.findIndex((clip) => clip.id === operation.clipId);
   if (index < 0) throw Object.assign(new Error(`Visual clip not found: ${operation.clipId}`), { code: "CLIP_NOT_FOUND" });
@@ -494,9 +574,10 @@ function setTransition(project, operation) {
     throw Object.assign(new Error("A transition requires a following visual clip"), { code: "INVALID_TRANSITION_TARGET" });
   }
   const maximum = index < visuals.length - 1
-    ? Math.max(0.1, Math.min(2, Number(visuals[index].duration) / 2, Number(visuals[index + 1].duration) / 2))
+    ? isMaskTransition(operation.transitionId) ? Math.max(0.1, Number(visuals[index].duration))
+      : Math.max(0.1, Math.min(2, Number(visuals[index].duration) / 2, Number(visuals[index + 1].duration) / 2))
     : 0.5;
-  const duration = Object.hasOwn(operation, "duration") ? finitePositive(operation.duration, "duration") : 0.5;
+  const duration = Object.hasOwn(operation, "duration") ? finitePositive(operation.duration, "duration") : Math.min(0.5, maximum);
   if (duration > maximum) throw Object.assign(new Error(`Transition duration cannot exceed ${maximum}`), { code: "INVALID_RANGE" });
   visuals[index].transition = { id: operation.transitionId, duration: Math.min(duration, maximum) };
 }
@@ -545,13 +626,14 @@ function addCaption(project, operation) {
 }
 
 function deleteClip(project, operation) {
-  const collections = { caption: "captionSegments", audio: "audioSegments", sticker: "stickerSegments" };
+  const collections = { caption: "captionSegments", captions: "captionSegments", ...TIMED_COLLECTIONS };
   const key = collections[operation.track];
   if (!key) throw Object.assign(new Error(`Unsupported clip track: ${operation.track}`), { code: "UNSUPPORTED_TRACK" });
-  if (operation.track === "caption") project.captionSegments = materializeProjectCaptionTimings(project).captionSegments;
+  if (key === "captionSegments") project.captionSegments = materializeProjectCaptionTimings(project).captionSegments;
+  if (operation.track === "audio") project.captionSegments = materializeProjectCaptionTimings(project).captionSegments;
   findById(project[key], operation.clipId, `${operation.track === "caption" ? "Caption" : "Audio"} clip`);
   project[key] = project[key].filter((item) => item.id !== operation.clipId);
-  if (operation.track === "caption") {
+  if (key === "captionSegments") {
     project.script = project.captionSegments.map((item) => item.text).join("\n");
   } else if (operation.track === "audio") {
     project.captionSegments = (project.captionSegments || []).map((caption) => (
@@ -559,7 +641,89 @@ function deleteClip(project, operation) {
         ? { ...caption, audioSegmentId: "", detachedAudioSegmentId: "" }
         : caption
     ));
+    project.audioDuration = getTimedSegmentsEnd(project.audioSegments);
+  } else if (operation.track === "music" && !project.musicSegments.length) {
+    project.musicName = "";
+    project.musicDuration = 0;
+    project.musicStart = 0;
   }
+}
+
+function captionEditScope(project, operation) {
+  if (!["default", "current"].includes(operation.scope)) invalidArgument("scope must be default or current");
+  if (operation.scope === "default") {
+    if (Object.hasOwn(operation, "clipId")) invalidArgument("Default caption edits must not specify clipId");
+    return null;
+  }
+  return findById(project.captionSegments, operation.clipId, "Caption clip");
+}
+
+function setCaptionStyle(project, operation) {
+  const caption = captionEditScope(project, operation);
+  const style = operation.style;
+  if (!style || typeof style !== "object" || Array.isArray(style) || !Object.keys(style).length) invalidArgument("style must contain at least one supported property");
+  for (const [key, value] of Object.entries(style)) {
+    const rule = CAPTION_STYLE_PROPERTY_SCHEMA[key];
+    if (!rule || typeof value !== rule.type || rule.enum && !rule.enum.includes(value)
+      || rule.type === "number" && (!Number.isFinite(value) || value < rule.minimum || value > rule.maximum)
+      || rule.pattern && !new RegExp(rule.pattern).test(value)) invalidArgument(`Invalid caption style property: ${key}`);
+  }
+  if (caption) {
+    caption.styleOverrides = { ...(caption.styleOverrides || {}), ...style };
+    return;
+  }
+  const { captionSize, ...visualStyle } = style;
+  project.captionStyle = { ...(project.captionStyle || {}), ...visualStyle };
+  if (captionSize !== undefined) project.captionSize = captionSize;
+  project.captionStylePresetId = "modified";
+  // Default-style edits have the same semantics as the editor inspector:
+  // edited properties become shared; unrelated per-caption overrides survive.
+  project.captionSegments = (project.captionSegments || []).map((item) => {
+    const next = { ...item, styleOverrides: { ...(item.styleOverrides || {}) } };
+    for (const key of Object.keys(style)) delete next.styleOverrides[key];
+    if (Object.hasOwn(style, "fontId")) delete next.fontId;
+    if (!Object.keys(next.styleOverrides).length) delete next.styleOverrides;
+    return next;
+  });
+}
+
+function captionPlacement(value) {
+  if (!value || typeof value !== "object" || Array.isArray(value)
+    || Object.keys(value).some((key) => !["x", "y"].includes(key))
+    || [value.x, value.y].some((coordinate) => typeof coordinate !== "number" || !Number.isFinite(coordinate) || coordinate < 10 || coordinate > 90)) {
+    invalidArgument("Caption placement is a center point with x and y percentages from 10 to 90");
+  }
+  return { x: value.x, y: value.y };
+}
+
+function setSharedCaptionPlacement(project, placement) {
+  project.captionPlacement = captionPlacement(placement);
+  project.captionPosition = [["top", 18], ["middle", 50], ["bottom", 78]]
+    .find(([, y]) => Math.abs(placement.x - 50) < 4 && Math.abs(placement.y - y) < 4)?.[0] || "custom";
+  project.captionSegments = (project.captionSegments || []).map(({ placement: _placement, ...caption }) => caption);
+}
+
+function setCaptionPosition(project, operation) {
+  const caption = captionEditScope(project, operation);
+  const placement = captionPlacement(operation.placement);
+  if (caption) caption.placement = placement;
+  else setSharedCaptionPlacement(project, placement);
+}
+
+function syncCaptionPosition(project, operation) {
+  const caption = findById(project.captionSegments, operation.clipId, "Caption clip");
+  setSharedCaptionPlacement(project, caption.placement || project.captionPlacement || { x: 50, y: 78 });
+}
+
+function setOverlayTransform(project, operation) {
+  const clip = findById(project.visualOverlaySegments, operation.clipId, "Overlay clip");
+  const transform = operation.transform;
+  if (!transform || typeof transform !== "object" || Array.isArray(transform) || !Object.keys(transform).length) invalidArgument("transform must contain at least one supported property");
+  for (const [key, value] of Object.entries(transform)) {
+    const limits = NUMERIC_CLIP_PROPERTIES[key];
+    if (!["x", "y", "scale", "rotation", "opacity"].includes(key) || typeof value !== "number" || !Number.isFinite(value) || value < limits.min || value > limits.max) invalidArgument(`Invalid overlay transform property: ${key}`);
+  }
+  clip.baseTransform = { x: 27, y: -24, scale: 0.34, rotation: 0, opacity: 1, ...(clip.baseTransform || {}), ...transform };
 }
 
 function unlinkCaption(project, operation) {
@@ -622,6 +786,7 @@ function setClipSpeed(project, operation) {
   const speed = finitePositive(operation.speed, "speed");
   if (speed < 0.25 || speed > 4) throw Object.assign(new Error("speed must be between 0.25 and 4"), { code: "INVALID_ARGUMENT" });
   const clip = match.clip;
+  if (clip.speedCurve?.enabled || clip.reversed || clip.reverse) throw Object.assign(new Error("Complex timing requires its original editor"), { code: "UNSUPPORTED_TIMING" });
   const previousDuration = finitePositive(Number(clip.duration), "clip duration");
   const previousRate = visualPlaybackRate(clip);
   const sourceDuration = Math.max(0.001, Number(clip.sourceDuration) || previousDuration * previousRate);
@@ -634,10 +799,17 @@ function setClipSpeed(project, operation) {
     clip.keyframes = clip.keyframes.map((frame) => ({ ...frame, time: Math.max(0, Number(frame.time) || 0) * timeScale }));
   }
   if (match.track === "audio") {
-    const clipEnd = (Number(clip.start) || 0) + duration;
-    project.captionSegments = (project.captionSegments || []).map((caption) => caption.audioSegmentId === clip.id
-      ? { ...caption, end: Math.max(Number(caption.start) || 0, Math.min(Number(caption.end) || 0, clipEnd)) }
-      : caption);
+    const origin = Number(clip.start) || 0, scale = duration / previousDuration;
+    project.captionSegments = (project.captionSegments || []).map(caption => {
+      if (caption.audioSegmentId !== clip.id) return caption;
+      const start = origin + (Number(caption.start) - origin) * scale;
+      const end = origin + (Number(caption.end) - origin) * scale;
+      requireCaptionRange(start, end);
+      return { ...caption, start, end, ...(Array.isArray(caption.words) ? {
+        words: caption.words.map(word => ({ ...word, start: origin + (word.start - origin) * scale, end: origin + (word.end - origin) * scale })),
+      } : {}) };
+    });
+    project.audioDuration = getTimedSegmentsEnd(project.audioSegments);
   }
 }
 
@@ -661,7 +833,7 @@ const TRACK_STATE_KEYS = Object.freeze({
   stickers: "sticker", sticker: "sticker",
   overlays: "overlay", overlay: "overlay",
   source: "source",
-  music: "music",
+  music: "music", effects: "effects",
 });
 
 function setTrackState(project, operation, stateKey) {
@@ -677,6 +849,11 @@ function setProjectRatio(project, operation) {
   const supportedRatios = new Set(["16:9", "9:16", "1:1", "4:5"]);
   if (!supportedRatios.has(operation.ratio)) throw Object.assign(new Error(`Unsupported project ratio: ${operation.ratio}`), { code: "INVALID_RATIO" });
   project.ratioId = operation.ratio;
+}
+
+function setProjectFit(project, operation) {
+  if (!["contain", "cover"].includes(operation.fitMode)) invalidArgument("fitMode must be contain or cover");
+  project.fitMode = operation.fitMode;
 }
 
 function requireMarkerId(value) {
@@ -778,7 +955,30 @@ function deleteMarker(project, operation) {
   project.timelineMarkers.splice(index, 1);
 }
 
+function addEffect(project, { clipId, effect, start, duration, intensity }) {
+  if (project.trackLocks?.effects) throw Object.assign(new Error("Effects track is locked"), { code: "TRACK_LOCKED" });
+  if (typeof clipId !== "string" || !clipId.trim() || clipId.length > 256 || !AUTOMATIC_EFFECT_IDS.includes(effect)) invalidArgument("Invalid picture effect or clip identity");
+  finiteNonNegative(start, "effect start");
+  finiteNonNegative(duration, "effect duration");
+  finiteNonNegative(intensity, "effect intensity");
+  const length = (project.visualSegments || []).reduce((total, clip) => total + (Number(clip.duration) || 0), 0);
+  if (intensity > 1 || duration < 0.1 || start + duration > Math.min(MAX_TIMELINE_DURATION_SECONDS, length) + 1e-6) invalidArgument("Effect must fit the visual sequence");
+  if ([...Object.values(TRACK_COLLECTIONS), "timelineMarkers"].some(key => project[key]?.some(item => item.id === clipId))) invalidArgument("Effect clip identity already exists");
+  const [clip] = normalizeEffectClips([{
+    id: clipId, effect, start, duration, intensity,
+    ...(effect === "ripple" ? { ripple: { version: DEFAULT_CLICK_RIPPLE_EFFECT.version, rippleDuration: duration, glow: intensity } } : {}),
+  }]);
+  project.effectClips = [...(project.effectClips || []), clip];
+}
+
 const reducers = {
+  "effect.add": addEffect,
+  "timed.trim": trimTimed,
+  "clip.set_relight": applyRelightPatch,
+  "caption.set_style": setCaptionStyle,
+  "caption.set_position": setCaptionPosition,
+  "caption.sync_position": syncCaptionPosition,
+  "project.set_fit": setProjectFit,
   "asset.import": importAsset,
   "asset.insert": insertPreparedAsset,
   "timed.move": moveTimed,
@@ -796,6 +996,9 @@ const reducers = {
   "visual.delete": deleteVisual,
   "visual.duplicate": duplicateVisual,
   "overlay.add": addOverlay,
+  "overlay.set_transform": setOverlayTransform,
+  "project.split_screen": applySplitScreenLayout,
+  "overlay.sync_reference": applyReferenceFrameSync,
   "transition.set": setTransition,
   "visual.configure": configureVisual,
   "visual.replace_media": replaceVisualMedia,
@@ -851,7 +1054,7 @@ export function inspectProject(project) {
     revision: state.revision,
     duration,
     ratio: project?.ratioId || "16:9",
-    tracks: { captions: captions.length, audio: audio.length, visuals: visuals.length, stickers: stickers.length, overlays: overlays.length, music: music.length },
+    tracks: { captions: captions.length, audio: audio.length, visuals: visuals.length, stickers: stickers.length, overlays: overlays.length, music: music.length, effects: project?.effectClips?.length || 0 },
     markers: { count: markers.length, byType: Object.fromEntries(TIMELINE_MARKER_TYPES.map((type) => [type, markers.filter((marker) => marker.type === type).length])) },
     appliedOperationIds: state.appliedOperationIds,
     warnings: audio.length ? [] : ["Project has no serialized voiceover clips"],
@@ -865,6 +1068,7 @@ const TRACK_COLLECTIONS = Object.freeze({
   stickers: "stickerSegments",
   overlays: "visualOverlaySegments",
   music: "musicSegments",
+  effects: "effectClips",
 });
 
 function clipSummary(track, clip, index, visualStart = 0) {
@@ -880,7 +1084,7 @@ function clipSummary(track, clip, index, visualStart = 0) {
   }
   const start = Math.max(0, Number(clip.start) || 0);
   const duration = Math.max(0, Number(clip.duration) || 0);
-  return { id: clip.id, index, start, end: start + duration, duration, name: clip.name || "" };
+  return { id: clip.id, index, start, end: start + duration, duration, name: clip.name || "", ...(track === "effects" ? { effect: clip.effect } : {}) };
 }
 
 export function inspectTrack(project, track) {
@@ -982,7 +1186,7 @@ function sameValue(left, right) {
 }
 
 export function diffProjects(beforeProject, afterProject) {
-  const projectFields = ["ratioId", "fitMode", "trackVisibility", "trackLocks", "script", "captionsEnabled"]
+  const projectFields = ["ratioId", "fitMode", "trackVisibility", "trackLocks", "script", "captionsEnabled", "captionStyle", "captionSize", "captionStylePresetId", "captionPlacement", "captionPosition"]
     .flatMap((field) => sameValue(beforeProject?.[field], afterProject?.[field]) ? [] : [{ field, before: beforeProject?.[field] ?? null, after: afterProject?.[field] ?? null }]);
   const tracks = Object.fromEntries(Object.entries(TRACK_COLLECTIONS).flatMap(([track, key]) => {
     const before = Array.isArray(beforeProject?.[key]) ? beforeProject[key] : [];

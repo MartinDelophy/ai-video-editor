@@ -2,7 +2,7 @@ import { ArrowCounterClockwise, CheckCircle, CircleNotch, Robot, X } from "@phos
 import { getChatCutCopy } from "../i18nChatCut.js";
 import "./WebMcpReview.css";
 
-const TRACK_LABELS = { visuals: "trackVisuals", overlays: "trackOverlays", audio: "trackAudio", captions: "trackCaptions", stickers: "trackStickers", music: "trackMusic", markers: "trackMarkers" };
+const TRACK_LABELS = { visuals: "trackVisuals", overlays: "trackOverlays", audio: "trackAudio", captions: "trackCaptions", stickers: "trackStickers", music: "trackMusic", markers: "trackMarkers", effects: "trackEffects" };
 const FIELD_LABELS = {
   visualSegmentId: "fieldVisualLink", styleOverrides: "fieldStyle", placement: "fieldPosition", captionSize: "fieldFontSize", fontId: "fieldStyle",
   textAlign: "fieldTextAlign", highlightWords: "fieldHighlightWords", highlightColor: "fieldHighlightColor", letterSpacing: "fieldLetterSpacing", lineGap: "fieldLineGap", paddingX: "fieldPaddingX", paddingY: "fieldPaddingY",
@@ -12,6 +12,9 @@ const FIELD_LABELS = {
   temperature: "editTemperature", tint: "editTint", saturation: "editSaturation", shadows: "editShadows", midtones: "editMidtones", highlights: "editHighlights", offset: "editOffset", hue: "editHue", luminance: "editLuminance",
   intensity: "editIntensity", separation: "editSeparation", frequency: "editFrequency", scanlines: "editScanlines", bpm: "editBpm", decay: "editDecay", direction: "editDirection",
 
+  splitScreenRect: "fieldSplitScreen", width: "fieldWidth", height: "fieldHeight",
+  quality: "fieldDepthQuality", output: "fieldEffect", cinematicDepth: "relightTitle", relight: "relightTitle", strength: "relightStrength", range: "relightRange", softness: "relightSoftness", distance: "relightDistance",
+  mask: "fieldEffect",
   name: "fieldName", title: "fieldName", text: "fieldText", script: "fieldText", note: "fieldNote", notes: "fieldNote", description: "fieldNote",
   time: "fieldStart", start: "fieldStart", end: "fieldEnd", rangeEnd: "fieldEnd", endTime: "fieldEnd", duration: "fieldDuration",
   sourceStart: "fieldSourceStart", sourceDuration: "fieldSourceDuration", volume: "fieldVolume", fadeIn: "fieldFadeIn", fadeOut: "fieldFadeOut",
@@ -25,7 +28,7 @@ const FIELD_LABELS = {
   fontSize: "fieldFontSize", positionOverride: "fieldPosition", keyframes: "fieldKeyframes", propertyKeyframes: "fieldKeyframes",
 };
 const TIME_FIELDS = new Set(["time", "start", "end", "rangeEnd", "endTime", "duration", "sourceStart", "sourceDuration", "fadeIn", "fadeOut"]);
-const SUMMARY_FIELDS = ["type", "text", "note", "notes", "start", "time", "end", "endTime", "duration", "sourceStart", "sourceDuration", "volume", "fadeIn", "fadeOut", "muted", "layer", "lane", "baseTransform", "audioSegmentId", "sourceAudioDisabled", "sourceAudioUnmapped", "color"];
+const SUMMARY_FIELDS = ["type", "transition", "mask", "intensity", "text", "note", "notes", "start", "time", "end", "endTime", "duration", "sourceStart", "sourceDuration", "volume", "fadeIn", "fadeOut", "muted", "layer", "lane", "baseTransform", "splitScreenRect", "audioSegmentId", "sourceAudioDisabled", "sourceAudioUnmapped", "color"];
 // Raw media and runtime metadata must never reach a review value. Text, names,
 // and marker notes are deliberately rendered as React text, never as markup.
 const PRIVATE_FIELDS = /^(?:blob|src|url|file|path|archivePath|integrity|archiveMediaId|assetId|originalAssetId|thumbnail.*|poster.*|waveform.*|media.*|cache.*|processingRevision|.*token|.*credential|.*secret)$/i;
@@ -99,7 +102,7 @@ function EntityChange({ id, before, after, fields, status, t, time, number }) {
   const visibleFields = (fields || SUMMARY_FIELDS.filter((field) => Object.hasOwn(entity, field))).filter((field) => !PRIVATE_FIELDS.test(field));
   return (
     <li>
-      <div className="webmcp-review-item-heading"><span className="webmcp-review-name" title={entity.name || entity.title || id}>{entity.name || entity.title || id}</span><span className={`webmcp-review-badge webmcp-review-badge-${status}`}>{t(`change${status[0].toUpperCase()}${status.slice(1)}`)}</span></div>
+      <div className="webmcp-review-item-heading"><span className="webmcp-review-name" title={entity.name || entity.title || id}>{entity.name || entity.title || (entity.effect ? t(entity.effect) : id)}</span><span className={`webmcp-review-badge webmcp-review-badge-${status}`}>{t(`change${status[0].toUpperCase()}${status.slice(1)}`)}</span></div>
       {visibleFields.length ? <dl className="webmcp-review-fields">{visibleFields.map((field) => <FieldChange key={field} field={field} before={before?.[field]} after={after?.[field]} status={status} t={t} time={time} number={number} />)}</dl> : null}
     </li>
   );

@@ -92,6 +92,16 @@ export function createWebMcpAiJobs({ getEditor, capture, guard, publish = () => 
     publish({ running: true, kind: input.kind, progress: 0 });
     let output;
     try {
+      if (input.kind === "captions" && (isAnnaEdition || editor.confirmTranscription)) {
+        const approved = await editor.confirmTranscription?.({
+          name: clip.name, duration: clip.sourceDuration || clip.duration * (clip.playbackRate || 1), signal: controller.signal,
+        });
+        if (!approved) throw new DOMException("Cancelled", "AbortError");
+        check(controller.signal); guard(signal);
+        const latest = getEditor();
+        const current = (latest.getRuntimeProject?.() || latest)[key]?.find(item => item.id === clip.id);
+        if (current?.blob !== clip.blob || capture().fingerprint !== state.fingerprint) fail("STALE_STATE");
+      }
       output = await editor.processAi({ ...input, clip: { ...clip, ...(key === "audioSegments" ? { type: "audio" } : {}) }, timelineStart, language, signal: controller.signal, onProgress: value => publish({ running: true, kind: input.kind, progress: Math.min(100, Math.max(0, Number(value.progress) || 0)) }) });
       check(controller.signal); guard(signal);
       if (capture().fingerprint !== state.fingerprint) fail("STALE_STATE");

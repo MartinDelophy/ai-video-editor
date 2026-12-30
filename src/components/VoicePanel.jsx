@@ -6,6 +6,7 @@ import { InspectorScrollArea } from "./InspectorScrollArea.jsx";
 import { SpeechEnhancementControls } from "./SpeechEnhancementControls.jsx";
 import { AudioDuckingControls } from "./AudioDuckingControls.jsx";
 import { AutoCaptionAction } from "./AutoCaptionAction.jsx";
+import { LineArtPanel } from "./LineArtPanel.jsx";
 import { normalizeCaptionHighlightRanges, getCaptionKeywordRanges } from "../lib/captionKeywords.js";
 import { getCaptionHighlightToolbarCopy, getCaptionKeywordCopy, getCaptionSelectionHighlightCopy, getCaptionVisualLinkCopy } from "../i18nCaptionEditing.js";
 import { AudioInspectorTabs } from "./AudioInspectorTabs.jsx";
@@ -77,7 +78,8 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
 import { formatTime, getSegmentStartTime } from "../lib/timeline.js";
-import { decodeWaveform } from "../lib/media.js";
+import { AUDIO_FADE_FIELDS, formatAudioFadeDuration, getAudioFadeControl } from "../lib/audioFade.js";
+import { decodeWaveform, downloadBlob } from "../lib/media.js";
 import { AudioClipExportControl } from "./AudioClipExportControl.jsx";
 import { cancelOpenVoiceTasks, convertVoiceBlob, extractVoiceEmbedding } from "../lib/openVoiceRuntime.js";
 import { LIVE_PORTRAIT_WEB_MODEL } from "../config/livePortrait.js";
@@ -107,7 +109,7 @@ import {
   createVectorSelectionBody,
   updateVectorPart,
 } from "../lib/vectorDocument.js";
-import { MAX_SRT_FILE_BYTES, parseSrt } from "../lib/subtitles.js";
+import { MAX_SRT_FILE_BYTES, parseSrt, serializeSrt, serializeVtt } from "../lib/subtitles.js";
 import { AI_MUSIC_COPY, AiMusicGenerator, FavoriteVoicesPanel, HistoryPanel, MyVoicesPanel, VisualEffectsPanel, VoiceSynthesisPanel } from "./panels.jsx";
 import { SmartFramePanel } from "./SmartFramePanel.jsx";
 import { ClickRippleInspector, SubjectEffectsInspector } from "./SubjectEffectsPanel.jsx";
@@ -599,6 +601,8 @@ function CaptionContextPanel({
   deleteCaptionSegment,
   seekTo,
   sourceAudioBlob,
+  captionAudioTarget,
+  cancelAutomaticCaptions,
   generateCaptionsFromSourceAudio,
   isGeneratingCaptions,
   automaticCaptionProgress,
@@ -639,6 +643,7 @@ function CaptionContextPanel({
   const srtInputRef = useRef(null);
   const focusNewCaptionRef = useRef(false);
   const [pendingSrt, setPendingSrt] = useState(null);
+  const [isCaptionExportOpen, setIsCaptionExportOpen] = useState(false);
   const selectedIndex = Math.max(
     0,
     captionSegments.findIndex((segment) => segment.id === selectedCaptionSegment?.id),
@@ -732,6 +737,22 @@ function CaptionContextPanel({
     if (!pendingSrt) return;
     importCaptionSegments(pendingSrt.captions, mode, pendingSrt.skipped);
     setPendingSrt(null);
+  }
+
+  function openCaptionExport() {
+    if (!serializeSrt(captionSegments, captionTargetDuration)) {
+      window.alert(t("captionExportEmpty"));
+      return;
+    }
+    setIsCaptionExportOpen(true);
+  }
+
+  function downloadCaptionFile(format) {
+    const blob = format === "vtt"
+      ? new Blob([serializeVtt(captionSegments, captionTargetDuration)], { type: "text/vtt;charset=utf-8" })
+      : new Blob(["\uFEFF", serializeSrt(captionSegments, captionTargetDuration)], { type: "application/x-subrip;charset=utf-8" });
+    downloadBlob(blob, `captions.${format}`);
+    setIsCaptionExportOpen(false);
   }
 
   return (
@@ -872,7 +893,10 @@ function CaptionContextPanel({
             <button className="caption-import-button" type="button" disabled={highlightDisabled} onClick={() => srtInputRef.current?.click()}>
               <UploadSimple size={14} />{t("importSrt")}
             </button>
-        <input
+          {captionSegments.length > 0 ? <button className="caption-import-button caption-export-button" type="button" onClick={openCaptionExport}
+              title={t("exportSrt")} aria-label={t("exportSrt")}>
+              <DownloadSimple size={14} />
+            </button> : null}        <input
           ref={srtInputRef}
           className="sr-only"
           type="file"
@@ -893,6 +917,19 @@ function CaptionContextPanel({
               <button className="panel-secondary" type="button" onClick={() => setPendingSrt(null)}>{t("cancel")}</button>
               <button className="panel-secondary" type="button" onClick={() => applyPendingSrt("append")}>{t("appendSrt")}</button>
               <button className="auto-edit-apply" type="button" onClick={() => applyPendingSrt("replace")}>{t("replaceSrt")}</button>
+            </div>
+          </section>
+        </div>, document.body,
+      ) : null}
+      {isCaptionExportOpen ? createPortal(
+        <div className="srt-import-backdrop" role="presentation">
+          <section className="srt-import-dialog" role="dialog" aria-modal="true" aria-label={t("captionExportTitle")}>
+            <strong>{t("captionExportTitle")}</strong>
+            <p>{t("captionExportDescription")}</p>
+            <div>
+              <button className="panel-secondary" type="button" onClick={() => setIsCaptionExportOpen(false)}>{t("cancel")}</button>
+              <button className="panel-secondary" type="button" onClick={() => downloadCaptionFile("vtt")}>WebVTT</button>
+              <button className="auto-edit-apply" type="button" onClick={() => downloadCaptionFile("srt")}>SRT</button>
             </div>
           </section>
         </div>, document.body,
@@ -1068,14 +1105,14 @@ function AudioClipContextPanel({ t, anna, language, visualAssociation, processin
       {shownTab === "audio" ? <AudioDuckingControls segment={segment} language={language} disabled={duckingDisabled} onChange={patch => updateAudioSegment(segment.id, patch)} /> : null}
       {shownTab === "fade" && canFade ? <div className="audio-context-section audio-fade-section">
         <p>{t("audioFadeHint")}</p>
-        <label className="audio-property-slider">
-          <span><b>{t("fadeIn")}</b><em>{(segment.fadeIn ?? 0).toFixed(1)}s</em></span>
-          <input aria-label={t("fadeIn")} type="range" min="0" max={Math.min(3, segment.duration / 2)} step="0.1" value={segment.fadeIn ?? 0} onChange={(event) => updateAudioSegment(segment.id, { fadeIn: Number(event.target.value) })} />
-        </label>
-        <label className="audio-property-slider">
-          <span><b>{t("fadeOut")}</b><em>{(segment.fadeOut ?? 0).toFixed(1)}s</em></span>
-          <input aria-label={t("fadeOut")} type="range" min="0" max={Math.min(3, segment.duration / 2)} step="0.1" value={segment.fadeOut ?? 0} onChange={(event) => updateAudioSegment(segment.id, { fadeOut: Number(event.target.value) })} />
-        </label>
+        {AUDIO_FADE_FIELDS.map((field) => {
+          const { value, max, step, digits } = getAudioFadeControl(segment, field);
+          return <label className="audio-property-slider" key={field}>
+            <span><b>{t(field)}</b><em>{formatAudioFadeDuration(value, digits, language)}</em></span>
+            <input aria-label={t(field)} type="range" min="0" max={max} step={step} value={value}
+              onChange={(event) => updateAudioSegment(segment.id, { [field]: Number(event.target.value) })} />
+          </label>;
+        })}
       </div> : null}
       {shownTab === "spatial" && canSpatial ? <div className="audio-context-section audio-spatial-section">
         <p>{t("audioSpaceHint")}</p>
@@ -1506,6 +1543,8 @@ export function VoicePanel({
   sourceAudioBlob,
   sourceAudioLinked,
   generateCaptionsFromSourceAudio,
+  captionAudioTarget,
+  cancelAutomaticCaptions,
   isGeneratingCaptions,
   automaticCaptionProgress,
   avatarPanelOpen,
@@ -1529,6 +1568,7 @@ export function VoicePanel({
   selectedTrackAudioSegment,
   audioProcessingDisabled, audioDuckingDisabled, registerAudioProcessingUrl, onAnnaSpeechAssetReady, captionVisualLinkDisabled, toggleCaptionVisualLink, audioVisualAssociation, stickerVisualAssociation,
   mobileInspectorOrigin = "",
+  desktopInspectorRequest = null,
   mobileInspectorSection = "",
   onCloseMobileInspector,
   updateSelectedTrackAudioSegment,
@@ -1540,6 +1580,7 @@ export function VoicePanel({
   onApplyVoiceColor,
   onRestoreVoiceColor,
   selectedVisualSegment,
+  getColorScopeSource,
   selectedStickerSegment,
   updateStickerSegment,
   deleteStickerSegment,
@@ -1580,10 +1621,12 @@ export function VoicePanel({
   photoParallaxDepth,
   updateSelectedPhotoParallax,
   onOpticalFlowAssetReady,
+  onLineArtAssetReady,
+  lineArtLocalTime,
   generationPlugins,
   anna,
 }) {
-  const effectsPanelMode = import.meta.env?.VITE_ANNA_EDITION === "true" ? (["drifting-halo", "click-ripple", "glitch", "beat-shake", "cinematic-depth", "depth-map", "relight"].includes(requestedEffectsPanelMode) ? requestedEffectsPanelMode : "glitch") : requestedEffectsPanelMode;
+  const effectsPanelMode = requestedEffectsPanelMode;
   const [captionPanelTab, setCaptionPanelTab] = useState("caption");
   const panelRef = useRef(null);
   const panelContext = selectedTrackAudioSegment?.embeddedVideo && ((activeTool === "audio" && !mobileInspectorOrigin) || ["audio", "spatial"].includes(mobileInspectorSection)) ? "audio" : resolveInspectorPanelContext({
@@ -1602,6 +1645,7 @@ export function VoicePanel({
   const isAiMusicContext = import.meta.env?.VITE_ANNA_EDITION !== "true" && isSmartContext && smartMode === "ai-music";
   const isFaceSwapContext = isEffectsContext && effectsPanelMode === "face-swap";
   const isOpticalFlowContext = isEffectsContext && effectsPanelMode === "vector-tracking";
+  const isLineArtContext = isEffectsContext && effectsPanelMode === "line-art";
   const isCinematicDepthContext = isEffectsContext && ["cinematic-depth", "depth-map", "relight"].includes(effectsPanelMode);
   const isPhotoParallaxContext = isEffectsContext && effectsPanelMode === "photo-parallax";
   const isBeatShakeContext = isEffectsContext && effectsPanelMode === "beat-shake";
@@ -1656,7 +1700,7 @@ export function VoicePanel({
     background: t("effectBackground"),
     edge: t("effectEdgeCleanup"),
   }[mobileInspectorSection];
-  const title = focusedSectionTitle || (isSmartContext && smartMode === "anna-video" ? getAnnaVideoCopy(uiLanguage).title : isPluginsContext ? getPluginCopy(uiLanguage).title : isFaceSwapContext ? t("faceSwapTitle") : isOpticalFlowContext ? t("effectVectorTracking") : isCinematicDepthContext ? t(effectsPanelMode === "relight" ? "relightTitle" : effectsPanelMode === "depth-map" ? "depthMapTitle" : "depthTitle") : isPhotoParallaxContext ? t("parallaxTitle") : isEffectsContext ? t("effectProperties") : isAiMusicContext ? (AI_MUSIC_COPY[uiLanguage] || AI_MUSIC_COPY.en).title : isSmartAutoContext ? (anna?.enabled ? anna.t("title") : t("smartAutoEdit")) : isSmartFrameContext ? t("smartFrame") : isAvatarContext ? t("avatarTitle") : isVectorOverlay || isVectorVisual ? t("vectorProperties", "矢量图形") : isOverlayContext ? t("pictureInPicture", "画中画") : isStickerContext ? t("stickerProperties") : isVisualContext ? t("visualPanelTitle") : isCaptionContext ? t("caption") : isAudioClipContext ? t("audioClipProperties") : t("aiVoice"));
+  const title = focusedSectionTitle || (isSmartContext && smartMode === "anna-video" ? getAnnaVideoCopy(uiLanguage).title : isPluginsContext ? getPluginCopy(uiLanguage).title : isFaceSwapContext ? t("faceSwapTitle") : isOpticalFlowContext ? t("effectVectorTracking") : isLineArtContext ? t("lineArtTitle") : isCinematicDepthContext ? t(effectsPanelMode === "relight" ? "relightTitle" : effectsPanelMode === "depth-map" ? "depthMapTitle" : "depthTitle") : isPhotoParallaxContext ? t("parallaxTitle") : isEffectsContext ? t("effectProperties") : isAiMusicContext ? (AI_MUSIC_COPY[uiLanguage] || AI_MUSIC_COPY.en).title : isSmartAutoContext ? (anna?.enabled ? anna.t("title") : t("smartAutoEdit")) : isSmartFrameContext ? t("smartFrame") : isAvatarContext ? t("avatarTitle") : isVectorOverlay || isVectorVisual ? t("vectorProperties", "矢量图形") : isOverlayContext ? t("pictureInPicture", "画中画") : isStickerContext ? t("stickerProperties") : isVisualContext ? t("visualPanelTitle") : isCaptionContext ? t("caption") : isAudioClipContext ? t("audioClipProperties") : t("aiVoice"));
   const isLocalInferenceContext = (isEffectsContext && !isClickRippleContext && !isHaloContext && !isGlitchContext && !isBeatShakeContext) || isAiMusicContext || isSmartFrameContext || isAvatarContext
     || (isCaptionContext && captionPanelTab === "voice")
     || (isAudioClipContext && mobileInspectorSection === "voice-color")
@@ -1665,6 +1709,7 @@ export function VoicePanel({
     ? anna.t(anna.localCompute?.status === "checking" ? "checkingShort" : "localModelsShort")
     : isFaceSwapContext
     ? faceSwap?.job?.running ? `${faceSwap.job.progress}%` : hasVisual ? t("smartVisualReady") : t("smartWaitingVisual")
+    : isLineArtContext ? t("lineArtPreview")
     : isOpticalFlowContext ? t("effectFlowExperimental")
     : isCinematicDepthContext ? cinematicDepth?.job?.running
       ? `${Math.round(cinematicDepth.job.progress || 0)}%`
@@ -1808,7 +1853,7 @@ export function VoicePanel({
 
       <div className={`voice-tab-body ${isVisualContext && !selectedVisualSegment ? "is-empty-visual-context" : ""}`}>
         {isPluginsContext ? <PluginInspector language={uiLanguage} plugins={generationPlugins} /> : null}
-        {isEffectsContext && !isFaceSwapContext && !isOpticalFlowContext && !isCinematicDepthContext && !isPhotoParallaxContext && !isClickRippleContext && !isHaloContext && !isGlitchContext && !isBeatShakeContext ? <AnnaModelGate anna={anna}><SubjectEffectsInspector
+        {isEffectsContext && !isFaceSwapContext && !isOpticalFlowContext && !isLineArtContext && !isCinematicDepthContext && !isPhotoParallaxContext && !isClickRippleContext && !isHaloContext && !isGlitchContext && !isBeatShakeContext ? <AnnaModelGate anna={anna}><SubjectEffectsInspector
           t={t}
           segment={effectSegment}
           analysis={effectAnalysis}
@@ -1831,6 +1876,7 @@ export function VoicePanel({
           localTime={visualLocalTime}
           onAssetReady={onOpticalFlowAssetReady}
         /></AnnaModelGate> : null}
+        {isLineArtContext ? <LineArtPanel t={t} segment={effectSegment} localTime={lineArtLocalTime} onAssetReady={onLineArtAssetReady} /> : null}
         {isCinematicDepthContext ? <AnnaModelGate anna={anna}><CinematicDepthPanel
           relight={effectsPanelMode === "relight"}
           depthMap={effectsPanelMode === "depth-map"}
@@ -1877,7 +1923,8 @@ export function VoicePanel({
             vectorEditor={isVectorOverlay ? <VectorControls t={t} segment={selectedVisualOverlay} onUpdate={updateVisualOverlaySegment} /> : null}
             onApplyPreset={applyVisualOverlayPreset}
             onDelete={deleteVisualOverlay}
-            requestedTab={mobileInspectorSection}
+            requestedTab={mobileInspectorSection || (desktopInspectorRequest?.segmentId === selectedVisualOverlay.id ? desktopInspectorRequest.tab : "")}
+            requestedTabRevision={desktopInspectorRequest?.revision}
             singleSection={mobileInspectorSection}
           />
         </div> : null}
@@ -1888,6 +1935,7 @@ export function VoicePanel({
             audioEditor={selectedTrackAudioSegment?.embeddedVideo ? <AudioClipContextPanel t={t} language={uiLanguage} segment={{ ...selectedTrackAudioSegment, id: selectedTrackAudioSegment.segmentId }} updateAudioSegment={updateSelectedTrackAudioSegment} /> : null}
             t={t}
             segment={selectedVisualSegment}
+            getColorScopeSource={getColorScopeSource}
             localTime={visualLocalTime}
             onChange={updateSelectedVisualEffects}
             onPreviewAnimation={onPreviewAnimation}
@@ -1904,7 +1952,8 @@ export function VoicePanel({
             miganRepair={miganRepair}
             hdRestoration={hdRestoration}
             smartDenoise={smartDenoise}
-            requestedTab={mobileInspectorSection}
+            requestedTab={mobileInspectorSection || (desktopInspectorRequest?.segmentId === selectedVisualSegment.id ? desktopInspectorRequest.tab : "")}
+            requestedTabRevision={desktopInspectorRequest?.revision}
             singleSection={mobileInspectorSection}
             vectorEditor={isVectorVisual ? <VectorControls t={t} segment={selectedVisualSegment} onUpdate={(patch) => updateSelectedVisualEffects?.({ vectorPatch: patch })} /> : null}
           />
@@ -1954,6 +2003,8 @@ export function VoicePanel({
             seekTo={seekTo}
             sourceAudioBlob={sourceAudioBlob}
             generateCaptionsFromSourceAudio={generateCaptionsFromSourceAudio}
+            captionAudioTarget={captionAudioTarget}
+            cancelAutomaticCaptions={cancelAutomaticCaptions}
             isGeneratingCaptions={isGeneratingCaptions}
             automaticCaptionProgress={automaticCaptionProgress}
           />

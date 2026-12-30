@@ -6,10 +6,12 @@ import { DEFAULT_SCRIPT, DEFAULT_TIMELINE_DURATION_SECONDS, normalizeVoiceId, RA
 import { decodeWaveform, downloadBlob } from "../lib/media.js";
 import { createProjectArchive, readProjectArchive, readProjectFileAsText, resolveProjectVisualMedia } from "../lib/projectArchive.js";
 import { createCaptionSegments, getImageThumbnailCount, getVisualSegmentsTotal } from "../lib/timeline.js";
+import { getAutoRatioSourceKey } from "../lib/editorRuntime.js";
 import { normalizeSmartFrame } from "../lib/smartFrame.js";
 import { normalizeTrackLocks, normalizeTrackVisibility } from "../lib/projectTrackState.js";
 import { getVisionKey } from "../lib/vision.js";
 import { normalizeTimelineMarkers } from "../lib/timelineMarkers.js";
+import { normalizeEffectClips } from "../lib/timelineEffects.js";
 import { PROJECT_IMPORT_COPY } from "../i18nProjectImport.js";
 
 const asArray = (value) => Array.isArray(value) ? value : [];
@@ -47,13 +49,14 @@ export function createProjectSnapshotFromState(deps = {}, commandState) {
     audioSegments, musicSegments, visualSegments, visualOverlaySegments,
     stickerSegments: asArray(state.stickerSegments), selectedFilterId: state.selectedFilterId ?? "none",
     timelineMarkers: normalizeTimelineMarkers(state.timelineMarkers),
+    effectClips: normalizeEffectClips(state.effectClips),
     selectedTransitionId: state.selectedTransitionId ?? "none", selectedStickerId: state.selectedStickerId ?? "none",
     trackVisibility: normalizeTrackVisibility(state.trackVisibility), trackLocks: normalizeTrackLocks(state.trackLocks),
     timelineZoom: finiteOr(state.timelineZoom, 1), audioDuration: finiteOr(state.audioDuration, 0),
     musicName: state.musicName ?? "", musicDuration: finiteOr(state.musicDuration, 0), musicVolume: finiteOr(state.musicVolume, 0.35),
     sourceAudioName: state.sourceAudioName ?? "", sourceAudioDuration: finiteOr(state.sourceAudioDuration, 0),
     sourceAudioStart: finiteOr(state.sourceAudioStart, 0), sourceAudioVolume: finiteOr(state.sourceAudioVolume, 1),
-    sourceAudioAutoDuck: state.sourceAudioAutoDuck ?? null,
+    sourceAudioAutoDuck: state.sourceAudioAutoDuck ?? null, sourceAudioFades: state.sourceAudioFades ?? {},
     sourceAudioSpatialEffect: state.sourceAudioSpatialEffect ?? "original", sourceAudioSpatialAmount: finiteOr(state.sourceAudioSpatialAmount, 1),
     musicStart: finiteOr(state.musicStart, 0),
     sourceAudioAssetId: state.sourceAudioAssetId ?? "", sourceAudioLinked: state.sourceAudioLinked !== false,
@@ -135,7 +138,8 @@ export function useProjectFiles(deps = {}) {
     deps.setScript(DEFAULT_SCRIPT); deps.setCaptionSegments(createCaptionSegments(DEFAULT_SCRIPT));
     deps.setSelectedSegmentId(""); deps.clearImageTrack(""); deps.clearAudioTrack("");
     deps.setVisualOverlaySegments([]); deps.setSelectedVisualOverlayId("");
-    deps.clearSourceAudioTrack(""); deps.clearMusicTrack(""); deps.setStickerSegments([]);
+    deps.clearSourceAudioTrack(""); deps.clearMusicTrack(""); deps.setStickerSegments([]); deps.setEffectClips?.([]);
+    if (deps.sourceVoiceColorOriginalRef) deps.sourceVoiceColorOriginalRef.current = null;
     deps.setTimelineMarkers?.([]);
     deps.setSelectedStickerSegmentId(""); deps.clearAllVisionState(); deps.setCurrentTime(0);
     deps.setTimelineHorizon(DEFAULT_TIMELINE_DURATION_SECONDS); deps.setTimelineZoom(1);
@@ -321,6 +325,7 @@ export function useProjectFiles(deps = {}) {
       current.markTimelineViewRestored?.(Boolean(captions.length || visuals.length || overlays.length || markers.length || restoredAudioSegments.length || audio || sourceAudio || music));
       current.setCaptionSegments(captions); current.setSelectedSegmentId(captions[0]?.id ?? "");
       current.setTimelineMarkers?.(markers);
+      current.setEffectClips?.(normalizeEffectClips(data.effectClips));
       current.setSelectedVoiceId(importedVoice.id);
       current.setSpeed(Number.isFinite(Number(data.speed)) && Number(data.speed) > 0
         ? Number(data.speed) : importedVoice.defaultSpeed ?? 1);
@@ -360,6 +365,7 @@ export function useProjectFiles(deps = {}) {
       } else current.clearMusicTrack("");
       current.setMusicVolume(finiteOr(data.musicVolume, 0.35)); current.setSourceAudioVolume(finiteOr(data.sourceAudioVolume, 1));
       current.setSourceAudioAutoDuck(data.sourceAudioAutoDuck || null);
+      current.setSourceAudioFades?.(data.sourceAudioFades || {});
       current.setSourceAudioSpatialEffect(data.sourceAudioSpatialEffect || "original"); current.setSourceAudioSpatialAmount(finiteOr(data.sourceAudioSpatialAmount, 1));
       current.setSourceAudioAssetId(data.sourceAudioAssetId || ""); current.setSourceAudioLinked(data.sourceAudioLinked !== false);
       if (sessionCollections) {

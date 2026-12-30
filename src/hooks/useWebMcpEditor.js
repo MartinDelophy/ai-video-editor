@@ -87,6 +87,7 @@ export function useWebMcpEditor(editor) {
     commitAiAssets: editor.commitAiAssets,
     prepareAi: editor.prepareAi,
     releaseAi: editor.releaseAi,
+    isAiRunning: () => Boolean(sessionRef.current?.isAiRunning()),
     resetAi: () => sessionRef.current?.resetAi(),
     aiAssets: () => sessionRef.current?.aiAssets() || [],
     tools: () => createWebMcpTools(sessionRef.current, t),

@@ -1,3 +1,9 @@
+import { montageActions, montageSources, montageTool, musicDraftTool, previewMontage, rhythmTool } from "../lib/annaMontage.js";
+import { drawWaveform, readRhythm, presetSamples } from "../lib/annaMontageMedia.js";
+import { montageCopy } from "../i18nAnnaMontage.js";
+import { annaExportCopy } from "../i18nAnnaExport.js";
+import { getAnnaMusicCopy } from "../i18nAnnaMusic.js";
+import { AnnaMusicPanel } from "./AnnaMusicPanel.jsx";
 import { referencedSpeechEditor } from "../lib/browserCaptionTargets.js";
 import { startSpeechReview } from "../lib/speechIntent.js";
 import { SpeechWorkspace } from "./SilenceRemovalPanel.jsx";
@@ -11,7 +17,7 @@ import { ImageEditDialog } from "./ImageEditDialog.jsx";
 import { ChatCutMarkdown } from "./ChatCutMarkdown.jsx";
 import { getAnnaImageCopy } from "../plugins/generation/providers/anna/copy.js";
 import { useChatCutSpeech } from "../hooks/useChatCutSpeech.js";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { ArrowLeft, PaperPlaneTilt, SpinnerGap, Stop, Plus, CaretDown, Check, ChatCircleDots, Paperclip, Info, X, Waveform, Microphone, ArrowCounterClockwise, GitDiff, Cube } from "@phosphor-icons/react";
 import { getChatCutCopy } from "../i18nChatCut.js";
 import { runAnnaChatCut } from "../lib/annaChatCut.js";
@@ -27,8 +33,15 @@ function sessionDate(value, language) {
   return days >= -1 && days <= 0 ? new Intl.RelativeTimeFormat(language, { numeric: "auto" }).format(days, "day") : new Date(value).toLocaleDateString(language);
 }
 
-export function ChatCut({ speechEditor, language, editor, captureFrame, hasMedia, assets = [], onImport, onPasteFiles, onAssetPointerDown, onAssetDragStart, inspectMedia, projectId, generationPlugins, closing = false, onClose, runConversation = runAnnaChatCut, sessionNamespace = "timeline-chatcut-v1", headerExtra = null, welcome = null, onSessionChange, conversationReady = true, formatConversationError, composerCommands = DEFAULT_COMPOSER_COMMANDS, composerPlaceholder, renderEdit, showBack = true }) {
+export function ChatCut({ montageTemplate = null, onStartMontage, onClearMontage, montageSourceIds, montageMusicBlob,
+  speechEditor, language, editor, captureFrame, hasMedia, assets = [], onImport, onPasteFiles, onAssetPointerDown, onAssetDragStart, inspectMedia, projectId, generationPlugins, closing = false, onClose, runConversation = runAnnaChatCut, sessionNamespace = "timeline-chatcut-v1", headerExtra = null, welcome = null, onSessionChange, conversationReady = true, formatConversationError, composerCommands = DEFAULT_COMPOSER_COMMANDS, composerPlaceholder, renderEdit, showBack = true }) {
   const copy = getChatCutCopy(language);
+  const templateCopy = montageCopy(language);
+  const exportCopy = annaExportCopy(language);
+  const [musicOpen, setMusicOpen] = useState(false);
+  const [exporting, setExporting] = useState(false);
+  const startedPreset = useRef(null);
+  const templateName = montageTemplate?.id === "custom" ? templateCopy.custom : templateCopy.names[montageTemplate?.index];
   const [speechMode, setSpeechMode] = useState("");
   const [speechReferences, setSpeechReferences] = useState([]);
   const openSpeech = (mode, start = false, sources = speechReferences) => {
@@ -106,6 +119,7 @@ export function ChatCut({ speechEditor, language, editor, captureFrame, hasMedia
     if (editor.view?.status === "pending") editor.dismiss?.();
     editor.hideReview?.();
     editor.resetAi?.();
+    setMusicOpen(false);
     setActiveId(item.id); setInput(item.draft); setHistoryOpen(false); setTrigger(null); setInfoOpen(false);
   };
   const newSession = () => { const item = makeSession(); switchSession(item); setSessions(items => [item, ...items]); };
@@ -166,14 +180,16 @@ export function ChatCut({ speechEditor, language, editor, captureFrame, hasMedia
       requestAnimationFrame(() => { inputRef.current?.focus(); inputRef.current?.setSelectionRange(next.length, next.length); });
     }
   };
-  const send = async (event) => {
-    event.preventDefault();
-    if (!conversationReady || !activeId || controller.current || speech.active || !input.trim() || editor.view?.status === "pending") return;
-    const parsed = getChatCutCommand(input);
+  const pendingPreset = montageTemplate?.requestId ? montageSources(visibleAssets, montageSourceIds, montageMusicBlob) : null;
+  const presetReady = Boolean(pendingPreset?.videos.length);
+  const send = async (event, preset = null) => {
+    event?.preventDefault();
+    const instruction = preset ? templateCopy.generate + " · " + templateName : input.trim();
+    if (!conversationReady || closing || !activeId || controller.current || speech.active || !instruction || editor.view?.status === "pending") return;
+    const parsed = getChatCutCommand(instruction);
     if (!parsed.instruction) { inputRef.current?.focus(); return; }
-    const referencedAssets = getChatCutMentions(input, active?.mentions, visibleAssets);
+    const referencedAssets = preset ? [] : getChatCutMentions(input, active?.mentions, visibleAssets);
     editor.prepareAi?.();
-    const instruction = input.trim();
     setTrigger(null); setInfoOpen(false);
     const abort = new AbortController();
     controller.current = abort;
@@ -184,9 +200,45 @@ export function ChatCut({ speechEditor, language, editor, captureFrame, hasMedia
     try {
       setSessions(items => items.map(item => item.id === activeId && !item.title ? { ...item, title: instruction.slice(0, 36) } : item));
       setMessages(items => [...items, { role: "user", text: instruction + (referencedAssets.length ? `\n${referencedAssets.map(asset => `@${asset.name}`).join(" ")}` : "") }]);
-      setSessions(items => items.map(item => item.id !== activeId ? item : { ...item, mentions: [] }));
-      setInput("");
-      const result = await runConversation({ instruction: parsed.instruction, speechReview: Boolean(speechEditor), generationCommand: parsed.command, referencedAssets, autoApply: true, history: messages, tools: editor.tools(), execute: editor.execute, captureFrame, inspectMedia: (args, options) => { if (!visibleAssets.some(asset => (asset.assetId || asset.id) === args.assetId)) throw new Error("Asset not in this conversation"); return inspectMedia(args, options); }, language, signal: abort.signal, onActivity: event => { events = [...events.filter(item => item.id !== event.id), event]; if (mounted.current) setActivity(events); }, onAssets: ids => { completedAssetIds = ids; }, onStage: value => { if (mounted.current) setStage(value); } });
+      if (!preset) {
+        setSessions(items => items.map(item => item.id !== activeId ? item : { ...item, mentions: [] }));
+        setInput("");
+      }
+      const montage = montageActions({ template: montageTemplate, assets: visibleAssets, execute: editor.execute, readRhythm, drawWaveform });
+      let presetEvidence = null;
+      if (preset) {
+        const before = await editor.execute("timeline_project_inspect", {}, { signal: abort.signal });
+        if (!before?.ok) throw new Error("EDITOR_BUSY");
+        const evidence = await presetSamples({ ...preset, inspectMedia, montage, signal: abort.signal });
+        presetEvidence = { ...evidence, stateToken: before.stateToken };
+      }
+      const music = generationPlugins?.annaMusic;
+      const result = await runConversation({
+        instruction: parsed.instruction, speechReview: Boolean(speechEditor), generationCommand: parsed.command,
+        referencedAssets, autoApply: true, history: messages, montageTemplate, presetEvidence,
+        tools: [...editor.tools(), ...(montageTemplate ? [montageTool(montageTemplate)] : []),
+          ...(isAnnaEdition ? [rhythmTool] : []), ...(music ? [musicDraftTool] : [])],
+        execute: (name, args, options) => {
+          if (name === "timeline_music_rhythm") return montage.rhythm(args, options);
+          if (name === "timeline_montage_preview") return previewMontage(montage, args, presetEvidence, options);
+          if (name !== "timeline_music_compose") return editor.execute(name, args, options);
+          if (!music || typeof args.prompt !== "string" || !args.prompt.trim() || args.prompt.length > 4000) throw new Error("INVALID_ARGUMENT");
+          music.setDraft(draft => ({ ...draft, prompt: args.prompt }));
+          setMusicOpen(true);
+          return { ok: true, text: getAnnaMusicCopy(language).hint };
+        },
+        captureFrame,
+        inspectMedia: (args, options) => {
+          const visible = presetEvidence ? presetEvidence.videoIds.includes(args.assetId)
+            : visibleAssets.some(asset => (asset.assetId || asset.id) === args.assetId);
+          if (!visible) throw new Error("Asset not in this conversation");
+          return inspectMedia(args, options);
+        },
+        language, signal: abort.signal,
+        onActivity: event => { events = [...events.filter(item => item.id !== event.id), event]; if (mounted.current) setActivity(events); },
+        onAssets: ids => { completedAssetIds = ids; },
+        onStage: value => { if (mounted.current) setStage(value); },
+      });
       if (mounted.current && result.speechMode && speechEditor) {
         if (result.assetIds?.length) editor.commitAiAssets?.(result.assetIds);
         openSpeech(result.speechMode, true, referencedAssets);
@@ -194,17 +246,39 @@ export function ChatCut({ speechEditor, language, editor, captureFrame, hasMedia
         return;
       }
       if (mounted.current && result.assetIds?.length) editor.commitAiAssets?.(result.assetIds);
-      if (mounted.current) setMessages(items => [...items, { role: "assistant", text: result.text, activity: events, assetIds: result.assetIds || [], ...(result.review ? { edit: result.review } : {}) }]);
+      if (mounted.current) setMessages(items => [...items, { role: "assistant", text: result.text, ...(result.exportPlan ? { exportPlan: result.exportPlan } : {}), activity: events, assetIds: result.assetIds || [], ...(result.review ? { edit: result.review } : {}) }]);
     } catch (error) {
       console.warn("ChatCut request failed", typeof error?.code === "string" && /^[a-zA-Z0-9_]{1,64}$/.test(error.code) ? error.code : "REQUEST_FAILED");
       if (mounted.current) {
         editor.commitAiAssets?.(completedAssetIds);
-        setMessages(items => [...items, { role: "assistant", text: abort.signal.aborted ? copy.stopped : (formatConversationError?.(error) || copy.error), activity: events.map(item => item.status === "running" ? { ...item, status: abort.signal.aborted ? "stopped" : "error" } : item), assetIds: completedAssetIds }]);
+        setMessages(items => [...items, { role: "assistant", text: abort.signal.aborted ? copy.stopped : (formatConversationError?.(error) || (preset ? templateCopy.error : copy.error)), activity: events.map(item => item.status === "running" ? { ...item, status: abort.signal.aborted ? "stopped" : "error" } : item), assetIds: completedAssetIds }]);
       }
     } finally {
       editor.releaseAi?.();
       controller.current = null;
       if (mounted.current) setStage("");
+    }
+  };
+  const startPreset = useEffectEvent(() => {
+    const requestId = montageTemplate?.requestId;
+    if (!requestId || requestId === startedPreset.current || !presetReady || !inspectMedia || editor.working
+      || editor.view?.status === "pending" || controller.current || speech.active || speechMode || closing || !conversationReady || !activeId) return;
+    startedPreset.current = requestId;
+    onStartMontage?.(requestId);
+    void send(null, pendingPreset);
+  });
+  useEffect(() => { startPreset(); }, [montageTemplate?.requestId, presetReady, activeId, closing, conversationReady,
+    editor.working, editor.view?.status, speech.active, speechMode, stage]);
+  const startExport = async ({ exportId }) => {
+    if (exporting || !exportId) return;
+    setExporting(true);
+    try {
+      const result = await editor.execute("timeline_export_start", { exportId, requestId: exportId });
+      if (!result?.ok) setMessages(items => [...items, { role: "assistant", text: result?.error?.message || copy.error }]);
+    } catch {
+      setMessages(items => [...items, { role: "assistant", text: copy.error }]);
+    } finally {
+      if (mounted.current) setExporting(false);
     }
   };
   if (speechEditor && speechMode) return <aside className="chatcut speech-chat" inert={closing} aria-hidden={closing || undefined} aria-label={copy.title}>
@@ -225,9 +299,18 @@ export function ChatCut({ speechEditor, language, editor, captureFrame, hasMedia
       {historyOpen && <div ref={menu} className="chatcut-history"><div className="chatcut-history-label">{copy.history}</div><div className="chatcut-history-list">{[...sessions].sort((a, b) => b.updatedAt - a.updatedAt).map(item => <button type="button" key={item.id} aria-current={item.id === activeId ? "true" : undefined} className={item.id === activeId ? "is-current" : ""} onClick={() => switchSession(item)}><ChatCircleDots size={18} /><span>{item.title || copy.newSession}</span><time>{sessionDate(item.updatedAt, language)}</time>{item.id === activeId && <Check size={17} />}</button>)}</div></div>}
     </header>
     {headerExtra}
+    {musicOpen && generationPlugins?.annaMusic && <div className="chatcut-music-composer">
+      <button type="button" aria-label={copy.back} onClick={() => setMusicOpen(false)}><X size={16} /></button>
+      <AnnaMusicPanel language={language} music={generationPlugins.annaMusic} />
+    </div>}
+    {montageTemplate && <div className="chatcut-montage-strategy">
+      <strong>{templateName}</strong>
+      <button type="button" aria-label={templateCopy.remove} disabled={Boolean(stage)} onClick={onClearMontage}><X size={14} /></button>
+    </div>}
     <div className="chatcut-messages" role="log" aria-live="polite">
+      {pendingPreset && !presetReady && <p className="chatcut-status" role="status">{templateCopy.invalid}</p>}
       {!messages.length && <div className="chatcut-welcome"><h2>{welcome?.title || copy.hint}</h2><p>{welcome?.description || (hasMedia ? copy.welcome : copy.empty)}</p>
-        {speechEditor && hasMedia && <div className="chatcut-speech-options">
+        {speechEditor && !montageTemplate && hasMedia && <div className="chatcut-speech-options">
           {[["browser-captions", "recognizeSpeech"], ["remove-pauses", "pauseTitle"], ["fillers", "scanFillers"]].map(([mode, key]) =>
             <button key={mode} type="button" disabled={Boolean(stage) || speech.active || !activeId} onClick={() => openSpeech(mode, true, references)}>
               {speechEditor.t(key)}
@@ -251,6 +334,11 @@ export function ChatCut({ speechEditor, language, editor, captureFrame, hasMedia
               <div><span>{asset.name}</span><button type="button" disabled={Boolean(stage)} onClick={() => { if (asset.type === "image") setEditImageAsset(asset); else setInput(`${imageCopy.editVideo} [assetId=${asset.id}]: `); }}>{asset.type === "image" ? imageCopy.edit : imageCopy.editVideo}</button></div>
             </div>;
           })}
+          {message.exportPlan?.exportId && <div className="chatcut-export-plan">
+            <span>{exportCopy.ready.replace("{start}", Number(message.exportPlan.range?.start || 0).toFixed(2))
+              .replace("{end}", Number(message.exportPlan.range?.end || 0).toFixed(2))}</span>
+            <button type="button" disabled={exporting || Boolean(stage)} onClick={() => startExport(message.exportPlan)}>{exportCopy.confirm}</button>
+          </div>}
           {edit && (renderEdit ? renderEdit({ edit, current, status }) : <div className="chatcut-change-card">
             <GitDiff size={21} aria-hidden="true" />
             <div className="chatcut-change-summary"><strong>{copy[status === "applied" ? "changeApplied" : status === "undone" ? "changeUndone" : "changeReady"]}</strong><span><b className="is-added">+{counts.added}</b><b className="is-removed">−{counts.removed}</b><span>{copy.changeModified.replace("{count}", counts.modified)}</span></span></div>
@@ -303,7 +391,7 @@ export function ChatCut({ speechEditor, language, editor, captureFrame, hasMedia
           setInput(next);
         }
         setTrigger(null);
-      }} ref={inputRef} role="combobox" aria-autocomplete="list" aria-expanded={Boolean(trigger) && !stage} aria-controls={trigger && !stage ? "chatcut-completions" : undefined} aria-activedescendant={trigger && !stage && options.length ? `chatcut-option-${Math.min(optionIndex, options.length - 1)}` : undefined} aria-label={copy.title} placeholder={composerPlaceholder || composerCopy.placeholder} value={input} maxLength={4000} disabled={Boolean(stage) || speech.active || !activeId} onChange={event => { setInput(event.target.value); if (!composing.current) updateTrigger(event.target); }} onSelect={event => { if (!composing.current) updateTrigger(event.target); }} onBlur={() => setTrigger(null)} onCompositionStart={() => { composing.current = true; setTrigger(null); }} onCompositionEnd={event => { composing.current = false; updateTrigger(event.target); }} onKeyDown={event => {
+      }} ref={inputRef} role="combobox" aria-autocomplete="list" aria-expanded={Boolean(trigger) && !stage} aria-controls={trigger && !stage ? "chatcut-completions" : undefined} aria-activedescendant={trigger && !stage && options.length ? `chatcut-option-${Math.min(optionIndex, options.length - 1)}` : undefined} aria-label={copy.title} placeholder={composerPlaceholder || (montageTemplate ? templateCopy.instructions : composerCopy.placeholder)} value={input} maxLength={4000} disabled={Boolean(stage) || speech.active || !activeId} onChange={event => { setInput(event.target.value); if (!composing.current) updateTrigger(event.target); }} onSelect={event => { if (!composing.current) updateTrigger(event.target); }} onBlur={() => setTrigger(null)} onCompositionStart={() => { composing.current = true; setTrigger(null); }} onCompositionEnd={event => { composing.current = false; updateTrigger(event.target); }} onKeyDown={event => {
         if (event.nativeEvent.isComposing || composing.current || event.keyCode === 229) return;
         if (trigger) {
           if (event.key === "Escape") { event.preventDefault(); setTrigger(null); return; }

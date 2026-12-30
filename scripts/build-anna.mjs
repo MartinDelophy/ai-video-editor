@@ -10,7 +10,9 @@ const limits = { files: 2000, singleFile: 50 * 1024 ** 2, total: 1024 ** 3 };
 
 const compatibilityRoots = JSON.parse(process.env.ANNA_RUNTIME_COMPAT_BUNDLES || "[]");
 if (!Array.isArray(compatibilityRoots) || compatibilityRoots.some((root) => typeof root !== "string")) throw new Error("Invalid Anna compatibility bundle paths");
-const runtimeHistory = await captureAnnaRuntimeHistory(bundleRoot, compatibilityRoots);
+const runtimeHistory = await captureAnnaRuntimeHistory(bundleRoot, compatibilityRoots, {
+  explicitOnly: process.env.ANNA_RUNTIME_EXPLICIT_ONLY === "1",
+});
 await build({ root: projectRoot, configFile: resolve(projectRoot, "vite.anna.config.mjs") });
 
 await restoreAnnaRuntimeHistory(bundleRoot, runtimeHistory);

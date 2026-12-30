@@ -17,7 +17,7 @@
 
 - 普通表面使用 `--studio-control-transition`。图标复位使用 `--studio-release`。禁止给整个按钮加位移、全局亮度滤镜或 `transition: all`，否则容易改变命中区或干扰媒体色彩。
 - 主操作、次操作、图标按钮沿用 `.panel-primary`、`.panel-secondary`、`.icon-button`。有独立布局的轻操作用 `.studio-action`，可选卡片用 `.studio-card`，配合原生按钮语义。禁用控件不响应按压。选中、错误和禁用状态优先于悬停。
-- 左侧导航只有选中项使用[无色玻璃](../src/components/EditorSidebar.jsx)。水纹从指针落点向外扩散，悬停约 780 ms，点击约 580 ms。最多同时三道，静止后结束。水纹不拦截指针，不能移动文字、图标和点击区域。
+- 左侧选中的工具与顶栏「预览」共用 [GlassRipples](../src/components/GlassRipples.jsx) 和[透明玻璃样式](../src/styles/studio/glass.css)。侧栏保留选中高光，预览按钮仅在悬停、按下或键盘聚焦时显示玻璃边缘。水纹从指针落点向外扩散，悬停约 780 ms，按下约 580 ms。每个控件最多同时三道，静止后结束。水纹不拦截指针，不移动文字、图标和点击区域。
 - 插件图形和颜色由提供方的 `Icon` 与 `tone` 决定。目录、详情与授权共用 `PluginBrandMark`。色彩只属于图标和底板，连接状态单独用文字表示。
 - [EditorRange](../src/components/EditorRange.jsx) 保持原生键盘与触摸操作。只动画滑块的外观，数值、已填充长度和指针位置立即同步。分隔条拖动只高亮中间短柄，键盘焦点框也只画在短柄上。
 - [滚动布局](../src/styles/studio/scrolling.css) 由实际面板尺寸决定。把滚动条放进已有内边距，固定标题与必要操作，内容确实放不下时让正文滚动。长译文允许换行，最后一行和末尾按钮必须可达。

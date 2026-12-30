@@ -85,6 +85,7 @@ import {
   clampTimelineZoom,
   getTimelineRulerTicks,
   getTimelineAutoFitZoom,
+  getTimelineFitZoom,
   getMobilePinchAnchorScrollLeft,
   getMobilePinchZoomState,
   getTimelineTrackWidthPercent,
@@ -1940,7 +1941,10 @@ export function Timeline({
     [timelineDuration, rulerScaleZoom, mobileRulerMinimumMajorStep, secondsPerPixel, rulerVisibleEnd, rulerVisibleStart],
   );
   const zoomReadout = getTimelineZoomLabel(localTimelineZoom);
-  const fitTimelineZoom = getTimelineAutoFitZoom(timelineDuration, 0.9);
+  const fitTimelineZoom = useMemo(
+    () => getTimelineFitZoom(playbackDuration, timelineMarkers, effectClips),
+    [playbackDuration, timelineMarkers, effectClips],
+  );
   const shortcutModifier = getPrimaryShortcutModifier();
   const localTrackWidthPercent = getTimelineTrackWidthPercent(timelineDuration, localTimelineZoom);
   const localTrackWidth = trimScaleLock?.pixelsPerSecond > 0
@@ -2015,12 +2019,19 @@ export function Timeline({
     setLocalTimelineZoom(nextZoom);
     commitTimelineZoom(nextZoom, commitDelay);
   };
+  const fitTimeline = () => {
+    // Zoom alone can leave the beginning offscreen after a horizontal pan.
+    // Mobile uses the scroll position itself to seek under its fixed playhead.
+    const scroller = trackScrollRef.current?.parentElement;
+    if (scroller && !isMobileTimelineViewport) scroller.scrollLeft = 0;
+    adjustTimelineZoom(fitTimelineZoom);
+  };
   useEffect(() => {
     const handleMenuCommand = ({ detail }) => {
       if (!window.matchMedia("(min-width: 1280px)").matches) return;
       if (detail === "zoom-in") adjustTimelineZoom(zoom => zoom * TIMELINE_BUTTON_ZOOM_RATIO);
       else if (detail === "zoom-out") adjustTimelineZoom(zoom => zoom / TIMELINE_BUTTON_ZOOM_RATIO);
-      else if (detail === "zoom-fit") adjustTimelineZoom(fitTimelineZoom);
+      else if (detail === "zoom-fit") fitTimeline();
       else if (detail === "select-all") {
         setSelectedEditPointIndex(-1);
         setTimelineRangeSelection(new Set(timelineSelectableClips.filter(clip => !isTimelineClipLocked(clip.track, clip.id)).map(clip => timelineSelectionKey(clip.track, clip.id))));
@@ -2079,7 +2090,7 @@ export function Timeline({
       if (hasPrimaryModifier) return;
       if (event.shiftKey && event.key.toLowerCase() === "z") {
         event.preventDefault();
-        adjustTimelineZoom(fitTimelineZoom);
+        fitTimeline();
         return;
       }
       if (event.shiftKey && event.key !== "+") return;
@@ -3244,7 +3255,7 @@ export function Timeline({
             tooltip
             releaseFocusOnPointer
             active={Math.abs(localTimelineZoom - fitTimelineZoom) < 0.001}
-            onClick={() => adjustTimelineZoom(fitTimelineZoom)}
+            onClick={fitTimeline}
           >
             <MonitorPlay size={17} />
           </IconButton>

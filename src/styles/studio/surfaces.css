@@ -148,7 +148,7 @@ body,
     inset 0 -1px 1px #0001,
     0 2px 5px #0004;
 }
-.topbar :is(.preview-button, .ratio-select):is(:hover, [aria-expanded="true"]) {
+.topbar .ratio-select:is(:hover, [aria-expanded="true"]) {
   background: #ffffff19;
 }
 .topbar .export-button:enabled:hover {

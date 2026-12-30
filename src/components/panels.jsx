@@ -1,4 +1,5 @@
 import { ScrollableStudioTabs, StudioTabs } from "./StudioTabs.jsx";
+import { getStickerLabel } from "../i18nStickerPicker.js";
 import { EditorRange } from "./EditorRange.jsx";
 import { VoiceScriptInput } from "./VoiceScriptInput.jsx";
 import { AudioPreviewPlayer } from "./AudioPreviewPlayer.jsx";
@@ -1398,7 +1399,7 @@ export function ToolPanel(props) {
         title={t("stickers")}
         options={STICKERS}
         selectedId={selectedStickerId}
-        trOption={trOption}
+        language={uiLanguage}
         t={t}
         onStickerPointerDown={handleStickerPointerDown}
         onStickerClick={handleStickerClick}
@@ -2093,7 +2094,7 @@ function StickerPanel({
   title,
   options,
   selectedId,
-  trOption = (name) => name,
+  language,
   onSelect,
   t,
   onStickerPointerDown,
@@ -2104,6 +2105,7 @@ function StickerPanel({
 }) {
   const [activeCategory, setActiveCategory] = useState("all");
   const [visibleCount, setVisibleCount] = useState(STICKER_PAGE_SIZE);
+  const resultsRef = useRef(null);
   const loadMoreRef = useRef(null);
   const emptySticker = options.find((option) => option.id === "none") ?? { id: "none", name: "无贴纸" };
   const stickerOptions = useMemo(() => options.filter((option) => option.id !== "none"), [options]);
@@ -2119,11 +2121,7 @@ function StickerPanel({
   const selectedSticker = stickerOptions.find((option) => option.id === selectedId) ?? null;
 
   useEffect(() => {
-    setVisibleCount(STICKER_PAGE_SIZE);
-  }, [activeCategory]);
-
-  useEffect(() => {
-    if (!hasMore || !loadMoreRef.current) {
+    if (!hasMore || !loadMoreRef.current || typeof IntersectionObserver === "undefined") {
       return undefined;
     }
 
@@ -2135,12 +2133,12 @@ function StickerPanel({
 
         setVisibleCount((count) => Math.min(count + STICKER_PAGE_SIZE, filteredStickers.length));
       },
-      { root: null, rootMargin: "120px 0px" },
+      { root: resultsRef.current, rootMargin: "0px 0px 120px" },
     );
     observer.observe(loadMoreRef.current);
 
     return () => observer.disconnect();
-  }, [filteredStickers.length, hasMore]);
+  }, [activeCategory, filteredStickers.length, hasMore, visibleCount]);
 
   const loadMore = () => {
     setVisibleCount((count) => Math.min(count + STICKER_PAGE_SIZE, filteredStickers.length));
@@ -2154,66 +2152,69 @@ function StickerPanel({
         type="button"
         onClick={() => onSelect(emptySticker.id)}
       >
-        <span>{trOption(emptySticker.name, emptySticker)}</span>
+        <span>{getStickerLabel(language, emptySticker)}</span>
         {selectedId === emptySticker.id ? <Check size={15} weight="bold" /> : null}
       </button>
-      <div className="sticker-category-row" role="tablist" aria-label={t("stickerCategories")}>
-        {STICKER_CATEGORIES.map((category) => (
-          <button
-            className={activeCategory === category.id ? "is-active" : ""}
-            type="button"
-            role="tab"
-            aria-selected={activeCategory === category.id}
-            key={category.id}
-            onClick={() => setActiveCategory(category.id)}
-          >
-            {trOption(category.name, category)}
-          </button>
-        ))}
-      </div>
-      <div className="sticker-grid" aria-live="polite">
-        {visibleStickers.map((option) => {
-          const dragAsset = {
-            ...option,
-            type: "sticker",
-            meta: "贴纸",
-          };
+      <ScrollableStudioTabs
+        className="sticker-category-tabs"
+        label={t("stickerCategories")}
+        previous={t("scrollTabsLeft")}
+        next={t("scrollTabsRight")}
+        tabs={STICKER_CATEGORIES.map((category) => [category.id, getStickerLabel(language, category)])}
+        value={activeCategory}
+        onChange={(category) => {
+          if (category === activeCategory) return;
+          setActiveCategory(category);
+          setVisibleCount(STICKER_PAGE_SIZE);
+        }}
+      />
+      <div className="sticker-results" key={activeCategory} ref={resultsRef}>
+        <div className="sticker-grid" aria-live="polite">
+          {visibleStickers.map((option) => {
+            const dragAsset = {
+              ...option,
+              type: "sticker",
+              meta: title,
+            };
 
-          return (
-          <button
-            className={`sticker-tile ${selectedId === option.id ? "is-selected" : ""}`}
-            type="button"
-            key={option.id}
-            onPointerDown={(event) => onStickerPointerDown?.(event, dragAsset)}
-            onClick={(event) => {
-              if (onStickerClick) {
-                onStickerClick(event, option);
-                return;
-              }
-              onSelect(option.id);
-            }}
-          >
-            <span className="sticker-tile-thumb" aria-hidden="true">
-              <img src={option.src} alt="" loading="lazy" draggable={false} />
-            </span>
-            <span className="sticker-tile-label">
-              <span>{trOption(option.name, option)}</span>
-              {selectedId === option.id ? <Check size={13} weight="bold" /> : null}
+            return (
+              <button
+                className={`sticker-tile ${selectedId === option.id ? "is-selected" : ""}`}
+                type="button"
+                key={option.id}
+                aria-pressed={selectedId === option.id}
+                onPointerDown={(event) => {
+                  // Touch users scroll the list and tap to select. Mouse and pen can drag to a track.
+                  if (event.pointerType !== "touch") onStickerPointerDown?.(event, dragAsset);
+                }}
+                onClick={(event) => {
+                  if (onStickerClick) {
+                    onStickerClick(event, option);
+                    return;
+                  }
+                  onSelect(option.id);
+                }}
+              >
+                <span className="sticker-tile-thumb" aria-hidden="true">
+                  <img src={option.src} alt="" loading="lazy" draggable={false} />
+                </span>
+                <span className="sticker-tile-label">
+                  <span>{getStickerLabel(language, option)}</span>
+                  {selectedId === option.id ? <Check size={13} weight="bold" /> : null}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+        {hasMore ? (
+          <button className="sticker-load-more" type="button" ref={loadMoreRef} onClick={loadMore}>
+            <span>{t("loadMoreStickers")}</span>
+            <span>
+              {visibleStickers.length}/{filteredStickers.length}
             </span>
           </button>
-          );
-        })}
+        ) : null}
       </div>
-      {hasMore ? (
-        <button className="sticker-load-more" type="button" ref={loadMoreRef} onClick={loadMore}>
-          <span>{t("loadMoreStickers")}</span>
-          <span>
-            {visibleStickers.length}/{filteredStickers.length}
-          </span>
-        </button>
-      ) : (
-        <span className="sticker-load-sentinel" ref={loadMoreRef} aria-hidden="true" />
-      )}
       {mobilePanelOpen ? createPortal((
         <div className="mobile-sticker-actions" aria-label={t("mobileStickerActions")}>
           <button type="button" className="is-secondary" onClick={() => {

@@ -1,3 +1,4 @@
+import { GlassRipples } from "./GlassRipples.jsx";
 import { DesktopMenus } from "./DesktopMenus.jsx";
 import { cancelVideoProxy, clearVideoProxyCache, getVideoProxyMode, getVideoProxyRecord, getVideoProxyRevision, subscribeVideoProxy, setVideoProxyMode } from "../lib/videoProxy.js";
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
@@ -452,6 +453,7 @@ export function Topbar({
           </a>
         </nav>
         <button className="preview-button" type="button" aria-label={t("preview")} title={`${t("shortcutPlayPause")} · Space`} onClick={(event) => { handlePlayToggle(); releasePointerActivatedFocus(event); }}>
+          <GlassRipples />
           {isPlaying ? <Pause size={16} weight="fill" /> : <Play size={16} weight="fill" />}
           <span>{t("preview")}</span>
         </button>

@@ -2983,14 +2983,10 @@ button:disabled {
   opacity: 0.52;
 }
 
-.sticker-panel {
+.tool-panel.sticker-panel {
   gap: 0;
-  padding-bottom: 4px;
-  scrollbar-width: none;
-}
-
-.sticker-panel::-webkit-scrollbar {
-  display: none;
+  overflow: hidden;
+  padding-bottom: 0;
 }
 
 .sticker-none-button,
@@ -3022,37 +3018,23 @@ button:disabled {
   color: var(--editor-accent);
 }
 
-.sticker-category-row {
-  display: flex;
-  gap: 7px;
-  flex: 0 0 auto;
-  margin: 12px 0;
-  overflow-x: auto;
-  scrollbar-width: none;
+.sticker-panel .sticker-category-tabs {
+  margin: 10px 0;
 }
 
-.sticker-category-row::-webkit-scrollbar {
-  display: none;
+.sticker-category-tabs .library-type-tabs button {
+  flex: 1 0 auto;
+  padding-inline: 7px;
+  white-space: nowrap;
 }
 
-.sticker-category-row button {
-  flex: 0 0 auto;
-  min-height: 30px;
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: 999px;
-  padding: 0 11px;
-  color: #9aa6b0;
-  font-size: 12px;
-  font-weight: 750;
-  background: rgba(255, 255, 255, 0.042);
-  cursor: pointer;
-}
-
-.sticker-category-row button:hover,
-.sticker-category-row button.is-active {
-  border-color: rgba(var(--studio-accent-rgb), 0.72);
-  color: #effffd;
-  background: rgba(var(--studio-accent-rgb), 0.1);
+.sticker-results {
+  flex: 1 1 0;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  scroll-padding-block: 4px;
 }
 
 .sticker-grid {
@@ -3135,13 +3117,6 @@ button:disabled {
 .sticker-load-more span:last-child {
   color: #82909b;
   font-size: 12px;
-}
-
-.sticker-load-sentinel {
-  display: block;
-  width: 100%;
-  height: 1px;
-  flex: 0 0 auto;
 }
 
 .switch-row {
@@ -7564,23 +7539,27 @@ button:disabled {
 
 .timeline.has-marker-rail .timeline-ruler-canvas { height: 54px; }
 .timeline.has-marker-rail .ruler { height: 28px; }
-.timeline-marker-tools { display: flex; align-items: center; flex: 0 0 auto; }
-.timeline-tools .timeline-marker-trigger {
+.timeline-marker-tools {
+  display: flex; align-items: stretch; flex: 0 0 auto; border-radius: 9px;
+  background: rgba(255,255,255,.03); box-shadow: inset 0 0 0 1px rgba(255,255,255,.08);
+}
+.timeline-marker-tools > button {
   position: relative; display: inline-flex; align-items: center; justify-content: center;
-  gap: 6px; min-height: 30px; padding: 0 9px; border: 1px solid rgba(255,255,255,.08);
-  border-radius: 6px; color: #bfd0d6; background: rgba(255,255,255,.03);
-  font: inherit; font-size: 12px; white-space: nowrap; cursor: pointer;
+  min-height: 30px; border: 0; color: #c7cbd1; background: transparent; cursor: pointer;
 }
-.timeline-tools .timeline-marker-trigger:is(:hover, :focus-visible, .is-active) {
-  color: var(--editor-accent); border-color: rgba(var(--studio-accent-rgb), 0.35); background: rgba(var(--studio-accent-rgb), 0.08);
+.timeline-tools .timeline-marker-trigger {
+  gap: 6px; padding: 0 10px; border-radius: 9px 0 0 9px;
+  font: inherit; font-size: 12px; white-space: nowrap;
 }
-.timeline-marker-trigger small { font-size: 11px; color: #91a6ad; font-variant-numeric: tabular-nums; }
-.timeline-tools .timeline-marker-tools .timeline-marker-trigger { border-radius: 6px 0 0 6px; }
+.timeline-marker-trigger small { font-size: 11px; color: inherit; font-variant-numeric: tabular-nums; }
 .timeline-tools .timeline-marker-expand {
-  width: 23px; height: 30px; min-height: 30px; border: 1px solid rgba(255,255,255,.08);
-  border-left: 0; border-radius: 0 6px 6px 0; color: #94a9b1; background: rgba(255,255,255,.03);
+  width: 26px; height: 30px; padding: 0; border-radius: 0 9px 9px 0;
 }
-.timeline-tools .timeline-marker-expand:is(:hover, :focus-visible) { color: var(--editor-accent); background: rgba(var(--studio-accent-rgb), 0.08); }
+/* The short divider leaves the tooltip layer free to extend past the group. */
+.timeline-marker-expand::before {
+  content: ""; position: absolute; left: 0; top: 25%; height: 50%; width: 1px;
+  background: rgba(255,255,255,.14); pointer-events: none;
+}
 .timeline-marker-rail {
   position: relative; height: 26px; width: 100%; background: #111920;
   border-bottom: 1px solid rgba(255,255,255,.055); touch-action: none;
@@ -10252,8 +10231,7 @@ button:disabled {
   .sticker-panel { padding: 0 10px 12px; }
   .sticker-panel h2 { margin: 0 0 8px; font-size: 13px; }
   .sticker-none-button { min-height: 34px; padding: 0 10px; font-size: 11px; }
-  .sticker-category-row { gap: 5px; margin: 8px 0; }
-  .sticker-category-row button { min-height: 26px; padding: 0 8px; font-size: 10px; }
+  .sticker-panel .sticker-category-tabs { margin: 8px 0; }
   .sticker-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
   .sticker-tile { aspect-ratio: 1 / 1.12; border-radius: 7px; padding: 4px; }
   .sticker-tile-thumb { border-radius: 6px; }
@@ -11113,7 +11091,6 @@ button:disabled {
   .audio-context-tabs,
   .library-type-tabs-shell,
   .visual-context-tabs-shell,
-  .sticker-category-row,
   .segmented,
   .visual-animation-sections,
   .optical-flow-segmented,
@@ -11141,11 +11118,6 @@ button:disabled {
 .library-type-tabs-shell,
 .visual-context-tabs-shell {
   padding: 0;
-}
-
-.sticker-category-row {
-  overflow-x: auto;
-  overflow-y: hidden;
 }
 
 .mobile-sheet-tabs {
@@ -11202,7 +11174,6 @@ button:disabled {
   .audio-context-tabs button,
   .library-type-tabs button,
   .visual-context-tabs button,
-  .sticker-category-row button,
   .segmented button,
   .visual-animation-sections button,
   .optical-flow-segmented button,
@@ -11239,7 +11210,6 @@ button:disabled {
   .audio-context-tabs button,
   .library-type-tabs button,
   .visual-context-tabs button,
-  .sticker-category-row button,
   .segmented button,
   .visual-animation-sections button,
   .optical-flow-segmented button,
@@ -11259,7 +11229,6 @@ button:disabled {
 .audio-context-tabs button,
 .library-type-tabs button,
 .visual-context-tabs button,
-.sticker-category-row button,
 .visual-animation-sections button,
 .optical-flow-segmented button,
 .mobile-sheet-tabs button {

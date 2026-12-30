@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { getTimelineRulerTicks, getTimelineZoomForVisibleDuration } from "./timelineScale.js";
+import { getTimelineFitZoom, getTimelineRulerTicks, getTimelineVisibleDuration, getTimelineZoomForVisibleDuration } from "./timelineScale.js";
 
 function labels(duration, visibleSeconds, width, options = {}) {
   return getTimelineRulerTicks(duration, getTimelineZoomForVisibleDuration(visibleSeconds), 0, duration, {
@@ -33,4 +33,14 @@ test("a full day fits the ruler even beside a landscape inspector", () => {
       assert.ok((ticks[i].left - ticks[i - 1].left) * width / 100 >= 68);
     }
   }
+});
+
+test("fit frames the edit and includes effects and markers beyond the final media frame", () => {
+  const span = (...args) => getTimelineVisibleDuration(getTimelineFitZoom(...args));
+  assert.ok(Math.abs(span(12) - 12 / 0.9) < 0.0001);
+  assert.ok(Math.abs(span(12, [{ type: "marker", time: 18 }]) - 20) < 0.0001);
+  assert.ok(Math.abs(span(12, [{ type: "range", time: 2, endTime: 27 }]) - 30) < 0.0001);
+  assert.ok(Math.abs(span(12, [], [{ start: 16, duration: 2 }]) - 20) < 0.0001);
+  assert.ok(span(0) >= 10);
+  assert.ok(span(0.4) >= 4.99);
 });

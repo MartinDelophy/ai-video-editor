@@ -59,6 +59,19 @@ export function getTimelineAutoFitZoom(contentDuration, fillRatio = 0.82) {
   return getTimelineZoomForVisibleDuration(paddedVisibleDuration);
 }
 
+// Fit what the user can edit, excluding the zoom-dependent ruler and drag
+// padding. Markers and effects can extend beyond the last playable frame.
+export function getTimelineFitZoom(playbackDuration, markers = [], effects = []) {
+  let end = Math.max(0, Number(playbackDuration) || 0);
+  for (const marker of markers) {
+    end = Math.max(end, Number(marker.type === "range" ? marker.endTime : marker.time) || 0);
+  }
+  for (const clip of effects) {
+    end = Math.max(end, (Number(clip.start) || 0) + (Number(clip.duration) || 0));
+  }
+  return getTimelineAutoFitZoom(end || DEFAULT_TIMELINE_DURATION_SECONDS, 0.9);
+}
+
 export function getTimelineInitialContentZoom(contentDuration) {
   const safeDuration = Math.max(0, Number(contentDuration) || 0);
   if (safeDuration <= 0) return getTimelineZoomForVisibleDuration(TIMELINE_DEFAULT_VISIBLE_SECONDS);

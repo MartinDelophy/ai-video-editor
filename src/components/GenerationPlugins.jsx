@@ -29,6 +29,7 @@ import { preparePuterAdapter } from "../plugins/generation/adapters.js";
 import { GenerationModes, ReferenceForm, VideoSource } from "./ReferenceVideo.jsx";
 import { workflowTakesVideo } from "../plugins/generation/providers/comfyui/adapter.js";
 import { EDIT_MODE, REFERENCE_MODE, referenceModels, referenceProblem } from "../plugins/generation/referenceVideo.js";
+import { LITELLM_COPY } from "../plugins/generation/providers/litellm/copy.js";
 import { REFERENCE_COPY, WAN_COPY } from "../plugins/generation/referenceCopy.js";
 import { WAN_DEFAULT_MODEL, WAN_DEFAULT_REGION, WAN_MODELS, WAN_REGION_IDS } from "../plugins/generation/providers/wan/adapter.js";
 
@@ -201,11 +202,6 @@ const HARYAI_COPY = {
   id: { haryaiDescription: "Buat video dengan kunci API Anda", haryaiApiKey: "Kunci API HaryAI", haryaiConnect: "Hubungkan HaryAI", haryaiGetKey: "Dapatkan kunci API", haryaiNote: "Daftar model berasal dari HaryAI. Kunci hanya disimpan di memori selama sesi ini dan hanya dikirim ke api.haryai.com.", haryaiImageVideo: "Gambar ke video", haryaiFirstFrame: "Bingkai pertama", haryaiResolution: "Resolusi", haryaiNetworkError: "Tidak dapat menghubungi HaryAI. Periksa koneksi lalu coba lagi.", haryaiAuthError: "HaryAI menolak kunci API ini. Periksa kunci lalu coba lagi.", haryaiRefused: "HaryAI tidak menerima permintaan ini", haryaiFailed: "HaryAI tidak dapat membuat video ini", haryaiSubmitUnclear: "HaryAI belum mengonfirmasi apakah video ini sudah dimulai. Periksa dasbor HaryAI sebelum membuat lagi agar tidak membayar dua kali.", haryaiUnresolved: "HaryAI belum mengonfirmasi hasilnya dan video mungkin masih dibuat. Biarkan halaman ini terbuka lalu buat lagi dengan pengaturan yang sama untuk mengambilnya. Ini tidak memulai video kedua.", haryaiDownloadFailed: "Video sudah siap, tetapi tidak dapat diunduh. Biarkan halaman ini terbuka lalu buat lagi dengan pengaturan yang sama untuk mengunduhnya. Ini tidak memulai video kedua." },
 };
 
-// English only for now: getCopy falls back to it for every other language.
-const LITELLM_COPY = {
-  en: { litellmDescription: "Images and video from the models on your LiteLLM proxy", litellmEndpoint: "LiteLLM proxy address", litellmApiKey: "LiteLLM API key (optional)", litellmConnect: "Connect LiteLLM", litellmNote: "Lists the image and video models this key can use. Your key stays in memory for this session and is sent only to your proxy.", litellmNoModels: "This proxy has no image or video models for this key. Set model_info.mode to image_generation or video_generation in the proxy config.", litellmNetworkError: "Could not reach the LiteLLM proxy. Check the address and that it allows this editor's origin (CORS).", litellmAuthError: "The LiteLLM proxy rejected this API key. Check the key and try again.", litellmRateLimited: "The LiteLLM proxy is rate limiting requests. Wait a moment and try again.", litellmDownloadFailed: "The result was generated but could not be downloaded. Try again." },
-};
-
 const pluginCopies = new Map();
 function getCopy(language) {
   const key = String(language || "en").toLowerCase();
@@ -292,6 +288,8 @@ function getMartLLMError(copy, code, fallback) {
 // Proxy errors (unknown model, budget exceeded, key not allowed) say what to
 // change, so they are shown as sent.
 function getLiteLLMError(copy, code, fallback) {
+  if (code === "litellm_invalid_endpoint") return copy.litellmInvalidEndpoint;
+  if (code === "litellm_generation_timeout") return copy.litellmTimeout;
   if (code === "litellm_network_error") return copy.litellmNetworkError;
   if (code === "litellm_unauthorized") return copy.litellmAuthError;
   if (code === "litellm_rate_limited") return copy.litellmRateLimited;
@@ -1065,7 +1063,7 @@ function LiteLLMInspector({ copy, plugins }) {
     const busy = connection.state === "connecting";
     return (
       <div className="plugin-connect-view">
-        <span className="plugin-brand-mark large is-violet"><ArrowsSplit size={28} weight="duotone" /></span>
+        <PluginBrandMark provider="litellm" large />
         <h2>LiteLLM</h2><p>{copy.litellmDescription}</p>
         <PluginCapabilities copy={copy} provider="litellm" />
         <label className="plugin-field plugin-local-endpoint"><span>{copy.litellmEndpoint}</span><input value={endpoint} onChange={(event) => setEndpoint(event.target.value)} placeholder={connection.endpoint} spellCheck={false} /></label>

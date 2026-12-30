@@ -71,6 +71,36 @@
   }
 }
 
+/* Only the results move. Leave room for the focus ring and keep the
+   scrollbar in the panel inset, aligned with the other catalogues. */
+.app-shell .media-panel .tool-panel.sticker-panel {
+  overflow: hidden;
+  touch-action: auto;
+  margin-inline-end: calc(-1 * var(--scroll-reach));
+  padding-inline-end: var(--scroll-reach);
+  container: stickers / size;
+}
+.app-shell .sticker-results {
+  touch-action: pan-y pinch-zoom;
+  margin-inline-end: calc(-1 * var(--scroll-reach));
+  padding: 2px var(--scroll-gap) 4px 0;
+  scrollbar-gutter: stable;
+}
+:root .app-shell .sticker-panel button:focus-visible {
+  outline-offset: -2px;
+}
+@container stickers (max-height: 335px) {
+  .sticker-panel h2 {
+    margin-block: 0 6px;
+  }
+  .sticker-panel .sticker-none-button {
+    min-height: 32px;
+  }
+  .sticker-panel .sticker-category-tabs {
+    margin-block: 6px;
+  }
+}
+
 /* Adapt to the panel's actual height as the timeline moves. Additional
    tracks, longer labels and actions still scroll inside the body. */
 .app-shell .media-panel > .audio-workspace.audio-tool-panel {

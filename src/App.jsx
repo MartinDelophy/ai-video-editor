@@ -351,10 +351,6 @@ export function App({ hostSession = null }) {
     controller.abort();
   };
   const trOption = (name, option) => {
-    if (option?.kind === "stickerCategory") {
-      return activeLanguage !== "zh" && option.nameEn ? option.nameEn : name;
-    }
-
     return activeLanguage !== "zh" && option?.nameEn ? option.nameEn : translateOptionName(activeLanguage, name);
   };
   const shouldShowLanguageIntro = !uiLanguage;

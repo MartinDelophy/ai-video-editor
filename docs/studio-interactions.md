@@ -17,6 +17,7 @@
 
 - 普通表面使用 `--studio-control-transition`。图标复位使用 `--studio-release`。禁止给整个按钮加位移、全局亮度滤镜或 `transition: all`，否则容易改变命中区或干扰媒体色彩。
 - 主操作、次操作、图标按钮沿用 `.panel-primary`、`.panel-secondary`、`.icon-button`。有独立布局的轻操作用 `.studio-action`，可选卡片用 `.studio-card`，配合原生按钮语义。禁用控件不响应按压。选中、错误和禁用状态优先于悬停。
+- 画面处理卡片在鼠标悬停或键盘聚焦时直接预览效果。加载时保留上一帧，失败时回到封面。缩略图只叠加分析进度和实验功能等必要状态。触屏可直接点按卡片。对比预览图加载期间的[旧版空白](screenshots/effect-preview-before.png)和[新版封面](screenshots/effect-preview-after.png)。
 - 左侧选中的工具与顶栏「预览」共用 [GlassRipples](../src/components/GlassRipples.jsx) 和[透明玻璃样式](../src/styles/studio/glass.css)。侧栏保留选中高光，预览按钮仅在悬停、按下或键盘聚焦时显示玻璃边缘。水纹从指针落点向外扩散，悬停约 780 ms，按下约 580 ms。每个控件最多同时三道，静止后结束。水纹不拦截指针，不移动文字、图标和点击区域。
 - 插件图形和颜色由提供方的 `Icon` 与 `tone` 决定。目录、详情与授权共用 `PluginBrandMark`。色彩只属于图标和底板，连接状态单独用文字表示。
 - [EditorRange](../src/components/EditorRange.jsx) 保持原生键盘与触摸操作。只动画滑块的外观，数值、已填充长度和指针位置立即同步。
@@ -54,6 +55,7 @@ Use the timing tokens in [motion.css](../src/styles/studio/motion.css). Press fe
 
 - Use `.panel-primary`, `.panel-secondary` and `.icon-button` for standard controls. Apply `.studio-action` or `.studio-card` to custom buttons. Preserve disabled, destructive and selected states. Avoid global filters and transitions on every property.
 - Use `StudioTabs` as shown above for equal widths. The optional third tuple entry disables a tab. Use `ScrollableStudioTabs` with localized `previous` and `next` labels for overflow. Keep one tab stop, visible keyboard focus, arrow navigation and Home/End support.
+- Preview image processing effects on hover or keyboard focus. Keep the last frame visible while loading and fall back to the cover on error. Reserve overlays for progress and experimental features. On touchscreens, a tap opens the tool. Compare the [blank card](screenshots/effect-preview-before.png) with the [retained cover](screenshots/effect-preview-after.png) during a slow request.
 - The active rail tool and Preview share clear glass highlights. Ripples start at the pointer, reuse up to three layers and settle when idle. Read plugin marks from the manifest, and keep connection status separate from provider colors.
 - Use [EditorRange](../src/components/EditorRange.jsx) for sliders. Keep the value and track fill in sync with the pointer.
 - [WorkspaceDividers](../src/components/WorkspaceDividers.jsx) handles desktop resizing. Side dividers appear at widths of 1280 px and above. The timeline divider also requires at least 480 px of height. The whole divider accepts dragging and keyboard focus. Highlight only the center grip.

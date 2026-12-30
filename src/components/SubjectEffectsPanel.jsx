@@ -14,7 +14,6 @@ import {
   PersonSimpleRun,
   Play,
   SlidersHorizontal,
-  Stack,
   Trash,
   X,
 } from "@phosphor-icons/react";
@@ -130,6 +129,19 @@ const CINEMATIC_DEPTH_PREVIEW_HOVER = "/assets/effects/previews/cinematic-depth-
 const PHOTO_PARALLAX_PREVIEW_STILL = "/assets/effects/previews/photo-parallax-still.png";
 const PHOTO_PARALLAX_PREVIEW_HOVER = "/assets/effects/previews/photo-parallax-hover.png";
 
+// Keep the loaded frame visible while the browser fetches the next source.
+function EffectPreviewImage({ still, preview, previewing }) {
+  return (
+    <img
+      src={previewing ? preview : still}
+      alt=""
+      onError={({ currentTarget }) => {
+        if (currentTarget.getAttribute("src") === preview) currentTarget.src = still;
+      }}
+    />
+  );
+}
+
 function ClickRippleEffectCard({ t, active, onClick }) {
   const [previewing, setPreviewing] = useState(false);
   return (
@@ -146,7 +158,6 @@ function ClickRippleEffectCard({ t, active, onClick }) {
         <img src="/assets/sample-portrait.png" alt="" />
         <span className="click-ripple-card-gray" />
         <span className="click-ripple-card-hit"><i /><b /></span>
-        <span className="subject-outline-entry-preview-state"><CursorClick size={13} weight="fill" />{previewing ? t("effectPreviewPlaying") : t("clickRippleKicker")}</span>
       </span>
       <span className="subject-outline-entry-footer">
         <span className="subject-outline-entry-copy"><strong>{t("clickRippleTitle")}</strong><small>{t("clickRippleHint")}</small></span>
@@ -207,15 +218,11 @@ function ObjectOutlineCard({ t, active, running, progress, analysis, onClick }) 
       onBlur={() => setHovered(false)}
     >
       <span className="subject-outline-entry-preview">
-        <img
-          key={previewing ? "animated" : "still"}
-          src={previewing ? OBJECT_OUTLINE_PREVIEW_GIF : OBJECT_OUTLINE_PREVIEW_STILL}
-          alt=""
+        <EffectPreviewImage
+          still={OBJECT_OUTLINE_PREVIEW_STILL}
+          preview={OBJECT_OUTLINE_PREVIEW_GIF}
+          previewing={previewing}
         />
-        <span className="subject-outline-entry-preview-state">
-          <Cube size={13} weight="fill" />
-          {previewing ? t("effectPreviewPlaying") : t("effectPreviewHover")}
-        </span>
         {running ? <span className="subject-outline-entry-progress"><i style={{ width: `${Math.round(progress || 0)}%` }} /></span> : null}
       </span>
       <span className="subject-outline-entry-footer">
@@ -258,15 +265,11 @@ function OutlinePreviewCard({ t, active, running, progress, analysis, onClick })
       onBlur={() => setHovered(false)}
     >
       <span className="subject-outline-entry-preview">
-        <img
-          key={previewing ? "animated" : "still"}
-          src={previewing ? OUTLINE_PREVIEW_GIF : OUTLINE_PREVIEW_STILL}
-          alt=""
+        <EffectPreviewImage
+          still={OUTLINE_PREVIEW_STILL}
+          preview={OUTLINE_PREVIEW_GIF}
+          previewing={previewing}
         />
-        <span className="subject-outline-entry-preview-state">
-          <i />
-          {previewing ? t("effectPreviewPlaying") : t("effectPreviewHover")}
-        </span>
         {running ? <span className="subject-outline-entry-progress"><i style={{ width: `${Math.round(progress || 0)}%` }} /></span> : null}
       </span>
       <span className="subject-outline-entry-footer">
@@ -309,18 +312,12 @@ function OpticalFlowEffectCard({ t, active, onClick }) {
       onBlur={() => setHovered(false)}
     >
       <span className="subject-outline-entry-preview">
-        <img
-          key={previewing ? "animated" : "still"}
-          src={previewing
-            ? "/assets/effects/previews/vector-tracking-hover.webp"
-            : "/assets/effects/previews/vector-tracking-coming-soon.webp"}
-          alt=""
+        <EffectPreviewImage
+          still="/assets/effects/previews/vector-tracking-coming-soon.webp"
+          preview="/assets/effects/previews/vector-tracking-hover.webp"
+          previewing={previewing}
         />
         <em className="subject-optical-flow-badge">{t("effectFlowExperimental")}</em>
-        <span className="subject-outline-entry-preview-state">
-          <i />
-          {previewing ? t("effectPreviewPlaying") : t("effectFlowVectorLab")}
-        </span>
       </span>
       <span className="subject-outline-entry-footer">
         <span className="subject-outline-entry-copy">
@@ -360,15 +357,11 @@ function FaceSwapEffectCard({ t, active, onClick }) {
       onBlur={() => setHovered(false)}
     >
       <span className="subject-outline-entry-preview">
-        <img
-          key={previewing ? "animated" : "still"}
-          src={previewing ? FACE_SWAP_PREVIEW_GIF : FACE_SWAP_PREVIEW_STILL}
-          alt=""
+        <EffectPreviewImage
+          still={FACE_SWAP_PREVIEW_STILL}
+          preview={FACE_SWAP_PREVIEW_GIF}
+          previewing={previewing}
         />
-        <span className="subject-outline-entry-preview-state">
-          <PersonSimpleRun size={13} weight="fill" />
-          {previewing ? t("effectPreviewPlaying") : "MobileFaceSwap"}
-        </span>
       </span>
       <span className="subject-outline-entry-footer">
         <span className="subject-outline-entry-copy">
@@ -408,12 +401,17 @@ function CinematicDepthEffectCard({ t, active, analysis, running, progress, onCl
       onBlur={() => setHovered(false)}
     >
       <span className="subject-outline-entry-preview">
-        {depthMap && !analysis?.samples?.length ? <span className="depth-map-card-placeholder"><Aperture size={44} weight="duotone" /></span> : <img
-          key={previewing ? "depth" : "source"}
-          src={depthMap && analysis?.samples?.length ? analysis.samples[0].depthUrl : previewing ? CINEMATIC_DEPTH_PREVIEW_HOVER : CINEMATIC_DEPTH_PREVIEW_STILL}
-          alt=""
-        />}
-
+        {depthMap ? (
+          analysis?.samples?.length
+            ? <img src={analysis.samples[0].depthUrl} alt="" />
+            : <span className="depth-map-card-placeholder"><Aperture size={44} weight="duotone" /></span>
+        ) : (
+          <EffectPreviewImage
+            still={CINEMATIC_DEPTH_PREVIEW_STILL}
+            preview={CINEMATIC_DEPTH_PREVIEW_HOVER}
+            previewing={previewing}
+          />
+        )}
         {running ? <span className="subject-outline-entry-progress"><i style={{ width: `${Math.round(progress || 0)}%` }} /></span> : null}
       </span>
       <span className="subject-outline-entry-footer">
@@ -454,11 +452,11 @@ function PhotoParallaxEffectCard({ t, active, analysis, running, progress, onCli
       onBlur={() => setHovered(false)}
     >
       <span className="subject-outline-entry-preview">
-        <img key={previewing ? "layers" : "source"} src={previewing ? PHOTO_PARALLAX_PREVIEW_HOVER : PHOTO_PARALLAX_PREVIEW_STILL} alt="" />
-        <span className="subject-outline-entry-preview-state">
-          <Stack size={13} weight="fill" />
-          {previewing ? t("parallaxPreviewApplied") : t("effectPreviewHover")}
-        </span>
+        <EffectPreviewImage
+          still={PHOTO_PARALLAX_PREVIEW_STILL}
+          preview={PHOTO_PARALLAX_PREVIEW_HOVER}
+          previewing={previewing}
+        />
         {running ? <span className="subject-outline-entry-progress"><i style={{ width: `${Math.round(progress || 0)}%` }} /></span> : null}
       </span>
       <span className="subject-outline-entry-footer">

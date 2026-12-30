@@ -1971,7 +1971,11 @@ export function VoicePanel({
             onSeek={(time) => seekTo((selectedVisualOverlay.start || 0) + time)}
             selectedFilterId={selectedVisualOverlay.filterId || "none"}
             trOption={trOption}
-            onSelectFilter={(id) => updateVisualOverlayEffects?.({ filterId: id })}
+            onSelectFilter={(id) => {
+              if (!updateVisualOverlayEffects) return;
+              updateVisualOverlayEffects({ filterId: id });
+              editorAnalytics.track("timeline_action", { feature: "change-filter" });
+            }}
             onCanvasEditModeChange={setVisualCanvasEditMode}
             vectorEditor={isVectorOverlay ? <VectorControls t={t} segment={selectedVisualOverlay} onUpdate={updateVisualOverlaySegment} /> : null}
             onApplyPreset={applyVisualOverlayPreset}

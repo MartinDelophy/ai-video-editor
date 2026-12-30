@@ -1,4 +1,4 @@
-import { issueGroup } from "../lib/editorAnalyticsEvents.js";
+import { compositionFeatures, issueGroup } from "../lib/editorAnalyticsEvents.js";
 import { editorAnalytics } from "../lib/editorAnalytics.js";
 import { isFaceEffect, faceAnalysisKey } from "../lib/faceAttachmentAnalysis.js";
 import { faceEffectCopy } from "../i18nFaceEffects.js";
@@ -26,24 +26,8 @@ import { EXPORT_FAILURE_COPY } from "../i18nExportFailure.js";
 // A custom range may omit tracks elsewhere on the timeline, so it is excluded.
 function reportCompositionFeatures(composition) {
   try {
-    const clips = composition.visualSegments;
-    const hasVisible = (segments) => segments?.some((segment) => !segment.hidden);
-    const used = {
-      captions: composition.captionsEnabled && hasVisible(composition.captionSegments),
-      overlay: hasVisible(composition.visualOverlaySegments),
-      stickers: hasVisible(composition.stickerSegments),
-      effect: hasVisible(composition.effectClips),
-      music: Boolean(composition.musicBlob),
-      voice: composition.voiceAudioSegments.some((segment) => !["embedded-source", "embedded-overlay"].includes(segment.sourceKind)),
-      "multiple-clips": clips.length > 1,
-      transition: clips.some((clip) => clip.transition?.id && clip.transition.id !== "none"),
-      keyframes: clips.some((clip) => clip.keyframes?.length),
-      "smart-frame": clips.some((clip) => clip.smartFrame?.enabled),
-      filter: clips.some((clip) => clip.filterId && clip.filterId !== "none"),
-      "speed-change": clips.some((clip) => clip.speedCurve?.enabled || (clip.playbackRate && clip.playbackRate !== 1)),
-    };
-    for (const [feature, enabled] of Object.entries(used)) {
-      if (enabled) editorAnalytics.track("export_feature_used", { feature });
+    for (const feature of compositionFeatures(composition)) {
+      editorAnalytics.track("export_feature_used", { feature });
     }
   } catch { /* Measurement must never affect a delivered download. */ }
 }

@@ -167,6 +167,7 @@ export function useGenerationPlugins({ userAssets = [], imageUrlRefs, onSaved, o
       if (stopDecision && await stopDecision) return { ok: false, code: "CANCELLED", message: "The generation was cancelled." };
       if (!mountedRef.current || activeJobRef.current?.controller !== controller) return { ok: false, code: "CANCELLED", message: "The generation was cancelled." };
       const committed = await commitGenerationOutputs(result.outputs, {
+        signal: controller.signal,
         imageUrlRefs,
         onSaved,
         setSelectedLibraryAssetId,
@@ -194,7 +195,7 @@ export function useGenerationPlugins({ userAssets = [], imageUrlRefs, onSaved, o
     if (!active) return;
     const stopped = await getGenerationAdapter(active.providerId).cancel?.({ connection: connections[active.providerId] });
     // false: too late to stop it at the provider, so keep waiting for the result.
-    if (stopped === false || (activeJobRef.current && activeJobRef.current !== active)) return stopped;
+    if (stopped === false || activeJobRef.current !== active) return stopped;
     active.controller.abort();
     activeJobRef.current = null;
     setJob({ state: "cancelled", providerId: active.providerId, progress: null, message: "cancelled", errorCode: "", assetId: "" });

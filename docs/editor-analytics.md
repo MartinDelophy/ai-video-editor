@@ -22,9 +22,9 @@ A single explicit page view uses a constant title and URL. Referrals are limited
 | --- | --- |
 | Can a visitor get started? | `editor_ready` follows opt-in. Count unique browsers reaching `media_imported`, `preview_started` and `video_export_success` in order. Preview is optional. Also consider imports of saved projects and generated media. |
 | Is the problem discovery or adoption? | Compare `tool_opened`, `panel_opened` and `smart_tool_opened` by `feature`. These measure explicit selections, not default tabs, exposures or completed work. For templates, compare `template_selected`, `template_blocked` and `template_applied` for the same ID. |
-| Did an AI tool produce a usable result? | Compare `ai_task_started`, `ai_task_completed`, `ai_task_failed`, `ai_task_cancelled` and `ai_task_blocked` by feature. Use `ai_result_applied` only for flows that have a separate acceptance step. Some tools directly change the timeline or add an asset. |
+| Did an AI tool produce a usable result? | Compare `ai_task_started`, `ai_task_completed`, `ai_task_failed`, `ai_task_cancelled` and `ai_task_blocked` by feature. In instrumented flows, `ai_result_applied` means the result was committed to the timeline or asset library. This includes immediate application. Only interpret it as a user decision for tools with an explicit acceptance step. |
 | What went into finished videos? | `export_feature_used` reports each present category once per successful full export. These are composition flags, not pixel inspection or proof of causation. A single export can contain several categories. Custom ranges are excluded. |
-| Where are users losing work? | Look at `project_restore_failed`, `autosave_failed`, `project_import_failed` and `project_save_failed` by issue group. Compare export failures and cancellations by engine, selected resolution and elapsed band. |
+| Where are users losing work? | Consecutive autosave failures count once until a successful save. Look at `project_restore_failed`, `autosave_failed`, `project_import_failed` and `project_save_failed` by issue group. Compare export failures and cancellations by engine, selected resolution and elapsed band. |
 | Does usage persist? | Cohort by `first_video_export`, allow seven full follow-up days, then count cohort members with `repeat_export_7d`. Comparing totals from two events within the same date window mixes cohorts. |
 
 ## Event reference
@@ -45,7 +45,7 @@ A single explicit page view uses a constant title and URL. Referrals are limited
 | `provider_selected`, `provider_key_click` | Clicks on a provider card or its external key link, where available. No link URLs or credentials. |
 | `provider_connect_started`, `provider_connected`, `provider_connect_failed`, `provider_connect_cancelled` | Explicit provider connection attempts and terminal results. |
 | `generation_started`, `generation_completed`, `generation_failed`, `generation_cancelled` | External generation attempts and results. Completion requires saving outputs into the editor and does not establish a purchase. |
-| `agent_action_completed`, `agent_action_failed` | Selected WebMCP commands only. No polling, command input or results. Accepting a start command is separate from job completion. |
+| `agent_action_completed`, `agent_action_failed` | Selected WebMCP commands only. No polling, command input or results. Idempotent replays marked as already started or applied are excluded. Accepting a start command is separate from job completion. |
 
 ## Report dimensions
 

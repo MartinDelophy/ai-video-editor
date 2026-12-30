@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { compositionFeatures } from "./editorAnalyticsEvents.js";
 import { createEditorAnalytics } from "./editorAnalytics.js";
 
 const ORIGIN = "https://video-editor.ai-creator.top";
@@ -279,4 +280,30 @@ test("jobs and imports spanning a privacy choice do not resume reporting", () =>
   tracker.choose(true);
   pending.fail(Error("ignored"));
   assert.deepEqual(events().map(([name]) => name), ["page_view", "ai_task_started"]);
+});
+
+test("all reference template actions preserve their bounded feature ID", () => {
+  const { tracker, subscribe, events } = browser({ choice: "granted" });
+  subscribe();
+  const expected = [];
+  for (const feature of ["3d-transform-beat", "memory-vortex-beat"]) {
+    for (const name of ["template_selected", "template_applied", "template_blocked"]) {
+      tracker.track(name, { feature });
+      expected.push([name, feature]);
+    }
+  }
+  assert.deepEqual(events().slice(1).map(([name, fields]) => [name, fields.feature]), expected);
+});
+
+test("exported composition flags count filters once and exclude hidden or muted content", () => {
+  const base = {
+    visualSegments: [{ filterId: "none" }], visualOverlaySegments: [{ hidden: true, filterId: "warm" }],
+    voiceAudioSegments: [{ sourceKind: "embedded-source" }], filter: "none",
+    musicBlob: null, musicSegments: [{}], captionsEnabled: false, captionSegments: [{}],
+  };
+  assert.deepEqual(compositionFeatures(base), []);
+  assert.deepEqual(compositionFeatures({ ...base, filter: "sepia(1)" }), ["filter"]);
+  const overlay = [{ filterId: "warm", playbackRate: 2, keyframes: [{}] }];
+  assert.deepEqual(compositionFeatures({ ...base, visualOverlaySegments: overlay }), ["overlay", "keyframes", "filter", "speed-change"]);
+  assert.deepEqual(compositionFeatures({ ...base, filter: "sepia(1)", visualSegments: [{ filterId: "warm" }] }), ["filter"]);
 });

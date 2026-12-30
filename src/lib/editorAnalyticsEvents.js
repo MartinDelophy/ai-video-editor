@@ -12,7 +12,7 @@ const features = new Set([
   "subject-analysis", "depth-analysis", "relight", "depth-map", "face-swap",
 ]);
 const templates = new Set([
-  "beat-montage", "card-rotation", "seven-slat-intro", "film-orbit-beat", "ripple-mask-beat", "staggered-mask-beat",
+  "3d-transform-beat", "memory-vortex-beat", "beat-montage", "card-rotation", "seven-slat-intro", "film-orbit-beat", "ripple-mask-beat", "staggered-mask-beat",
 ]);
 const edits = new Set([
   "delete-visual", "duplicate-visual", "split-effect", "split-sticker", "split-visual", "split-caption", "split-overlay", "split-music", "split-voice",
@@ -124,4 +124,25 @@ export function eventParameters(name, fields) {
   if (["16:9", "9:16", "1:1", "4:5"].includes(fields.ratio)) safe.canvas_ratio = fields.ratio;
   if (["webgpu", "no_webgpu"].includes(fields.runtime)) safe.runtime_support = fields.runtime;
   return safe;
+}
+
+export function compositionFeatures(composition) {
+  const clips = composition.visualSegments;
+  const visibleClips = [...clips, ...composition.visualOverlaySegments].filter((clip) => !clip.hidden);
+  const hasVisible = (segments) => segments?.some((segment) => !segment.hidden);
+  const used = {
+    captions: composition.captionsEnabled && hasVisible(composition.captionSegments),
+    overlay: hasVisible(composition.visualOverlaySegments),
+    stickers: hasVisible(composition.stickerSegments),
+    effect: hasVisible(composition.effectClips),
+    music: Boolean(composition.musicBlob),
+    voice: composition.voiceAudioSegments.some((segment) => !["embedded-source", "embedded-overlay"].includes(segment.sourceKind)),
+    "multiple-clips": clips.length > 1,
+    transition: clips.some((clip) => clip.transition?.id && clip.transition.id !== "none"),
+    keyframes: visibleClips.some((clip) => clip.keyframes?.length),
+    "smart-frame": visibleClips.some((clip) => clip.smartFrame?.enabled),
+    filter: (clips.length > 0 && composition.filter && composition.filter !== "none") || visibleClips.some((clip) => clip.filterId && clip.filterId !== "none"),
+    "speed-change": visibleClips.some((clip) => clip.speedCurve?.enabled || (clip.playbackRate && clip.playbackRate !== 1)),
+  };
+  return Object.keys(used).filter((key) => used[key]);
 }

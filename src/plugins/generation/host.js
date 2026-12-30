@@ -93,6 +93,7 @@ export function extensionForImageMime(mime) {
 }
 
 export async function commitGenerationOutputs(outputs, {
+  signal,
   imageUrlRefs,
   onSaved,
   setSelectedLibraryAssetId,
@@ -101,22 +102,19 @@ export async function commitGenerationOutputs(outputs, {
   if (!Array.isArray(outputs) || outputs.length === 0) throw new Error("The provider returned no media outputs.");
   const assets = [];
   for (const output of outputs) {
+    signal?.throwIfAborted();
     if (!(output.blob instanceof Blob) || output.blob.size === 0) {
       throw new Error(`The provider did not return downloadable bytes for ${output.fileName || "an output"}.`);
     }
     const id = crypto.randomUUID();
     if (output.type === "video") {
       const info = output.width && output.height ? output : { ...output, ...(await inspectVideoBlob(output.blob)) };
-      const src = URL.createObjectURL(output.blob);
-      imageUrlRefs.current.add(src);
       assets.push({
         id,
         type: "video",
         kind: "generated-video",
         name: output.fileName || "generated-video.mp4",
         meta: `${info.width || 1280}×${info.height || 720}${info.durationSeconds ? ` · ${info.durationSeconds.toFixed(1)}s` : ""}`,
-        src,
-        previewSrc: src,
         blob: output.blob,
         duration: info.durationSeconds || 0,
         width: info.width || 1280,
@@ -128,16 +126,12 @@ export async function commitGenerationOutputs(outputs, {
       });
     } else {
       const normalized = await normalizeImageBlob(output.blob);
-      const src = URL.createObjectURL(normalized.blob);
-      imageUrlRefs.current.add(src);
       assets.push({
         id,
         type: "image",
         kind: "generated-image",
         name: output.fileName || `generated-image.${imageExtensionForMime(normalized.mimeType)}`,
         meta: `${normalized.width}×${normalized.height}`,
-        src,
-        originalSrc: src,
         blob: normalized.blob,
         width: normalized.width,
         height: normalized.height,
@@ -147,6 +141,15 @@ export async function commitGenerationOutputs(outputs, {
         generation: output.provenance,
       });
     }
+  }
+  // Cancellation during metadata inspection or decoding must not publish a partial batch.
+  signal?.throwIfAborted();
+  for (const asset of assets) {
+    const src = URL.createObjectURL(asset.blob);
+    imageUrlRefs.current.add(src);
+    asset.src = src;
+    if (asset.type === "video") asset.previewSrc = src;
+    else asset.originalSrc = src;
   }
   setUserAssets((items) => [...assets.slice().reverse(), ...items]);
   const selectedId = assets.at(-1)?.id || "";

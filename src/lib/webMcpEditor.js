@@ -469,7 +469,9 @@ export function createWebMcpEditorSession(getEditor, { publish = () => {}, publi
         }
         default: fail("INVALID_ARGUMENT");
       }
-      editorAnalytics.track("agent_action_completed", { feature: name });
+      if (!result?.alreadyStarted && !result?.alreadyApplied) {
+        editorAnalytics.track("agent_action_completed", { feature: name });
+      }
       return { ok: true, ...result };
     } catch (error) {
       const code = error?.name === "AbortError" ? "CANCELLED" : error?.code || "FAILED";

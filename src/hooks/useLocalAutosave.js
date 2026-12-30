@@ -43,7 +43,7 @@ export function useLocalAutosave({ enabled, captureCompleteProject, prepareCompl
           // Assets still preparing are expected; retry on the next tick. Report other failures once.
           if (!reported && !/尚未准备完成/.test(String(error?.message))) {
             reported = true;
-            editorAnalytics.once("autosave_failed", { issue: issueGroup(error) });
+            editorAnalytics.track("autosave_failed", { issue: issueGroup(error) });
             latest.current.onError?.(error);
           }
         } finally {

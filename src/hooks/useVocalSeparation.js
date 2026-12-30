@@ -59,6 +59,10 @@ export function useVocalSeparation({ replaceAudio, replaceMusic, notify, t }) {
       setJob({ running: false, progress: 100, phase: t("vocalSeparationComplete") });
       notify(t("vocalSeparationComplete"));
     } catch (error) {
+      if (error?.message === "VOCAL_WORKER_DISPOSED") {
+        measurement.cancel();
+        return;
+      }
       measurement.fail(error);
       console.error(error); setJob({ running: false, progress: 0, phase: "" });
       const reason = error.message === "VOCAL_RUNTIME_DOWNLOAD_FAILED"

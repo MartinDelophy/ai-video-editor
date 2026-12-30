@@ -20,6 +20,15 @@ test("the canvas inspector resolves its ratio heading in all editor languages", 
   }
 });
 
+test("the optical flow badge uses the editor language", () => {
+  for (const { id } of APP_LANGUAGES) {
+    const label = createTranslator(id)("effectFlowExperimental");
+    assert.ok(label?.trim() && label !== "effectFlowExperimental", id);
+    // Spanish and Portuguese use the same spelling as English.
+    if (!["en", "es", "pt"].includes(id)) assert.notEqual(label, "Experimental", id);
+  }
+});
+
 test("sticker labels cover the catalogue in every editor language without relying on sort order", () => {
   const none = STICKERS.find(({ id }) => id === "none");
   assert.equal(getStickerLabel("zh", none), "无贴纸");

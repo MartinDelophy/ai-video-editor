@@ -41,7 +41,12 @@ export const RippleField = memo(function RippleField({ splash }) {
             const top = Math.round((y - pitch / 2) * scale);
             const right = Math.round((x + pitch / 2) * scale);
             const bottom = Math.round((y + pitch / 2) * scale);
-            ctx.clearRect(left / scale, top / scale, (right - left) / scale, (bottom - top) / scale);
+            ctx.clearRect(
+              left / scale,
+              top / scale,
+              (right - left) / scale,
+              (bottom - top) / scale,
+            );
           }
           luminosity[k] = level;
           if (!level) continue;

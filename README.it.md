@@ -10,7 +10,7 @@
 
 Timeline Studio è un editor video che privilegia l’elaborazione locale nel browser. Disponi le clip su una timeline multitraccia, crea la voce narrante e i sottotitoli, quindi esporta il video senza installare un’applicazione desktop.
 
-[Apri l’editor](https://video-editor.ai-creator.top/) · [Guarda la demo](https://www.youtube.com/watch?v=chdRPG2ndMs) · [Guida completa in inglese](README.md)
+[Apri l’editor](https://video-editor.ai-creator.top/) · [Guarda la demo](https://youtu.be/LMbinQvsBzU) · [Guida completa in inglese](README.md)
 
 ![Interfaccia di Timeline Studio](docs/screenshots/editor-timeline.png)
 

@@ -74,7 +74,7 @@ Explora ejemplos reproducibles de antes y después, y recetas de edición:
 
 Timeline Studio es un editor de vídeo con IA, local y ejecutado en el navegador. Combina una línea de tiempo multipista al estilo CapCut con locuciones de IA, subtítulos automáticos, herramientas de visión, avatares parlantes y exportación offline determinista.
 
-[Abrir el editor](https://video-editor.ai-creator.top/) · [Ver la demo](https://www.youtube.com/watch?v=chdRPG2ndMs) · [Hugging Face Space](https://huggingface.co/spaces/haixin/timeline-studio)
+[Abrir el editor](https://video-editor.ai-creator.top/) · [Ver la demo](https://youtu.be/LMbinQvsBzU) · [Hugging Face Space](https://huggingface.co/spaces/haixin/timeline-studio)
 
 ![Editor Timeline Studio](docs/screenshots/editor-timeline.png)
 

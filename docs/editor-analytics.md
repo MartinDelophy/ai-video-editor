@@ -4,15 +4,15 @@ The hosted editor offers opt-in usage measurement. No Google Analytics requests 
 
 ## Deployment
 
-The official production build reads the public `VITE_GA4_MEASUREMENT_ID` at build time. It also checks for a top-level window on exactly `https://video-editor.ai-creator.top`. Keep the variable unset on previews and forks. To switch it off, remove that one production variable and rebuild. Do not put secrets in a Vite client variable.
+The official production build reads the public `VITE_GA4_MEASUREMENT_ID` at build time. It also checks for a top-level window on exactly `https://video-editor.ai-creator.top`. Keep the variable unset on previews and forks. To switch GA4 off, remove that one production variable and rebuild. Do not put secrets in a Vite client variable.
 
-Use a dedicated GA4 stream. Keep Enhanced Measurement, advertising, Google signals, and user-provided data collection disabled. Avoid a second tag or a script injected by the hosting provider. Register the parameters below as event-scoped dimensions to use them in reports. Mark `video_export_success` as a key event.
+Use a dedicated GA4 stream. Keep Enhanced Measurement, advertising, Google signals, and user-provided data collection disabled. Use only the editor’s built-in Google tag. Do not inject another GA4 script through the hosting provider or a tag manager. Register the parameters below as event-scoped dimensions to use them in reports. Mark `video_export_success` as a key event.
 
 The production host also injects Simple Analytics separately from the app bundle. Its page views and automated link events can occur independently of the GA4 toggle. Verify the deployed HTML when auditing the two services. A website link click cannot establish a completed render. Update the [hosted privacy notice](../public/privacy/index.html) if either service changes.
 
 ## Choice and data boundaries
 
-The prompt appears on the empty editor after language selection. Settings → Google Analytics is available during edits. The tag loads only after an affirmative choice, including a previously saved one. Global Privacy Control, Do Not Track and unavailable storage disable measurement. No events are replayed for the period before consent.
+The prompt appears on the empty editor after language selection. Settings → Google Analytics is available during edits. The Google tag loads only after an affirmative choice, including a previously saved one. Global Privacy Control, Do Not Track and unavailable storage disable GA4 measurement. No GA4 events are replayed for the period before consent.
 
 The editor stores the choice in `timeline-studio-analytics-v1`. After an observed successful export it stores a Shanghai calendar day or return marker in `timeline-studio-first-export-day-v1`. The tag uses host-only cookies prefixed with `ts4` and a configured 90-day expiry. Withdrawal disables tracking and clears these cookies and the day marker. It does not delete previously collected events.
 

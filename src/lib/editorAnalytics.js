@@ -1,26 +1,10 @@
+import { eventParameters, issueGroup } from "./editorAnalyticsEvents.js";
+
 // Optional measurement for the official web editor only. Never forward a
 // payload, URL, error, project object or provider configuration to the tag.
 const ORIGIN = "https://video-editor.ai-creator.top";
 const CHOICE = "timeline-studio-analytics-v1";
 const FIRST_DAY = "timeline-studio-first-export-day-v1";
-const PROVIDERS = new Set([
-  "atlascloud", "comfyui", "haryai", "imagineart", "litellm", "loopling",
-  "magichour", "martllm", "puter", "studiorouter", "wan", "webui",
-]);
-const PROVIDER_EVENTS = new Set(["provider_selected", "provider_key_click", "provider_connected", "generation_completed"]);
-const EXPORT_EVENTS = new Set(["video_export_start", "video_export_success", "video_export_failed", "video_export_cancelled"]);
-const PROJECT_EVENTS = new Set(["media_imported", "project_imported", "project_saved"]);
-
-function parameters(name, fields) {
-  if (PROJECT_EVENTS.has(name)) return {};
-  if (PROVIDER_EVENTS.has(name)) return PROVIDERS.has(fields.provider) ? { provider: fields.provider } : null;
-  if (!EXPORT_EVENTS.has(name)) return null;
-  const safe = {};
-  if (["720", "1080", "1440", "2160"].includes(fields.size)) safe.export_size = fields.size + "p";
-  if (name === "video_export_success" && ["mp4", "mov", "webm"].includes(fields.format)) safe.export_format = fields.format;
-  return safe;
-}
-
 function publicReferrer(referrer) {
   try {
     const { hostname } = new URL(referrer);
@@ -35,8 +19,13 @@ export function createEditorAnalytics(win, id) {
   const listeners = new Set();
   const disabled = "ga-disable-" + id;
   let status = "off";
-  let active = false;
-  let installed = false;
+  let loading = false;
+  let loaded = false;
+  let viewed = false;
+  const pending = [];
+  const seen = new Set();
+  let context = {};
+  let revision = 0;
   let layer;
   function tag() { layer.push(arguments); }
 
@@ -50,24 +39,43 @@ export function createEditorAnalytics(win, id) {
   }
 
   function stop() {
-    active = false;
+    pending.length = 0;
+    seen.clear();
+    context = {};
     win[disabled] = true;
+    try { win.localStorage.removeItem(FIRST_DAY); } catch { /* Storage and cookies can fail independently. */ }
     try {
-      win.localStorage.removeItem(FIRST_DAY);
       for (const cookie of win.document.cookie.split(";")) {
         const key = cookie.trim().split("=")[0];
         if (key === "ts4_ga" || key === "ts4_ga_" + id.slice(2)) {
           win.document.cookie = key + "=; Path=/; Max-Age=0; SameSite=Lax; Secure";
         }
       }
-    } catch { /* Some privacy modes deny cookie or storage access. */ }
+    } catch { /* Some privacy modes deny cookie access. */ }
+  }
+
+  function deliver(name, safe) {
+    tag("event", name, { ...safe, send_to: id });
+    if (name === "video_export_success") reportReturn();
+  }
+
+  function flush() {
+    if (status !== "granted" || readChoice() !== "granted") return;
+    try {
+      if (!viewed) {
+        tag("event", "page_view", { send_to: id });
+        viewed = true;
+      }
+      for (const [name, safe] of pending.splice(0)) deliver(name, safe);
+    } catch { /* Do not interrupt the editor if storage or the tag becomes unavailable. */ }
   }
 
   function start() {
-    if (active) return;
     try {
       win[disabled] = false;
-      if (!installed) {
+      if (loaded) return flush();
+      if (loading) return;
+      if (!layer) {
         layer = win.dataLayer ||= [];
         // The Google tag can auto-configure its destination on the "js"
         // command. Install privacy defaults before that first trigger.
@@ -84,26 +92,26 @@ export function createEditorAnalytics(win, id) {
         });
         tag("js", new Date());
         tag("config", id, config);
-        const script = win.document.createElement("script");
-        script.src = "https://www.googletagmanager.com/gtag/js?id=" + id;
-        script.async = true;
-        script.crossOrigin = "anonymous";
-        script.referrerPolicy = "no-referrer";
-        script.onerror = () => { active = false; };
-        win.document.head.appendChild(script);
-        installed = true;
-        tag("event", "page_view", { send_to: id });
       }
-      active = true;
-    } catch { active = false; }
+      const script = win.document.createElement("script");
+      script.src = "https://www.googletagmanager.com/gtag/js?id=" + id;
+      script.async = true;
+      script.crossOrigin = "anonymous";
+      script.referrerPolicy = "no-referrer";
+      script.onerror = () => { loading = false; pending.length = 0; seen.clear(); };
+      script.onload = () => { loading = false; loaded = true; flush(); };
+      loading = true;
+      win.document.head.appendChild(script);
+    } catch { loading = false; }
   }
 
   function sync() {
     const next = readChoice();
     if (next === status) return;
     status = next;
+    revision += 1;
     if (next === "granted") start();
-    else if (installed || next === "denied") stop();
+    else if (layer || next === "denied") stop();
     listeners.forEach((listener) => listener());
   }
 
@@ -119,6 +127,74 @@ export function createEditorAnalytics(win, id) {
       win.localStorage.setItem(FIRST_DAY, "returned");
       tag("event", "repeat_export_7d", { send_to: id });
     }
+  }
+
+  function track(name, fields = {}, once = false) {
+    if (status !== "granted" || (!loaded && !loading)) return;
+    try {
+      if (readChoice() !== "granted") { sync(); return; }
+      const safe = eventParameters(name, fields);
+      if (!safe) return;
+      if (once) {
+        if (seen.has(name)) return;
+        seen.add(name);
+      }
+      if (name === "editor_ready" || name === "language_changed") {
+        if (safe.ui_language) context.ui_language = safe.ui_language;
+        if (safe.runtime_support) context.runtime_support = safe.runtime_support;
+      }
+      const payload = { ...context, ...safe };
+      if (loaded) deliver(name, payload);
+      else if (pending.length < 100) pending.push([name, payload]);
+    } catch { /* Analytics must never block editing or change the export result. */ }
+  }
+
+  // One event per batch, even if several files finish decoding at once.
+  // A mixed outcome is also flagged, without sending any file identifiers.
+  function startImport(kind, count) {
+    const started = revision;
+    const at = Date.now();
+    let successes = 0;
+    let remaining = count;
+    track("media_import_started", { kind });
+    return (ok) => {
+      if (remaining <= 0 || started !== revision) return;
+      remaining -= 1;
+      if (ok && ++successes === 1) track("media_imported", { kind, ms: Date.now() - at });
+      if (!remaining && successes < count) {
+        track(successes ? "media_import_partial" : "media_import_failed", { kind, ms: Date.now() - at, issue: "decode" });
+      }
+    };
+  }
+
+  // One bounded result per explicit job. An abort can also reject an adapter
+  // promise, so whichever terminal signal arrives first wins.
+  function startTask(feature, signal, provider) {
+    const group = provider ? feature : "ai_task";
+    const fields = provider ? { provider } : { feature };
+    const at = Date.now();
+    const started = revision;
+    let done = false;
+    const cancel = () => finish("cancelled");
+    function finish(outcome, issue) {
+      if (done) return;
+      done = true;
+      signal?.removeEventListener("abort", cancel);
+      if (revision !== started) return;
+      const name = group === "provider_connect" && outcome === "completed" ? "provider_connected" : group + "_" + outcome;
+      track(name, { ...fields, ms: Date.now() - at, issue });
+    }
+    track(group + "_started", fields);
+    if (signal?.aborted) cancel();
+    else signal?.addEventListener("abort", cancel, { once: true });
+    return {
+      complete: () => finish("completed"),
+      fail: (error, reason) => {
+        if (signal?.aborted || error?.name === "AbortError" || error?.code === "auth_cancelled") cancel();
+        else finish("failed", reason || issueGroup(error));
+      },
+      cancel,
+    };
   }
 
   return {
@@ -149,16 +225,10 @@ export function createEditorAnalytics(win, id) {
         listeners.forEach((listener) => listener());
       }
     },
-    track(name, fields = {}) {
-      if (!active) return;
-      try {
-        if (readChoice() !== "granted") { sync(); return; }
-        const safe = parameters(name, fields);
-        if (!safe) return;
-        tag("event", name, { ...safe, send_to: id });
-        if (name === "video_export_success") reportReturn();
-      } catch { /* Analytics must never block editing or change the export result. */ }
-    },
+    track,
+    once: (name, fields) => track(name, fields, true),
+    startTask,
+    startImport,
   };
 }
 

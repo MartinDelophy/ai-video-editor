@@ -1,3 +1,4 @@
+import { editorAnalytics } from "../lib/editorAnalytics.js";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { encodeAvatarFrames } from "../lib/editorRuntime.js";
 import {
@@ -74,6 +75,7 @@ export function useFaceSwapGeneration(d) {
     abortRef.current = controller;
     workerRef.current ??= createWorker();
     setJob({ running: true, stage: "setup", progress: 1, phase: d.t("faceSwapPreparingSource"), error: "" });
+    const measurement = editorAnalytics.startTask("face-swap", controller.signal);
     try {
       const targetBlob = d.previewVisualSegment?.blob instanceof Blob
         ? d.previewVisualSegment.blob
@@ -197,8 +199,10 @@ export function useFaceSwapGeneration(d) {
       d.setActiveTool("media");
       d.setMediaTab("mine");
       setJob({ running: false, stage: "complete", progress: 100, phase: d.t("faceSwapComplete"), error: "" });
+      measurement.complete();
       d.notify(d.t("faceSwapAddedToAssets"));
     } catch (error) {
+      measurement.fail(error);
       if (error?.name === "AbortError") {
         setJob({ running: false, stage: "idle", progress: 0, phase: d.t("faceSwapCanceled"), error: "" });
         d.notify(d.t("faceSwapCanceled"));

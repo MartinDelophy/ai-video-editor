@@ -1,3 +1,4 @@
+import { editorAnalytics } from "../lib/editorAnalytics.js";
 import { AnalyticsConsent } from "./AnalyticsConsent.jsx";
 import { GlassRipples } from "./GlassRipples.jsx";
 import { DesktopMenus } from "./DesktopMenus.jsx";
@@ -502,6 +503,7 @@ export function Topbar({
                     onChange={(event) => {
                       const nextLanguage = event.target.value;
                       saveLanguagePreference(nextLanguage);
+                      editorAnalytics.track("language_changed", { language: nextLanguage });
                       setUiLanguage(nextLanguage);
                     }}
                   >

@@ -1,3 +1,4 @@
+import { editorAnalytics } from "../lib/editorAnalytics.js";
 import { useCallback, useRef } from "react";
 import { transcribeAudioToCaptionSegments } from "../lib/asr.js";
 import { sliceAudioBlob } from "../lib/media.js";
@@ -30,11 +31,15 @@ export function useAutoCaptions(d) {
     const timelineOffset = Number.isFinite(options.start) ? options.start : d.sourceAudioStart;
     if (activeJob.current || d.status === "generating" || d.status === "captioning") return;
     if (d.trackLocks.caption) return void d.notify(d.t("captionTrackLocked"));
-    if (!inputBlob) return void d.notify(d.t("autoCaptionsNeedsSource"));
+    if (!inputBlob) {
+      editorAnalytics.track("ai_task_blocked", { feature: "auto-captions", issue: "missing_media" });
+      return void d.notify(d.t("autoCaptionsNeedsSource"));
+    }
     const controller = new AbortController();
     activeJob.current = controller;
     d.setStatus("captioning"); d.setStatusText(d.t("autoCaptionsPreparing")); d.setProgress(4);
     if (!options.keepCaptionPanel) d.setActiveTool("audio");
+    const measurement = editorAnalytics.startTask("auto-captions", controller.signal);
     try {
       const clipBlob = Number.isFinite(options.duration)
         ? await sliceAudioBlob(inputBlob, options.sourceStart || 0, options.duration)
@@ -59,8 +64,10 @@ export function useAutoCaptions(d) {
       d.setCaptionsEnabled(true); d.setTrackVisibility((visibility) => ({ ...visibility, caption: true }));
       const complete = d.t("autoCaptionsComplete").replace("{count}", result.segments.length);
       d.setStatus("done"); d.setStatusText(complete); d.setProgress(100);
+      measurement.complete();
       d.seekTo(result.segments[0]?.start ?? timelineOffset); d.notify(complete);
     } catch (error) {
+      measurement.fail(error);
       if (controller.signal.aborted) {
         d.setStatus("ready");
         d.setStatusText("");

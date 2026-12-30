@@ -1,3 +1,4 @@
+import { editorAnalytics } from "../lib/editorAnalytics.js";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createAutoEditTranslator, createFrameCaptionSession, extractAutoEditFrames, generateFrameCaptions, generateImageVoiceoverText, probeBuiltInAI } from "../lib/autoEdit.js";
 import { getVisualSegmentsTotal, makeId } from "../lib/timeline.js";
@@ -144,7 +145,10 @@ export function useAutoEdit({ language, visualSegments, captionSegments, commitC
   const run = useCallback(async () => {
     if (!visualSegments.length || job.running) return;
     const environment = support.availability === "unknown" ? await checkSupport() : support;
-    if (environment.availability === "unavailable") return void notify(t("autoEditUnavailable"));
+    if (environment.availability === "unavailable") {
+      editorAnalytics.track("ai_task_blocked", { feature: "auto-edit", issue: "unsupported" });
+      return void notify(t("autoEditUnavailable"));
+    }
     abortRef.current = new AbortController();
     clearCandidateUrls();
     setReview({ open: true, candidates: [], captions: [], segments: [], error: "" });
@@ -163,6 +167,7 @@ export function useAutoEdit({ language, visualSegments, captionSegments, commitC
       signal: abortRef.current.signal,
       onDownloadProgress: (loaded) => setJob({ running: true, progress: Math.max(4, Math.round(loaded * 55)), phase: t("autoEditDownloadingModel") }),
     });
+    const measurement = editorAnalytics.startTask("auto-edit", abortRef.current.signal);
     try {
       const frames = await extractAutoEditFrames(visualSegments, (progress) => setJob({ running: true, progress, phase: t("autoEditFindingScenes") }), abortRef.current.signal);
       const candidates = frames.map((frame, index) => {
@@ -188,12 +193,15 @@ export function useAutoEdit({ language, visualSegments, captionSegments, commitC
         },
       });
       if (!captions.length) {
+        measurement.fail(null, "empty_result");
         setJob({ running: false, progress: 100, phase: t("autoEditNoResults") });
         return;
       }
+      measurement.complete();
       setReview((value) => ({ ...value, captions }));
       setJob({ running: false, progress: 100, phase: t("autoEditDone") });
     } catch (error) {
+      measurement.fail(error);
       if (error?.name !== "AbortError") setReview((value) => ({ ...value, error: error?.message || String(error) }));
       setJob({ running: false, progress: 0, phase: "" });
     } finally {
@@ -211,6 +219,7 @@ export function useAutoEdit({ language, visualSegments, captionSegments, commitC
   const applyCaptions = () => {
     if (!review.captions.length) return;
     commitCaptionSegments(review.captions);
+    editorAnalytics.track("ai_result_applied", { feature: "auto-edit" });
     setCaptionsEnabled(true); setSelectedTrack("caption"); setSelectedSegmentId(review.captions[0].id);
     notify(t("autoEditDone"));
     closeReview();

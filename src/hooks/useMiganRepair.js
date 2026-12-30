@@ -1,3 +1,4 @@
+import { editorAnalytics } from "../lib/editorAnalytics.js";
 import { useEffect, useRef, useState } from "react";
 
 import { repairMiganClip, resolveRepairSelection } from "../lib/miganClipRepair.js";
@@ -226,6 +227,7 @@ export function useMiganRepair({
     const controller = new AbortController();
     controllerRef.current = controller;
     setJob({ running: true, mode: "frame", progress: 1, phaseKey: "repairPhasePrepare", frameIndex: 0, totalFrames: 1, backend: "" });
+    const measurement = editorAnalytics.startTask("repair-preview", controller.signal);
     try {
       let bitmap = usePrevious && selectedSegment.type === "image" && previewRef.current
         ? await createImageBitmap(previewRef.current.blob)
@@ -252,9 +254,11 @@ export function useMiganRepair({
       replacePreview(result);
       if (selectedSegment.type === "image") setResultDirty(false);
       setJob({ running: false, mode: "frame", progress: 100, phaseKey: "repairPhaseReady", frameIndex: 1, totalFrames: 1, backend: result.backend });
+      measurement.complete();
       notify(t("repairPreviewReady"));
       return result;
     } catch (error) {
+      measurement.fail(error);
       if (error.name === "AbortError") {
         notify(t("repairCanceled"));
         setJob({ running: false, progress: 0, phaseKey: "", frameIndex: 0, totalFrames: 0, backend: "" });
@@ -313,6 +317,7 @@ export function useMiganRepair({
       if (!result) return false;
       commitResult({ ...result, type: "image" });
       notify(t("repairImageReady"));
+      editorAnalytics.track("ai_result_applied", { feature: "repair-preview" });
       setDialogOpen(false);
       return true;
     }
@@ -331,6 +336,7 @@ export function useMiganRepair({
     controllerRef.current = controller;
     clearPreview();
     setJob({ running: true, mode: "clip", progress: 1, phaseKey: "repairPhasePrepare", frameIndex: 0, totalFrames: 0, backend: "", startedAt: Date.now() });
+    const measurement = editorAnalytics.startTask("video-repair", controller.signal);
     try {
       const result = await repairMiganClip({
         segment: source, referenceSegment, regions, videoElement: null,
@@ -369,9 +375,11 @@ export function useMiganRepair({
       setResultDirty(false);
       clearPreview();
       setJob((current) => ({ ...current, running: false, progress: 100, phaseKey: "repairPhaseReady" }));
+      measurement.complete();
       notify(t("repairClipPreviewReady"));
       return true;
     } catch (error) {
+      measurement.fail(error);
       if (error.name === "AbortError") {
         notify(t("repairCanceled"));
         setJob({ running: false, progress: 0, phaseKey: "", frameIndex: 0, totalFrames: 0, backend: "" });
@@ -390,6 +398,7 @@ export function useMiganRepair({
     if (job.running || resultDirty || !clipPreviewRef.current || !selectedSegment || selectedSegment.type !== "video") return false;
     commitResult({ ...clipPreviewRef.current, type: "video" });
     notify(t("repairClipReady"));
+    editorAnalytics.track("ai_result_applied", { feature: "video-repair" });
     clearClipPreview();
     setDialogOpen(false);
     return true;

@@ -1,3 +1,4 @@
+import { editorAnalytics } from "../lib/editorAnalytics.js";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { buildEnglishMusicPrompt, createAiMusicFileName, translateMusicDescriptionToEnglish } from "../lib/aiMusicPrompt.js";
@@ -8,9 +9,11 @@ import { waitForModelCacheServiceWorker } from "../lib/serviceWorker.js";
 
 export function useAiMusicGeneration({ activeLanguage, imageUrlRefs, setActiveTool, setMediaTab, setSelectedLibraryAssetId, setUserAssets }) {
   const workerRef = useRef(null);
+  const measurementRef = useRef(null);
   const [job, setJob] = useState({ state: "idle", progress: 0, phase: "", error: "" });
 
   const cancel = useCallback(() => {
+    measurementRef.current?.cancel();
     workerRef.current?.terminate();
     workerRef.current = null;
     setJob({ state: "idle", progress: 0, phase: "", error: "" });
@@ -19,12 +22,15 @@ export function useAiMusicGeneration({ activeLanguage, imageUrlRefs, setActiveTo
   useEffect(() => cancel, [cancel]);
 
   const generate = useCallback(async (selection) => {
+    const measurement = editorAnalytics.startTask("ai-music");
+    measurementRef.current = measurement;
     setJob({ state: "running", progress: 0.64, phase: "translating", error: "" });
     let prompt;
     try {
       const descriptionEnglish = await translateMusicDescriptionToEnglish(selection.description || "", activeLanguage);
       prompt = buildEnglishMusicPrompt({ ...selection, descriptionEnglish });
     } catch (error) {
+      measurement.fail(error);
       setJob({ state: "error", progress: 0, phase: "", error: error?.message || String(error) });
       return;
     }
@@ -46,6 +52,7 @@ export function useAiMusicGeneration({ activeLanguage, imageUrlRefs, setActiveTo
         worker.terminate();
         workerRef.current = null;
         const cacheWriteFailed = String(data.message || "").startsWith("AI_MUSIC_CACHE_WRITE_FAILED");
+        measurement.fail(null, cacheWriteFailed ? "storage" : "other");
         setJob({
           state: "error",
           progress: 0,
@@ -86,9 +93,11 @@ export function useAiMusicGeneration({ activeLanguage, imageUrlRefs, setActiveTo
       setSelectedLibraryAssetId(asset.id);
       setActiveTool("media");
       setMediaTab("mine");
+      measurement.complete();
       setJob({ state: "complete", progress: 1, phase: "complete", error: "" });
     };
     worker.onerror = (event) => {
+      measurement.fail(event);
       worker.terminate();
       workerRef.current = null;
       setJob({ state: "error", progress: 0, phase: "", error: event.message || "Music generation failed." });

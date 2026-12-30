@@ -7,7 +7,7 @@ const CHOICE = "timeline-studio-analytics-v1";
 const DAY = "timeline-studio-first-export-day-v1";
 const ID = "G-TEST42";
 
-function browser({ id = ID, origin = ORIGIN, embedded = false, privacy = {}, choice, referrer = "https://github.com/org/private?token=secret" } = {}) {
+function browser({ delayed = false, id = ID, origin = ORIGIN, embedded = false, privacy = {}, choice, referrer = "https://github.com/org/private?token=secret" } = {}) {
   const scripts = [];
   const saved = new Map();
   const handlers = new Map();
@@ -23,7 +23,7 @@ function browser({ id = ID, origin = ORIGIN, embedded = false, privacy = {}, cho
     document: {
       cookie: "", referrer, title: "Private project",
       createElement: () => ({}),
-      head: { appendChild: (script) => scripts.push(script) },
+      head: { appendChild: (script) => { scripts.push(script); if (!delayed) script.onload(); } },
     },
     addEventListener: (key, cb) => handlers.set(key, cb),
     removeEventListener: (key) => handlers.delete(key),
@@ -151,7 +151,7 @@ test("unavailable storage and a blocked tag do not break the editor", () => {
   a.win.localStorage.getItem = () => { throw Error("blocked"); };
   a.subscribe();
   assert.equal(a.tracker.getSnapshot(), "off");
-  const b = browser({ choice: "granted" });
+  const b = browser({ choice: "granted", delayed: true });
   b.subscribe();
   b.scripts[0].onerror();
   b.tracker.track("video_export_success");
@@ -161,4 +161,122 @@ test("unavailable storage and a blocked tag do not break the editor", () => {
   c.subscribe();
   c.tracker.choose(true);
   assert.equal(c.scripts.length, 0);
+});
+
+test("a failed tag can be retried on explicit re-grant without replay or duplicate page views", () => {
+  const { tracker, scripts, subscribe, events, saved } = browser({ delayed: true, choice: "granted" });
+  subscribe();
+  tracker.track("video_export_success");
+  scripts[0].onerror();
+  assert.deepEqual(events(), []);
+  assert.equal(saved.has(DAY), false);
+  tracker.choose(false);
+  tracker.choose(true);
+  assert.equal(scripts.length, 2);
+  tracker.track("tool_opened", { feature: "smart" });
+  scripts[1].onload();
+  assert.deepEqual(events().map(([name]) => name), ["page_view", "tool_opened"]);
+  tracker.choose(false);
+  tracker.choose(true);
+  assert.equal(events().length, 2);
+});
+
+test("withdrawal while loading drops pending events even if local marker removal throws", () => {
+  const { tracker, scripts, subscribe, events, win } = browser({ delayed: true, choice: "granted" });
+  subscribe();
+  win.localStorage.removeItem = () => { throw Error("blocked"); };
+  win.document.cookie = "ts4_ga=old";
+  tracker.track("project_saved");
+  tracker.choose(false);
+  scripts[0].onload();
+  assert.match(win.document.cookie, /Max-Age=0/);
+  assert.deepEqual(events(), []);
+});
+
+test("feature completion, failure and cancellation are mutually exclusive and use time buckets", (t) => {
+  const { tracker, subscribe, events, win } = browser({ choice: "granted" });
+  subscribe();
+  const clock = t.mock.method(Date, "now", () => 10);
+  const first = tracker.startTask("smart-frame");
+  clock.mock.mockImplementation(() => 7012);
+  first.complete();
+  first.fail(Error("secret"));
+  const next = tracker.startTask("auto-captions");
+  next.fail(new Error("Failed to fetch https://private.example.org?token=secret"));
+  const controller = new AbortController();
+  const third = tracker.startTask("video-repair", controller.signal);
+  controller.abort();
+  third.fail(new Error("failed"));
+  third.complete();
+  const results = events().filter(([n]) => n.startsWith("ai_task") && n !== "ai_task_started");
+  assert.deepEqual(results.map(([n]) => n), ["ai_task_completed", "ai_task_failed", "ai_task_cancelled"]);
+  assert.equal(results[0][1].elapsed_band, "5_to_15s");
+  assert.equal(results[1][1].issue_group, "network");
+  assert.doesNotMatch(JSON.stringify(win.dataLayer), /secret|private|7012/i);
+});
+
+test("unknown plugins, panels, templates, agent commands and typed text cannot become dimensions", () => {
+  const { tracker, subscribe, events, win } = browser({ choice: "granted" });
+  subscribe();
+  for (const name of ["timeline_action", "agent_action_completed", "tool_opened", "template_applied", "panel_opened", "export_feature_used", "ai_task_started", "constructor", "__proto__"]) {
+    tracker.track(name, { feature: "private" });
+  }
+  tracker.startTask("provider_connect", undefined, "private").complete();
+  tracker.startTask("provider_connect", undefined, "haryai").complete();
+  tracker.startTask("generation", undefined, "haryai").fail({ code: "INVALID_KEY", message: "secret" });
+  tracker.track("agent_action_completed", { feature: "timeline_edit_apply", input: "secret" });
+  tracker.track("timeline_action", { feature: "split-visual", text: "secret" });
+  tracker.track("template_applied", { feature: "beat-montage", script: "private" });
+  tracker.track("export_feature_used", { feature: "overlay" });
+  assert.deepEqual(events().map(([name]) => name), [
+    "page_view", "provider_connect_started", "provider_connected", "generation_started",
+    "generation_failed", "agent_action_completed", "timeline_action", "template_applied", "export_feature_used",
+  ]);
+  assert.equal(events()[4][1].issue_group, "auth");
+  assert.doesNotMatch(JSON.stringify(win.dataLayer), /secret|private/i);
+});
+
+test("measure import batches once, distinguishing partial from complete failure", () => {
+  const { tracker, subscribe, events } = browser({ choice: "granted" });
+  subscribe();
+  const batch = tracker.startImport("mixed", 3);
+  batch(true); batch(true); batch(false); batch(false);
+  const bad = tracker.startImport("video", 2);
+  bad(false); bad(false);
+  assert.deepEqual(events().slice(1).map(([n, fields]) => [n, fields.media_kind]), [
+    ["media_import_started", "mixed"], ["media_imported", "mixed"], ["media_import_partial", "mixed"],
+    ["media_import_started", "video"], ["media_import_failed", "video"],
+  ]);
+});
+
+test("editor and preview events are once per page and only a fixed language and runtime are carried forward", () => {
+  const { tracker, subscribe, events } = browser({ choice: "granted" });
+  subscribe();
+  tracker.once("editor_ready", { language: "zh", runtime: "webgpu", title: "secret" });
+  tracker.once("editor_ready", { language: "en" });
+  tracker.once("preview_started");
+  tracker.once("preview_started");
+  tracker.track("language_changed", { language: "ko" });
+  tracker.track("video_export_success", { entry: "agent", engine: "deterministic", range: "full", format: "mp4", ms: 60200, ratio: "9:16" });
+  assert.equal(events().length, 6);
+  assert.equal(events()[2][1].ui_language, "zh");
+  assert.deepEqual(events()[4][1], {
+    send_to: ID, ui_language: "ko", runtime_support: "webgpu", export_format: "mp4", export_scope: "full",
+    export_engine: "deterministic", export_entry: "agent", elapsed_band: "1_to_3m", canvas_ratio: "9:16",
+  });
+});
+
+test("jobs and imports spanning a privacy choice do not resume reporting", () => {
+  const { tracker, subscribe, events } = browser();
+  subscribe();
+  const unmeasured = tracker.startTask("voiceover");
+  const ignored = tracker.startImport("image", 1);
+  tracker.choose(true);
+  unmeasured.complete();
+  ignored(true);
+  const pending = tracker.startTask("avatar");
+  tracker.choose(false);
+  tracker.choose(true);
+  pending.fail(Error("ignored"));
+  assert.deepEqual(events().map(([name]) => name), ["page_view", "ai_task_started"]);
 });

@@ -1,3 +1,4 @@
+import { editorAnalytics } from "../lib/editorAnalytics.js";
 import { ScrollableStudioTabs, StudioTabs } from "./StudioTabs.jsx";
 import { getStickerLabel } from "../i18nStickerPicker.js";
 import { EditorRange } from "./EditorRange.jsx";
@@ -210,7 +211,7 @@ export function MediaPanel({
       <StudioTabs
         label={t("media")}
         value={mediaTab}
-        onChange={setMediaTab}
+        onChange={(id) => { editorAnalytics.track("panel_opened", { feature: "media-" + id }); setMediaTab(id); }}
         tabs={[
           ["upload", t("uploadTab")],
           ["library", t("libraryTab")],
@@ -1458,6 +1459,7 @@ export function ToolPanel(props) {
       onSelect={(id) => {
         setSelectedFilterId(id);
         updateSelectedVisualEffects?.({ filterId: id });
+        editorAnalytics.track("timeline_action", { feature: "change-filter" });
         notify(t("filterApplied"));
       }}
     />
@@ -1921,7 +1923,7 @@ export function VisualEffectsPanel({
             label={t("imageTrack")}
             tabs={tabs}
             value={activeTab}
-            onChange={setActiveTab}
+            onChange={(id) => { editorAnalytics.track("panel_opened", { feature: "visual-" + id }); setActiveTab(id); }}
             previous={t("visualTabsPrevious")}
             next={t("visualTabsNext")}
           />

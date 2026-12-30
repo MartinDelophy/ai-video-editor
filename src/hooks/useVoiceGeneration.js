@@ -1,3 +1,4 @@
+import { editorAnalytics } from "../lib/editorAnalytics.js";
 import { useCallback } from "react";
 import { isModelDownloadError } from "../lib/modelSources.js";
 import {
@@ -17,6 +18,7 @@ export function useVoiceGeneration(d) {
     const rawText = (captionSegment?.text ?? d.script).trim();
     if (!rawText || d.status === "generating" || d.status === "captioning") return;
     d.setVoiceTab("synthesis"); d.setStatus("generating"); d.setStatusText("ttsStatusPreparingModel"); d.setProgress(6);
+    const measurement = editorAnalytics.startTask("voiceover");
     try {
       const sentenceSegments = splitVoiceCaptionText(rawText);
       let targetEmbedding = d.selectedVoiceProfile?.embedding;
@@ -81,10 +83,12 @@ export function useVoiceGeneration(d) {
         cloneVoiceProfileName: d.selectedVoiceProfile?.name || "",
       };
       await d.commitAudioBatch(generatedItems, `${d.selectedVoice.name} · ${d.t("ttsGenerated")}`, commitOptions);
+      measurement.complete();
       d.notify(generatedItems.length > 1
         ? d.t("ttsNoticeSegmentedGenerated").replace("{count}", generatedItems.length)
         : d.t("ttsNoticeGenerated"));
     } catch (error) {
+      measurement.fail(error);
       console.error(error);
       const message = error instanceof TtsInputError ? d.t(error.code)
         : /^HOJO_(?:DECODER_)?(?:SILENT|INVALID)_WAVEFORM$/.test(error?.message) ? d.t("ttsErrorSilentWaveform")

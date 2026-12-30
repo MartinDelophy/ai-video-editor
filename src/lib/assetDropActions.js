@@ -1,3 +1,4 @@
+import { editorAnalytics } from "./editorAnalytics.js";
 import { decodeWaveform, extractVideoTrackFrames, getVideoTrackImportFrameBudget } from "./media.js";
 import { getRemoteAssetBlob } from "./remoteAssetCache.js";
 import { getVisualInsertionHover, resolveVisualInsertion } from "./visualDropInsertion.js";
@@ -258,6 +259,7 @@ export function createAssetDropActions(d) {
     d.setSelectedTrack("image");
     if (kind === "effect") d.setSelectedFilterId(styleId);
     else d.setSelectedTransitionId(styleId);
+    editorAnalytics.track("timeline_action", { feature: kind === "effect" ? "change-filter" : "change-transition" });
     d.notify(kind === "effect" ? "效果已应用到该画面片段" : "转场已绑定到该片段的结尾");
   }
 

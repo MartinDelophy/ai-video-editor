@@ -1,3 +1,5 @@
+import { editorAnalytics } from "../lib/editorAnalytics.js";
+import { issueGroup } from "../lib/editorAnalyticsEvents.js";
 import { useEffect, useRef } from "react";
 import { createLocalProjectStore, LOCAL_PROJECT_ID } from "../lib/localAutosave.js";
 
@@ -41,6 +43,7 @@ export function useLocalAutosave({ enabled, captureCompleteProject, prepareCompl
           // Assets still preparing are expected; retry on the next tick. Report other failures once.
           if (!reported && !/尚未准备完成/.test(String(error?.message))) {
             reported = true;
+            editorAnalytics.once("autosave_failed", { issue: issueGroup(error) });
             latest.current.onError?.(error);
           }
         } finally {
@@ -79,12 +82,16 @@ export function useLocalAutosave({ enabled, captureCompleteProject, prepareCompl
             prepared.apply();
             restoring = null;
             lastSignature = store.signature(prepared.captured);
+            editorAnalytics.track("project_restored");
             latest.current.onRestored?.(saved);
           }
         }
       } catch (error) {
         restoring?.abort();
-        if (!cancelled && !queued) latest.current.onError?.(error);
+        if (!cancelled && !queued) {
+          editorAnalytics.track("project_restore_failed", { issue: issueGroup(error) });
+          latest.current.onError?.(error);
+        }
       }
       if (cancelled) return;
       restoring = null;

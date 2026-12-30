@@ -1,3 +1,4 @@
+import { editorAnalytics } from "./editorAnalytics.js";
 import { MAX_TIMELINE_DURATION_SECONDS } from "../config/editor.js";
 import { downloadBlob } from "./media.js";
 import { cloneVisualSegment, createVisualSegment, getVisualSegmentsTotal, isTimedSegmentLaneLocked, makeId } from "./timeline.js";
@@ -37,6 +38,7 @@ export function createTimelineClipboardActions(d) {
       const removed = source[index];
       const next = source.filter((_, position) => position !== index);
       if (removed) {
+        editorAnalytics.track("timeline_action", { feature: "delete-visual" });
         const boundary = getVisualSegmentsTotal(source.slice(0, index + 1));
         d.rippleTimelineAfter?.(boundary, -removed.duration);
       }
@@ -136,6 +138,7 @@ export function createTimelineClipboardActions(d) {
       const next = [...source];
       next.splice(index + 1, 0, copy);
       d.rippleTimelineAfter?.(getVisualSegmentsTotal(source.slice(0, index + 1)), copy.duration);
+      editorAnalytics.track("timeline_action", { feature: "duplicate-visual" });
       return void d.commitVisualSegments(next, "已复制当前视觉片段", index + 1);
     }
     if (d.selectedTrack === "audio") {

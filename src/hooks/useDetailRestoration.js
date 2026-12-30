@@ -1,3 +1,4 @@
+import { editorAnalytics } from "../lib/editorAnalytics.js";
 import { useEffect, useRef, useState } from "react";
 
 import { restoreDetailImage, restoreDetailVideo } from "../lib/hdDetailRestoration.js";
@@ -94,6 +95,7 @@ export function useDetailRestoration({
     const controller = new AbortController();
     controllerRef.current = controller;
     setJob({ ...EMPTY_JOB, running: true, progress: 1, phaseKey: "hdRestorePhasePrepare", startedAt: Date.now() });
+    const measurement = editorAnalytics.startTask("detail-restoration", controller.signal);
     try {
       const restore = selectedSegment.type === "video" ? restoreDetailVideo : restoreDetailImage;
       const nextResult = await restore({
@@ -117,9 +119,11 @@ export function useDetailRestoration({
       resultRef.current = next;
       setResult(next);
       setJob((current) => ({ ...current, running: false, progress: 100, phaseKey: "hdRestorePhaseReady", backend: nextResult.backend || "cpu" }));
+      measurement.complete();
       notify(t("hdRestorePreviewReady"));
       return true;
     } catch (error) {
+      measurement.fail(error);
       if (controllerRef.current !== controller) return false;
       if (error?.name === "AbortError") notify(t("hdRestoreCanceled"));
       else notify(`${t("hdRestoreFailed")}：${error?.name === "TimeoutError" ? t("hdRestoreWorkerTimeout") : error instanceof Error ? error.message : String(error)}`);
@@ -187,6 +191,7 @@ export function useDetailRestoration({
       };
     }));
     notify(t("hdRestoreApplied"));
+    editorAnalytics.track("ai_result_applied", { feature: "detail-restoration" });
     clearResult();
     setDialogOpen(false);
     return true;

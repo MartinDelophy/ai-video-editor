@@ -1,4 +1,5 @@
 import { AnalyticsConsent } from "./components/AnalyticsConsent.jsx";
+import { editorAnalytics } from "./lib/editorAnalytics.js";
 import { StudioTabs } from "./components/StudioTabs.jsx";
 import { isUntouchedTemplateSource } from "./lib/beatMontage.js";
 import { CARD_ROTATION_ID } from "./lib/cardRotationTemplate.js";
@@ -48,7 +49,7 @@ import { useExportElapsed } from "./hooks/useExportElapsed.js";
 import { usePreviewFrameSize } from "./hooks/usePreviewFrameSize.js";
 import { useEditorCatalog } from "./hooks/useEditorCatalog.js";
 import { useToast } from "./hooks/useToast.js";
-import { useProjectFiles } from "./hooks/useProjectFiles.js";
+import { downloadProjectArchive, useProjectFiles } from "./hooks/useProjectFiles.js";
 import { useCompleteProject } from "./hooks/useCompleteProject.js";
 import { useAutosaveTimestamp } from "./hooks/useAutosaveTimestamp.js";
 import { useVisionAnalysis } from "./hooks/useVisionAnalysis.js";
@@ -158,6 +159,9 @@ export function App({ hostSession = null }) {
     return () => query.removeEventListener?.("change", update);
   }, []);
   const [showExportMenu, setShowExportMenu] = useState(false);
+  useEffect(() => {
+    if (showExportMenu) editorAnalytics.track("export_panel_opened");
+  }, [showExportMenu]);
   const clipExportBatchRef = useRef(null);
   const [clipExportBatch, setClipExportBatch] = useState(null);
   const [exportSettings, setExportSettings] = useState(() => loadExportSettings());
@@ -366,6 +370,7 @@ export function App({ hostSession = null }) {
     })) return;
     firstVisualGuideShownRef.current = true;
     setShowFirstVisualGuide(true);
+    editorAnalytics.track("guide_shown");
   };
 
   const linkedSourceAudioSegments = useMemo(
@@ -866,6 +871,7 @@ export function App({ hostSession = null }) {
       t("srtImportComplete").replace("{count}", importedSegments.length).replace("{skipped}", skipped),
       Math.max(0, selectedIndex),
     );
+    if (!trackLocks.caption) editorAnalytics.track("timeline_action", { feature: "import-subtitles" });
     setCaptionsEnabled(true);
     setTrackVisibility((current) => ({ ...current, caption: true }));
   };
@@ -1035,6 +1041,7 @@ export function App({ hostSession = null }) {
     setReturnToAvatar(false);
     showToolInspector();
     selectEditorTool(tool);
+    editorAnalytics.track("tool_opened", { feature: tool });
   };
 
   const {
@@ -1381,11 +1388,15 @@ export function App({ hostSession = null }) {
 
   const openInspector = (tool, mode) => {
     selectTool(tool);
-    if (mode) setSmartMode(mode);
+    if (mode) {
+      setSmartMode(mode);
+      editorAnalytics.track("smart_tool_opened", { feature: mode });
+    }
     if (mode === "avatar") openAvatarPanel();
     if (isCompactViewport) changeMobilePanel("inspector");
   };
   const changeCanvasRatio = (nextRatioId) => {
+    if (nextRatioId !== ratioId) editorAnalytics.track("canvas_ratio_changed", { ratio: nextRatioId });
     setRatioId(nextRatioId);
     setFitModeFromUser("contain");
   };
@@ -1472,6 +1483,7 @@ export function App({ hostSession = null }) {
       ...(Number.isFinite(Number(options.layer)) ? { lane: targetLayer - 1 } : {}),
     });
     setVisualOverlaySegments((items) => [...items, overlay]);
+    editorAnalytics.track("timeline_action", { feature: "add-overlay" });
     setSelectedVisualOverlayId(overlay.id);
     setSelectedVisualSegmentId("");
     setSelectedTrack("overlay");
@@ -1675,7 +1687,9 @@ export function App({ hostSession = null }) {
     pauseForTimelineEdit();
     setShowExportMenu(false);
     try {
+      editorAnalytics.track("clip_batch_started");
       const result = await exportClipJobs(jobs, handleExportVideo, { signal: controller.signal, onStart: setClipExportBatch });
+      if (result.status === "success") editorAnalytics.track("clip_batch_completed");
       if (result.status === "success") notify(t("exportSelectedClipsDone").replace("{count}", result.completed));
       else if (result.status === "canceled") notify(t("exportCanceled"));
     } finally {
@@ -1806,7 +1820,7 @@ export function App({ hostSession = null }) {
       setUserAssets(current => [...assets, ...current]);
     },
     currentTime, duration: exportContentDuration, historySignature,
-    createArchive: createCurrentArchive, download: downloadBlob, notify,
+    createArchive: createCurrentArchive, download: downloadProjectArchive, notify,
     exportVideo: handleExportVideo, exportSettings, exportContentDuration, ratio, exporting,
     applyReview: applyBrowserReview,
     sampleMedia: (input, options) => sampleEditorMedia(videoCompositionContext, input, options),
@@ -1872,6 +1886,7 @@ export function App({ hostSession = null }) {
     const previous = shouldAppendTemplate(assets.main) ? visualSegments : [];
     const start = getVisualSegmentsTotal(previous);
     if (start + selectedTemplate.getDuration(bpm) > MAX_TIMELINE_DURATION_SECONDS) {
+      editorAnalytics.track("template_blocked", { feature: selectedTemplate.id, issue: "timeline_limit" });
       notify(copy.tooLong);
       return;
     }
@@ -1910,6 +1925,7 @@ export function App({ hostSession = null }) {
     }
     const selectedIndex = getVisualSegmentIndexAtTime(result.visualSegments, result.previewTime - start);
     commitVisualSegments([...previous, ...result.visualSegments], result.message, previous.length + selectedIndex);
+    editorAnalytics.track("template_applied", { feature: selectedTemplate.id });
     // Publish the new clock and the clips together. seekTo still sees the
     // old timeline until React commits, and would clamp a newly appended time.
     currentTimeRef.current = result.previewTime;
@@ -1958,6 +1974,7 @@ export function App({ hostSession = null }) {
     setCurrentTime(preview);
     setPlayheadRevealRequest(crypto.randomUUID());
     setSelectedTemplateId("");
+    editorAnalytics.track("timeline_action", { feature: "replace-visual" });
     setVisualReplacement(null);
   };
   const desktopSelectionLocked = Boolean(trackLocks[selectedTrack]
@@ -2035,9 +2052,12 @@ export function App({ hostSession = null }) {
       const targetTrack = event.target.closest?.("[data-asset-drop-track]")?.dataset.assetDropTrack;
       if (audioFile && targetTrack === "music") {
         try {
+          editorAnalytics.track("media_import_started", { kind: "audio" });
           const decoded = await decodeWaveform(audioFile, 96);
           replaceMusic(audioFile, decoded.duration, decoded.peaks, audioFile.name, "音乐已安全加入时间线");
+          editorAnalytics.track("media_imported", { kind: "audio" });
         } catch (error) {
+          editorAnalytics.track("media_import_failed", { kind: "audio", issue: "decode" });
           notify(error instanceof Error ? `无法读取该音频：${error.message}` : "无法读取该音频文件");
         }
         return;
@@ -2192,6 +2212,7 @@ export function App({ hostSession = null }) {
           setSmartMode: (mode) => {
             showToolInspector();
             setSmartMode(mode);
+            editorAnalytics.track("smart_tool_opened", { feature: mode });
           },
           imageSrc, isDragging, mediaTab, musicBlob, musicDuration, musicName, musicVolume,
           libraryType, libraryQuery, setLibraryQuery, selectLibraryType, libraryStatus, libraryError, libraryProvider,
@@ -2227,6 +2248,7 @@ export function App({ hostSession = null }) {
           selectTemplate: (id) => {
             showToolInspector();
             setSelectedTemplateId(id);
+            editorAnalytics.track("template_selected", { feature: id });
             if (isCompactViewport) changeMobilePanel("inspector");
           },
           visualLocalTime, updateSelectedVisualEffects, updateSelectedSubjectEffect, updateSelectedClickRipple, removeSelectedSubjectEffect, miganRepair, hdRestoration, smartDenoise,
@@ -2888,9 +2910,10 @@ export function App({ hostSession = null }) {
       {showFirstVisualGuide && !shouldShowLanguageIntro ? (
         <FirstVisualGuide
           language={activeLanguage}
-          onClose={() => setShowFirstVisualGuide(false)}
+          onClose={() => { editorAnalytics.track("guide_dismissed"); setShowFirstVisualGuide(false); }}
           onComplete={() => {
             markFirstVisualGuideSeen();
+            editorAnalytics.track("guide_completed");
             setShowFirstVisualGuide(false);
           }}
         />

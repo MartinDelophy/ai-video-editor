@@ -52,6 +52,7 @@ export function useGenerationPlugins({ userAssets = [], imageUrlRefs, onSaved, o
     connectionControllersRef.current[providerId]?.abort();
     const controller = new AbortController();
     connectionControllersRef.current[providerId] = controller;
+    const measurement = editorAnalytics.startTask("provider_connect", controller.signal, providerId);
     setConnections((current) => ({
       ...current,
       [providerId]: {
@@ -74,7 +75,7 @@ export function useGenerationPlugins({ userAssets = [], imageUrlRefs, onSaved, o
 
     return Promise.resolve(connectionPromise).then((result) => {
       if (!mountedRef.current || connectionAttemptsRef.current[providerId] !== attempt) return result;
-      editorAnalytics.track("provider_connected", { provider: providerId });
+      measurement.complete();
       setConnections((current) => ({
         ...current,
         [providerId]: {
@@ -87,6 +88,7 @@ export function useGenerationPlugins({ userAssets = [], imageUrlRefs, onSaved, o
       }));
       return result;
     }).catch((error) => {
+      measurement.fail(error);
       if (error?.code === "auth_cancelled" || error?.name === "AbortError" || !mountedRef.current || connectionAttemptsRef.current[providerId] !== attempt) return;
       const errorCode = error?.code || error?.error || "connection_failed";
       setConnections((current) => ({
@@ -124,6 +126,7 @@ export function useGenerationPlugins({ userAssets = [], imageUrlRefs, onSaved, o
     const adapter = getGenerationAdapter(providerId);
     const controller = new AbortController();
     activeJobRef.current = { providerId, controller };
+    const measurement = editorAnalytics.startTask("generation", controller.signal, providerId);
     setJob({ state: "running", providerId, progress: null, message: "generating", errorCode: "", assetId: "" });
     // The caller's Stop follows the same rule as the Cancel button: ask the
     // provider to cancel, and drop the job unless it answers false (too late:
@@ -170,10 +173,11 @@ export function useGenerationPlugins({ userAssets = [], imageUrlRefs, onSaved, o
         setUserAssets,
       });
       if (!mountedRef.current || activeJobRef.current?.controller !== controller) return { ok: false, code: "CANCELLED", message: "The generation was cancelled." };
-      editorAnalytics.track("generation_completed", { provider: providerId });
+      measurement.complete();
       setJob({ state: "complete", providerId, progress: 100, message: "saved", errorCode: "", assetId: committed.selectedAssetId });
       return { ok: true, assetIds: committed.assetIds };
     } catch (error) {
+      measurement.fail(error);
       const message = error?.msg || error?.message || String(error);
       if (error?.name !== "AbortError" && mountedRef.current && activeJobRef.current?.controller === controller) {
         setJob({ state: "error", providerId, progress: null, message, errorCode: error?.code || "", assetId: "" });

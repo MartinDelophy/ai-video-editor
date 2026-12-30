@@ -1,3 +1,4 @@
+import { editorAnalytics } from "../lib/editorAnalytics.js";
 import { useCallback } from "react";
 import { DEFAULT_VISION_OPTIONS, EMPTY_VISION_OPTIONS, revokeVisionObjectUrls } from "../lib/editorRuntime.js";
 import { analyzeVideoVisualTrack, analyzeVisualSubject, captureVisualFrame } from "../lib/vision.js";
@@ -78,6 +79,7 @@ export function useVisionAnalysis(deps) {
         ? { ...records, [key]: { ...records[key], options: analysisOptions } }
         : records);
     }
+    const measurement = editorAnalytics.startTask("subject-analysis", controller.signal);
     try {
       const onProgress = ({ progress, phase }) => deps.setVisionJob((job) => job.key === key
         ? { ...job, progress: Math.max(job.progress, progress), phase: localizeEffectPhase(phase, deps.t, targetKind) || job.phase } : job);
@@ -224,6 +226,7 @@ export function useVisionAnalysis(deps) {
           ? tr("effectObjectAnalysisSucceeded", "Object analysis complete")
           : tr("effectAnalysisSucceeded", "Person analysis complete"),
       });
+      measurement.complete();
       deps.notify(type === "image"
         ? analyzingObject
           ? tr("effectObjectImageAnalysisReady", "Object outline is ready")
@@ -234,6 +237,7 @@ export function useVisionAnalysis(deps) {
             ? formatMessage(tr("effectObjectOutlineAnalysisReady", "Object outline ready: local segmentation covered {count} frames"), { count: analysis.samples.length })
           : formatMessage(tr("effectVideoAnalysisReady", "Video analysis complete: processed {count} temporal frames"), { count: analysis.samples.length }));
     } catch (error) {
+      measurement.fail(error);
       if (error?.name === "AbortError") return;
       console.error(error);
       deps.setVisionJob({

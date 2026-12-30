@@ -1,3 +1,4 @@
+import { editorAnalytics } from "../lib/editorAnalytics.js";
 import { useEffect, useRef, useState } from "react";
 
 import { enhanceRemasterClip } from "../lib/remasterClipEnhancement.js";
@@ -94,6 +95,7 @@ export function useSmartDenoise({ selectedSegment, imageUrlRefs, setVisualSegmen
     revoke(frameRef.current); frameRef.current = null; setFramePreview(null);
     const controller = new AbortController(); controllerRef.current = controller;
     setJob({ ...EMPTY_JOB, running: true, kind: "frame", progress: 1, phaseKey: "remasterPhasePrepareFrame" });
+    const measurement = editorAnalytics.startTask("denoise-preview", controller.signal);
     try {
       const strength = await resolveStrength(video);
       const bitmap = await createImageBitmap(video);
@@ -102,8 +104,10 @@ export function useSmartDenoise({ selectedSegment, imageUrlRefs, setVisualSegmen
       const next = { ...enhanced, url, ownedUrl: true, strength };
       frameRef.current = next; setFramePreview(next);
       setJob({ ...EMPTY_JOB, progress: 100, phaseKey: "denoiseFrameReady", backend: enhanced.backend });
+      measurement.complete();
       notify(t("denoiseFrameReady")); return true;
     } catch (error) {
+      measurement.fail(error);
       if (error?.name !== "AbortError") notify(`${t("denoiseFailed")}：${error.message || error}`);
       setJob(EMPTY_JOB); return false;
     } finally { if (controllerRef.current === controller) controllerRef.current = null; }
@@ -114,6 +118,7 @@ export function useSmartDenoise({ selectedSegment, imageUrlRefs, setVisualSegmen
     revoke(resultRef.current); resultRef.current = null; setResult(null);
     const controller = new AbortController(); controllerRef.current = controller;
     setJob({ ...EMPTY_JOB, running: true, kind: "clip", progress: 1, phaseKey: "remasterPhaseReadClip" });
+    const measurement = editorAnalytics.startTask("smart-denoise", controller.signal);
     try {
       const strength = await resolveStrength(video);
       const enhanced = await enhanceRemasterClip({ segment: sourceSegment, videoElement: video, frameRate: 0, maxLongEdge: 960, strength, signal: controller.signal, onProgress: (message) => setJob((current) => ({ ...current, ...message, running: true })) });
@@ -121,8 +126,10 @@ export function useSmartDenoise({ selectedSegment, imageUrlRefs, setVisualSegmen
       const next = { ...enhanced, url, ownedUrl: true, strength };
       resultRef.current = next; setResult(next);
       setJob({ ...EMPTY_JOB, progress: 100, phaseKey: "denoiseClipReady", backend: enhanced.backend });
+      measurement.complete();
       notify(t("denoiseClipReady")); return true;
     } catch (error) {
+      measurement.fail(error);
       if (error?.name === "AbortError") notify(t("denoiseCanceled"));
       else notify(`${t("denoiseFailed")}：${error.message || error}`);
       setJob(EMPTY_JOB); return false;
@@ -141,6 +148,7 @@ export function useSmartDenoise({ selectedSegment, imageUrlRefs, setVisualSegmen
       const processed = { src: url, blob: denoised.blob, width: denoised.width, height: denoised.height, sourceStart: 0, sourceDuration: denoised.sourceDuration || item.sourceDuration, trackFrames: [] };
       return { ...item, ...processed, enhancement: { mode: "smart-denoise-drunet", enabled: true, original, processed, backend: denoised.backend, preset: mode, strength: denoised.strength, analysis, pipeline: denoised.pipeline, frameRate: denoised.frameRate, reusedFrames: denoised.reusedFrames, audioPreserved: denoised.audioPreserved } };
     }));
+    editorAnalytics.track("ai_result_applied", { feature: "smart-denoise" });
     notify(t("denoiseApplied")); clearPreviews(); setDialogOpen(false); return true;
   };
 

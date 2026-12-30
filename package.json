@@ -55,7 +55,7 @@
     "mediabunny": "^1.50.8",
     "onnxruntime-web": "^1.27.0",
     "onnxruntime-web-migan": "npm:onnxruntime-web@^1.16.3",
-    "parse5": "8.0.1",
+    "parse5": "8.1.1",
     "pinyin-pro": "^3.27.0",
     "protobufjs": "7.6.5",
     "react": "19.2.0",
@@ -72,7 +72,7 @@
     "globals": "^17.7.0",
     "prettier": "^3.9.5",
     "typescript": "^7.0.2",
-    "vite": "^6.4.2"
+    "vite": "^6.4.6"
   },
   "overrides": {
     "tar": "7.5.21"

@@ -44,6 +44,7 @@ jobs:
           # Lint, type checks and builds do not exercise the native CUDA provider.
           ONNXRUNTIME_NODE_INSTALL_CUDA: skip
       - run: npm run lint
+      - run: npm test
       - run: npm run typecheck
       - run: npm run typecheck:host
       - run: npm run build

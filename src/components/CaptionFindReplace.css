@@ -77,7 +77,7 @@
   cursor: pointer;
 }
 .caption-find-replace-apply:hover:not(:disabled) {
-  background: var(--editor-accent);
+  background: var(--editor-accent-hover);
 }
 .caption-find-replace-footer {
   display: flex;

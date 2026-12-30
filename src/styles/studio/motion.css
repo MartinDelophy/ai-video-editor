@@ -209,10 +209,10 @@
       scale var(--studio-release);
   }
   .workspace-divider[aria-orientation="vertical"]:active::before {
-    scale: 1 1.22;
+    scale: 1.25 1;
   }
   .workspace-divider[aria-orientation="horizontal"]:active::before {
-    scale: 1.22 1;
+    scale: 1 1.25;
   }
 }
 

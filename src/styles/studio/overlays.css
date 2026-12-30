@@ -51,7 +51,7 @@
     .desktop-menu-items > button,
     .desktop-menu-items > a
   ):not(:disabled):hover,
-:root .timeline-context-menu button:not(:disabled):hover {
+:root .timeline-context-menu button:not(:disabled, .is-danger):hover {
   background: #ffffff0d;
   color: white;
   border-color: #ffffff0c;

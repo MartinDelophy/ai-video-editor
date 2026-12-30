@@ -15,7 +15,7 @@ export const TIMELINE_GAIN_COPY = {
     "timelineGainHint": "Drag vertically to adjust volume; double-click to reset to 0 dB",
     "videoWaveformLoading": "Preparing waveform…",
     "videoWaveformUnavailable": "Source waveform unavailable",
-    "mediaPanelResize": "Drag to resize the tools panel. Double-click to reset.",
+    "mediaPanelResize": "Drag to resize the media panel. Double-click to reset.",
     "inspectorPanelResize": "Drag to resize the inspector. Double-click to reset.",
     "resetWorkspaceLayout": "Reset workspace layout",
     "timelineResize": "Drag to resize the timeline, double-click to reset",

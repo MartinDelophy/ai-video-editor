@@ -41,6 +41,16 @@ test("shrinking a window bounds both panels without discarding preferred sizes",
   for (const key of Object.keys(saved)) assert.equal(restored[key].value, saved[key]);
 });
 
+test("timeline resizing reserves the header and gutter above the minimum preview height", () => {
+  for (const [height, reservedHeight] of [[480, 50], [540, 50], [541, 59], [670, 59], [671, 69], [812, 71]]) {
+    const viewport = { ...desktop, height, reservedHeight };
+    const { timeline } = getWorkspaceLayout(viewport, { timeline: 54 });
+    assert.equal(timeline.value, timeline.max);
+    assert.ok(height * (1 - timeline.max / 100) - reservedHeight >= 228);
+    assert.equal(getWorkspaceLayout(viewport, {}).timeline.value, height > 670 ? 38 : height > 540 ? 36 : 35);
+  }
+});
+
 test("limits remain valid across different window sizes and stored extremes", () => {
   for (const available of [1165, 1267.875, 1318, 1800.25, 2423]) {
     for (const media of [undefined, 1, 273, 366.3, 9100]) {

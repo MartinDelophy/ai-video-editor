@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import { STICKERS, STICKER_CATEGORIES } from "../config/editor.js";
-import { APP_LANGUAGES, translateOptionName } from "../i18n.js";
+import { APP_LANGUAGES, createTranslator, translateOptionName } from "../i18n.js";
 import { getStickerLabel } from "../i18nStickerPicker.js";
 import { LITELLM_COPY } from "../plugins/generation/providers/litellm/copy.js";
 
@@ -10,6 +10,14 @@ test("source-language options retain their Chinese name before the English fallb
   assert.equal(translateOptionName("zh", "无转场"), "无转场");
   assert.equal(translateOptionName("en", "无转场"), "None");
   assert.equal(translateOptionName("ja", "无转场"), "なし");
+});
+
+test("the canvas inspector resolves its ratio heading in all editor languages", () => {
+  for (const { id } of APP_LANGUAGES) {
+    const label = createTranslator(id)("canvasRatio");
+    assert.ok(label && label !== "canvasRatio", id);
+    if (id !== "en") assert.notEqual(label, "Canvas ratio", id);
+  }
 });
 
 test("sticker labels cover the catalogue in every editor language without relying on sort order", () => {

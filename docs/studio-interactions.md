@@ -19,7 +19,7 @@
 - 主操作、次操作、图标按钮沿用 `.panel-primary`、`.panel-secondary`、`.icon-button`。有独立布局的轻操作用 `.studio-action`，可选卡片用 `.studio-card`，配合原生按钮语义。禁用控件不响应按压。选中、错误和禁用状态优先于悬停。
 - 左侧选中的工具与顶栏「预览」共用 [GlassRipples](../src/components/GlassRipples.jsx) 和[透明玻璃样式](../src/styles/studio/glass.css)。侧栏保留选中高光，预览按钮仅在悬停、按下或键盘聚焦时显示玻璃边缘。水纹从指针落点向外扩散，悬停约 780 ms，按下约 580 ms。每个控件最多同时三道，静止后结束。水纹不拦截指针，不移动文字、图标和点击区域。
 - 插件图形和颜色由提供方的 `Icon` 与 `tone` 决定。目录、详情与授权共用 `PluginBrandMark`。色彩只属于图标和底板，连接状态单独用文字表示。
-- [EditorRange](../src/components/EditorRange.jsx) 保持原生键盘与触摸操作。只动画滑块的外观，数值、已填充长度和指针位置立即同步。分隔条拖动只高亮中间短柄，键盘焦点框也只画在短柄上。
+- [EditorRange](../src/components/EditorRange.jsx) 保持原生键盘与触摸操作。只动画滑块的外观，数值、已填充长度和指针位置立即同步。整条分隔区都可以拖动和接收键盘焦点。拖动高亮和键盘焦点框只显示在中间短柄上。
 - [滚动布局](../src/styles/studio/scrolling.css) 由实际面板尺寸决定。把滚动条放进已有内边距，固定标题与必要操作，内容确实放不下时让正文滚动。长译文允许换行，最后一行和末尾按钮必须可达。
 
 ## 新增标签组
@@ -45,7 +45,7 @@
 2. 指针贴着按钮边缘反复进出，按住后移出再松手。检查无闪烁、无位移、无残留，禁用项保持安静。快速切换标签时只保留最后一项。
 3. 用 Tab 进入标签组，方向键切换，Home 和 End 到达首尾。跳过禁用项，选中标签不被滚动箭头挡住。用方向键调节分隔条，拖动时按 Esc 取消，双击恢复默认。
 4. 开启减少动态效果后重新测试。状态仍即时可辨，关闭位移、回弹和水纹。强制颜色模式保留选中下划线与独立的键盘焦点。触屏不依赖悬停。
-5. 运行 `node --test src/lib/studioTabs.test.js src/lib/workspaceLayout.test.js` 和 `npm run check`。在浏览器验证实际视觉结果，附上变更前后截图或短录屏。
+5. 运行 `npm run check`，其中包含布局、预览、标签、多语言和时间线的回归测试。在浏览器验证实际视觉结果，附上变更前后截图或短录屏。
 
 ## English guide
 
@@ -53,6 +53,6 @@ Use the timing tokens in [motion.css](../src/styles/studio/motion.css). Press fe
 
 - Use `.panel-primary`, `.panel-secondary` and `.icon-button` for standard controls. Apply `.studio-action` or `.studio-card` to custom buttons. Preserve disabled, destructive and selected states. Avoid global filters and transitions on every property.
 - Use `StudioTabs` as shown above for equal widths. The optional third tuple entry disables a tab. Use `ScrollableStudioTabs` with localized `previous` and `next` labels for overflow. Keep one tab stop, visible keyboard focus, arrow navigation and Home/End support.
-- Only the active rail tool gets clear glass. Its water highlights start at the pointer, reuse up to three layers and settle when idle. Read plugin marks from the manifest, and keep connection status separate from provider colors.
-- Use `EditorRange` for sliders. Only the small center grip responds to divider dragging and keyboard focus. Fit scrollbars into the panel inset and keep the last control reachable.
-- Check desktop and touch layouts at the sizes above. Exercise fast clicks, pointer edges, long translations, keyboard navigation, divider cancellation, reduced motion and forced colors. Run the two commands above, then include screenshots or a recording with the change.
+- The active rail tool and Preview share clear glass highlights. Ripples start at the pointer, reuse up to three layers and settle when idle. Read plugin marks from the manifest, and keep connection status separate from provider colors.
+- Use `EditorRange` for sliders. The entire divider accepts dragging and keyboard focus. Highlight only the center grip. Fit scrollbars into the panel inset and keep the last control reachable.
+- Check desktop and touch layouts at the sizes above. Exercise fast clicks, pointer edges, long translations, keyboard navigation, divider cancellation, reduced motion and forced colors. Run `npm run check` and include screenshots or a recording with the change.

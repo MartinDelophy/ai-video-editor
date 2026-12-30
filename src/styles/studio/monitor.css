@@ -201,6 +201,18 @@
   color: var(--editor-text);
   border-radius: 50%;
   box-shadow: var(--studio-raised);
+  transition: var(--studio-control-transition);
+}
+@media (hover: hover) and (pointer: fine) {
+  .focus-preview-header .focus-preview-close:hover {
+    color: white;
+    background: #414750;
+  }
+}
+.focus-preview-header .focus-preview-close:active {
+  color: var(--editor-title);
+  background: var(--studio-surface);
+  box-shadow: var(--studio-pressed);
 }
 
 /* Portal controls live outside .app-shell. Reserve their own rows even on

@@ -45,6 +45,7 @@
   --editor-surface: #ffffff08;
   --editor-field: #15171a;
   --editor-accent: rgb(var(--studio-accent-rgb));
+  --editor-accent-hover: color-mix(in srgb, var(--editor-accent) 70%, white);
   --editor-active: rgba(var(--studio-accent-rgb), 0.075);
   --editor-active-line: rgba(var(--studio-accent-rgb), 0.36);
   /* Keep the highlight mounted. Only the opaque base changes on hover. */

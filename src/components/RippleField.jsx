@@ -11,42 +11,45 @@ export const RippleField = memo(function RippleField({ splash }) {
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
     const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
-    let width, height, cols, rows, pitch, amplitude, previous, light, scale;
+    let width, height, cols, rows, pitch, amplitude, previous, light, scale, luminosity;
     let frame = 0,
       last = 0,
       until = 0,
       lastPointer = 0;
-    let visible = true;
+    let visible = false;
+    let started = false;
 
     function draw(calm) {
-      ctx.clearRect(0, 0, width, height);
-      // Batch by luminosity. Radius and opacity move together, keeping the
-      // highlights fine on retina screens without one draw call per dot.
-      const bands = Array.from({ length: 15 }, () => new Path2D());
+      // Each dot owns one pixel-aligned cell. Keep the calm dots on the
+      // canvas and repaint only cells that changed brightness bands.
       const x0 = (width - pitch * (cols - 3)) / 2;
       const y0 = height - pitch * (rows - 2);
+      ctx.fillStyle = "#e3edf9";
       for (let j = 1; j < rows - 1; j++) {
         const y = y0 + j * pitch;
         const fade = Math.min(1, y / (height * 0.32));
         for (let i = 1; i < cols - 1; i++) {
           const k = j * cols + i;
-          const x = x0 + (i - 1) * pitch;
           const bend = calm
             ? 0
             : amplitude[k] * 0.46 + (amplitude[k - cols] - amplitude[k + cols]) * 0.68;
-          const glow = Math.min(1, Math.max(0, (light[k] + bend) * fade));
-          const level = Math.round(glow * (bands.length - 1));
-          if (level === 0) continue;
-          const r = pitch * (0.115 + glow * 0.235);
-          const path = bands[level];
-          path.moveTo(x + r, y);
-          path.arc(x, y, r, 0, Math.PI * 2);
+          const level = Math.round(Math.min(1, Math.max(0, (light[k] + bend) * fade)) * 14);
+          if (level === luminosity[k]) continue;
+          const x = x0 + (i - 1) * pitch;
+          if (luminosity[k]) {
+            const left = Math.round((x - pitch / 2) * scale);
+            const top = Math.round((y - pitch / 2) * scale);
+            const right = Math.round((x + pitch / 2) * scale);
+            const bottom = Math.round((y + pitch / 2) * scale);
+            ctx.clearRect(left / scale, top / scale, (right - left) / scale, (bottom - top) / scale);
+          }
+          luminosity[k] = level;
+          if (!level) continue;
+          ctx.globalAlpha = level / 14;
+          ctx.beginPath();
+          ctx.arc(x, y, pitch * (0.115 + ctx.globalAlpha * 0.235), 0, Math.PI * 2);
+          ctx.fill();
         }
-      }
-      ctx.fillStyle = "#e3edf9";
-      for (let b = 1; b < bands.length; b++) {
-        ctx.globalAlpha = b / (bands.length - 1);
-        ctx.fill(bands[b]);
       }
       ctx.globalAlpha = 1;
     }
@@ -108,6 +111,7 @@ export const RippleField = memo(function RippleField({ splash }) {
       amplitude = new Float32Array(cols * rows);
       previous = new Float32Array(cols * rows);
       light = new Float32Array(cols * rows);
+      luminosity = new Uint8Array(cols * rows);
       for (let k = 0; k < light.length; k++) {
         const x = (k % cols) / cols - 0.49;
         const y = Math.floor(k / cols) / rows - 0.64;
@@ -116,6 +120,7 @@ export const RippleField = memo(function RippleField({ splash }) {
         light[k] = 0.085 + 0.14 * edge + 0.36 * core;
       }
       draw(true);
+      updateMotion();
     }
     const respond = (e) => {
       if (!visible || motion.matches || document.hidden) return;
@@ -139,6 +144,10 @@ export const RippleField = memo(function RippleField({ splash }) {
         amplitude.fill(0);
         previous.fill(0);
         draw(true);
+      } else if (!started) {
+        // A dialog can mount before it is opened or measurable.
+        started = true;
+        disturb(width * 0.57, height * 0.68, 1.4);
       }
     };
     const sizeObserver = new ResizeObserver(resize);
@@ -154,7 +163,6 @@ export const RippleField = memo(function RippleField({ splash }) {
     const events = ["pointermove", "pointerdown", "dragenter", "dragover"];
     events.forEach((type) => button.addEventListener(type, respond, { passive: true }));
     impulse.current = (x, y, strength) => disturb(width * x, height * y, strength);
-    impulse.current(0.57, 0.68, 1.4);
     return () => {
       impulse.current = null;
       sizeObserver.disconnect();

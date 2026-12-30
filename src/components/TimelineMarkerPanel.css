@@ -500,7 +500,7 @@
 }
 
 .timeline-marker-panel-save:hover:not(:disabled) {
-  background: var(--editor-accent);
+  background: var(--editor-accent-hover);
 }
 
 .timeline-marker-panel-export-backdrop {
@@ -570,7 +570,7 @@
   font-weight: 600;
 }
 
-.timeline-marker-panel-export-actions > button:hover {
+.timeline-marker-panel-export-actions > button:hover:not(:disabled) {
   border-color: var(--desktop-hover-border, rgba(var(--studio-accent-rgb), 0.34));
   color: var(--editor-title);
 }
@@ -581,9 +581,9 @@
   color: var(--studio-ink);
 }
 
-.timeline-marker-panel-export-actions > .timeline-marker-panel-export-primary:hover {
+.timeline-marker-panel-export-actions > .timeline-marker-panel-export-primary:hover:not(:disabled) {
   border-color: transparent;
-  background: var(--editor-accent);
+  background: var(--editor-accent-hover);
   color: var(--studio-ink);
 }
 

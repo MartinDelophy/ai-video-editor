@@ -31,7 +31,7 @@ export function saveWorkspaceLayout(sizes) {
 
 // Side panels use pixels so controls keep their size. The timeline uses a
 // percentage of the viewport so taller windows gain space on both sides.
-export function getWorkspaceLayout({ width, height, available }, saved) {
+export function getWorkspaceLayout({ width, height, available, reservedHeight = 0 }, saved) {
   const wide = width >= 1600;
   const panelBudget = available - MIN_PREVIEW;
   const mediaDefault = wide ? clamp(width * 0.21, 340, 400) : clamp(width * 0.21, 272, 380);
@@ -53,7 +53,7 @@ export function getWorkspaceLayout({ width, height, available }, saved) {
   }
 
   const timelineDefault = height > 670 ? 38 : height > 540 ? 36 : 35;
-  const maxTimeline = clamp(Math.floor((1 - MIN_TOP_HEIGHT / height) * 100), 35, 54);
+  const maxTimeline = clamp(Math.floor((1 - (MIN_TOP_HEIGHT + reservedHeight) / height) * 100), 25, 54);
   return {
     media: { value: media, min: MIN_MEDIA, max: panelBudget - inspector },
     inspector: { value: inspector, min: MIN_INSPECTOR, max: panelBudget - media },

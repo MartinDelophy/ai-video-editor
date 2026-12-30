@@ -45,7 +45,10 @@ export function WorkspaceDividers({ ref, t, compactRail }) {
       const rail = parseFloat(css.gridTemplateColumns);
       const available = grid.clientWidth - rail - 3 * parseFloat(css.columnGap)
         - parseFloat(css.paddingLeft) - parseFloat(css.paddingRight);
-      setViewport({ width: grid.clientWidth, height: shell.clientHeight, available });
+      // Measure the actual header row and gutter across density breakpoints.
+      const reservedHeight = grid.getBoundingClientRect().top - shell.getBoundingClientRect().top
+        + parseFloat(css.paddingTop) + parseFloat(css.paddingBottom);
+      setViewport({ width: grid.clientWidth, height: shell.clientHeight, available, reservedHeight });
     }
     measure();
     const observer = new ResizeObserver(measure);

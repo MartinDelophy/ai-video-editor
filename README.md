@@ -238,6 +238,8 @@ npm run check
 
 ## Deploy
 
+The official web editor offers [optional analytics](docs/editor-analytics.md) with an explicit choice under Settings. Local builds, embeds and self-hosted copies do not report to the official site.
+
 The included [`netlify.toml`](netlify.toml) builds with `npm run build`, publishes `dist`, enables the cross-origin isolation headers required by browser AI/media workers, and provides the SPA fallback.
 
 ```bash

@@ -1,3 +1,4 @@
+import { AnalyticsConsent } from "./AnalyticsConsent.jsx";
 import { GlassRipples } from "./GlassRipples.jsx";
 import { DesktopMenus } from "./DesktopMenus.jsx";
 import { cancelVideoProxy, clearVideoProxyCache, getVideoProxyMode, getVideoProxyRecord, getVideoProxyRevision, subscribeVideoProxy, setVideoProxyMode } from "../lib/videoProxy.js";
@@ -511,6 +512,7 @@ export function Topbar({
                     ))}
                   </select>
                 </label>
+                {!hostService && <AnalyticsConsent language={activeLanguage} settings />}
                 <label>
                   <input
                     type="checkbox"

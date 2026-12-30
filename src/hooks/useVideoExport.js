@@ -1,3 +1,4 @@
+import { editorAnalytics } from "../lib/editorAnalytics.js";
 import { isFaceEffect, faceAnalysisKey } from "../lib/faceAttachmentAnalysis.js";
 import { faceEffectCopy } from "../i18nFaceEffects.js";
 import { useCallback } from "react";
@@ -109,6 +110,11 @@ export function useVideoExport(d) {
       await new Promise((resolve) => setTimeout(resolve, 450));
     };
     let actualPipeline = "";
+    let videoDelivered = false;
+    const reportVideo = (event, format) => {
+      if (!audioOnly && !videoDelivered) editorAnalytics.track(event, { size: exportSettings.resolution, format });
+    };
+    reportVideo("video_export_start");
     try {
       const exportAudio = exportSettings.audio !== "none";
       const captionDelivery = exportSettings.captions || "burned";
@@ -150,6 +156,8 @@ export function useVideoExport(d) {
         throwIfExportAborted(signal);
         const fileName = `${exportBaseName}.${extension}`;
         downloadBlob(blob, fileName);
+        reportVideo("video_export_success", extension);
+        videoDelivered = true;
         const sidecars = [];
         if (srt) {
           progress({ progress: 99, phaseKey: "exportSaveSrt" });
@@ -260,10 +268,12 @@ export function useVideoExport(d) {
       }
     } catch (error) {
       if (isExportAbortError(error)) {
+        reportVideo("video_export_cancelled");
         const canceled = localize("exportCanceled");
         d.setStatus("ready"); d.setStatusText(canceled); d.setExportPhase(canceled); notify(canceled);
         return { status: "canceled", actualPipeline };
       } else {
+        reportVideo("video_export_failed");
         const message = error instanceof Error ? error.message : localize("exportFailed");
         const copy = EXPORT_FAILURE_COPY[d.language] || EXPORT_FAILURE_COPY.en;
         const displayMessage = getExportFailureMessage(error, audioOnly ? { ...copy, generic: localize("audioExportFailed") } : copy, localize);

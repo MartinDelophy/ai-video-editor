@@ -217,6 +217,8 @@ npm run check
 
 ## 部署
 
+官方在线编辑器仅在用户同意后启用[可选使用统计](docs/editor-analytics.md)，可随时在设置中关闭。本地构建、嵌入版和自托管副本不会向官方站点上报。
+
 仓库中的 [`netlify.toml`](netlify.toml) 会执行 `npm run build`、发布 `dist`、配置 SPA 回退，并启用浏览器 AI/媒体 Worker 所需的跨域隔离响应头。
 
 ```bash

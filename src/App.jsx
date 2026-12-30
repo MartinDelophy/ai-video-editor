@@ -1,3 +1,4 @@
+import { AnalyticsConsent } from "./components/AnalyticsConsent.jsx";
 import { StudioTabs } from "./components/StudioTabs.jsx";
 import { isUntouchedTemplateSource } from "./lib/beatMontage.js";
 import { CARD_ROTATION_ID } from "./lib/cardRotationTemplate.js";
@@ -2894,6 +2895,12 @@ export function App({ hostSession = null }) {
           }}
         />
       ) : null}
+      {!hostSession && (
+        <AnalyticsConsent
+          language={activeLanguage}
+          hidden={shouldShowLanguageIntro || showFirstVisualGuide || showSettings || exporting || Boolean(imageSrc) || userAssets.length > 0}
+        />
+      )}
       {shouldShowLanguageIntro ? (
         <LanguageIntro closing={introClosing} onChoose={chooseInterfaceLanguage} />
       ) : null}

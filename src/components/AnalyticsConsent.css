@@ -1,0 +1,67 @@
+.analytics-notice {
+  position: fixed;
+  z-index: 140;
+  right: max(14px, env(safe-area-inset-right));
+  bottom: max(16px, env(safe-area-inset-bottom));
+  width: min(372px, calc(100vw - 32px));
+  max-height: calc(100dvh - 32px);
+  overflow: auto;
+  padding: 15px;
+  border-radius: 14px;
+  color: #e3e9ef;
+  background: #191c23;
+  border: 1px solid #414753;
+  box-shadow: 0 10px 35px #0006;
+}
+
+.analytics-notice p {
+  margin: 0 0 12px;
+  font-size: 13px;
+  line-height: 1.55;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.analytics-preference small {
+  display: block;
+  margin-top: 4px;
+  color: #aeb9c6;
+  font-size: 11px;
+  line-height: 1.5;
+  white-space: normal;
+}
+
+.analytics-notice a,
+.analytics-preference a {
+  color: #89ded7;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.analytics-notice > div {
+  display: flex;
+  gap: 10px;
+}
+
+.analytics-notice button {
+  flex: 1;
+  min-height: 36px;
+  padding: 6px;
+  border: 1px solid #505867;
+  border-radius: 8px;
+  background: #2a303b;
+  color: #f2f6fa;
+  font-size: 13px;
+}
+
+.analytics-notice button:is(:hover, :focus-visible) {
+  border-color: #89ded7;
+  background: #323c45;
+}
+
+@media (max-width: 760px) {
+  .analytics-notice {
+    bottom: calc(76px + env(safe-area-inset-bottom));
+    max-height: calc(100dvh - 105px);
+  }
+}

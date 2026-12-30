@@ -1,3 +1,4 @@
+import { editorAnalytics } from "../lib/editorAnalytics.js";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { getGenerationAdapter } from "../plugins/generation/adapters.js";
 import { createIdleGenerationJob, createInitialConnections } from "../plugins/generation/contract.js";
@@ -73,6 +74,7 @@ export function useGenerationPlugins({ userAssets = [], imageUrlRefs, onSaved, o
 
     return Promise.resolve(connectionPromise).then((result) => {
       if (!mountedRef.current || connectionAttemptsRef.current[providerId] !== attempt) return result;
+      editorAnalytics.track("provider_connected", { provider: providerId });
       setConnections((current) => ({
         ...current,
         [providerId]: {
@@ -168,6 +170,7 @@ export function useGenerationPlugins({ userAssets = [], imageUrlRefs, onSaved, o
         setUserAssets,
       });
       if (!mountedRef.current || activeJobRef.current?.controller !== controller) return { ok: false, code: "CANCELLED", message: "The generation was cancelled." };
+      editorAnalytics.track("generation_completed", { provider: providerId });
       setJob({ state: "complete", providerId, progress: 100, message: "saved", errorCode: "", assetId: committed.selectedAssetId });
       return { ok: true, assetIds: committed.assetIds };
     } catch (error) {

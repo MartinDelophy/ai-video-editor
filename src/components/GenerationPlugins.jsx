@@ -1,3 +1,4 @@
+import { editorAnalytics } from "../lib/editorAnalytics.js";
 import {
   ArrowSquareOut,
   ArrowsSplit,
@@ -480,7 +481,7 @@ export function PluginCatalogPanel({ language, plugins, onOpenInspector, onOpenA
           const connection = plugins.connections[plugin.id];
           const connected = connection?.state === "connected";
           return (
-            <button key={plugin.id} type="button" aria-pressed={selected} className={`plugin-card is-${plugin.tone} ${selected ? "is-selected" : ""}`} onClick={() => { plugins.setSelectedPluginId(plugin.id); onOpenInspector?.(); }}>
+            <button key={plugin.id} type="button" aria-pressed={selected} className={`plugin-card is-${plugin.tone} ${selected ? "is-selected" : ""}`} onClick={() => { editorAnalytics.track("provider_selected", { provider: plugin.id }); plugins.setSelectedPluginId(plugin.id); onOpenInspector?.(); }}>
               <PluginBrandMark provider={plugin.id} />
               <span className="plugin-card-copy">
                 <strong>{plugin.displayName}</strong>
@@ -758,7 +759,7 @@ function MagicHourInspector({ copy, plugins }) {
         <PluginCapabilities copy={copy} provider={plugins.selectedPluginId} />
         <label className="plugin-field plugin-local-endpoint"><span>{copy.magicHourApiKey}</span><input type="password" value={apiKey} onChange={(event) => setApiKey(event.target.value)} autoComplete="off" spellCheck={false} /></label>
         <button type="button" className="plugin-button primary wide" disabled={busy || !apiKey.trim()} onClick={() => plugins.connectMagicHour(apiKey).catch(() => {})}>{busy ? <SpinnerGap className="spin" size={17} /> : <LinkSimple size={17} />}{copy.magicHourConnect}</button>
-        <a className="plugin-button secondary wide" style={{ marginTop: 8, textDecoration: "none" }} href="https://magichour.ai/developer" target="_blank" rel="noreferrer"><ArrowSquareOut size={17} />{copy.magicHourGetKey}</a>
+        <a className="plugin-button secondary wide" style={{ marginTop: 8, textDecoration: "none" }} onClick={() => editorAnalytics.track("provider_key_click", { provider: "magichour" })} href="https://magichour.ai/developer" target="_blank" rel="noreferrer"><ArrowSquareOut size={17} />{copy.magicHourGetKey}</a>
         <div className="plugin-secure-note"><ShieldCheck size={17} weight="duotone" /><span>{copy.magicHourNote}</span></div>
         {connection.error ? <p className="plugin-error">{copy.connectionError}: {getMagicHourError(copy, connection.errorCode, connection.error)}</p> : null}
       </div>
@@ -795,7 +796,7 @@ function MartLLMInspector({ copy, plugins }) {
         <PluginCapabilities copy={copy} provider={plugins.selectedPluginId} />
         <label className="plugin-field plugin-local-endpoint"><span>{copy.martllmApiKey}</span><input type="password" value={apiKey} onChange={(event) => setApiKey(event.target.value)} autoComplete="off" spellCheck={false} /></label>
         <button type="button" className="plugin-button primary wide" disabled={busy || !apiKey.trim()} onClick={() => plugins.connectMartLLM(apiKey).catch(() => {})}>{busy ? <SpinnerGap className="spin" size={17} /> : <LinkSimple size={17} />}{copy.martllmConnect}</button>
-        <a className="plugin-button secondary wide" style={{ marginTop: 8, textDecoration: "none" }} href="https://martllm.com/signup?ref=agent:ai-video-editor&next=/dashboard/keys" target="_blank" rel="noreferrer"><ArrowSquareOut size={17} />{copy.martllmGetKey}</a>
+        <a className="plugin-button secondary wide" style={{ marginTop: 8, textDecoration: "none" }} onClick={() => editorAnalytics.track("provider_key_click", { provider: "martllm" })} href="https://martllm.com/signup?ref=agent:ai-video-editor&next=/dashboard/keys" target="_blank" rel="noreferrer"><ArrowSquareOut size={17} />{copy.martllmGetKey}</a>
         <div className="plugin-secure-note"><ShieldCheck size={17} weight="duotone" /><span>{copy.martllmNote}</span></div>
         {connection.error ? <p className="plugin-error">{copy.connectionError}: {getMartLLMError(copy, connection.errorCode, connection.error)}</p> : null}
       </div>
@@ -836,7 +837,7 @@ function LooplingInspector({ copy, plugins }) {
         <PluginCapabilities copy={copy} provider={plugins.selectedPluginId} />
         <label className="plugin-field plugin-local-endpoint"><span>{copy.looplingApiKey}</span><input type="password" value={apiKey} onChange={(event) => setApiKey(event.target.value)} autoComplete="off" spellCheck={false} /></label>
         <button type="button" className="plugin-button primary wide" disabled={busy || !apiKey.trim()} onClick={() => plugins.connectLoopling(apiKey).catch(() => {})}>{busy ? <SpinnerGap className="spin" size={17} /> : <LinkSimple size={17} />}{copy.looplingConnect}</button>
-        <a className="plugin-button secondary wide" style={{ marginTop: 8, textDecoration: "none" }} href="https://loopling.ai/developers/keys" target="_blank" rel="noreferrer"><ArrowSquareOut size={17} />{copy.looplingGetKey}</a>
+        <a className="plugin-button secondary wide" style={{ marginTop: 8, textDecoration: "none" }} onClick={() => editorAnalytics.track("provider_key_click", { provider: "loopling" })} href="https://loopling.ai/developers/keys" target="_blank" rel="noreferrer"><ArrowSquareOut size={17} />{copy.looplingGetKey}</a>
         <div className="plugin-secure-note"><ShieldCheck size={17} weight="duotone" /><span>{copy.looplingNote}</span></div>
         {connection.error ? <p className="plugin-error">{copy.connectionError}: {getLooplingError(copy, connection.errorCode, connection.error)}</p> : null}
       </div>
@@ -889,7 +890,7 @@ function StudioRouterInspector({ copy, plugins }) {
         <PluginCapabilities copy={copy} provider={plugins.selectedPluginId} />
         <label className="plugin-field plugin-local-endpoint"><span>{copy.studioRouterApiKey}</span><input type="password" value={apiKey} onChange={(event) => setApiKey(event.target.value)} autoComplete="off" spellCheck={false} /></label>
         <button type="button" className="plugin-button primary wide" disabled={busy || !apiKey.trim()} onClick={() => plugins.connectStudioRouter(apiKey).catch(() => {})}>{busy ? <SpinnerGap className="spin" size={17} /> : <LinkSimple size={17} />}{copy.studioRouterConnect}</button>
-        <a className="plugin-button secondary wide" style={{ marginTop: 8, textDecoration: "none" }} href="https://studiorouter.com/dashboard#keys" target="_blank" rel="noreferrer"><ArrowSquareOut size={17} />{copy.studioRouterGetKey}</a>
+        <a className="plugin-button secondary wide" style={{ marginTop: 8, textDecoration: "none" }} onClick={() => editorAnalytics.track("provider_key_click", { provider: "studiorouter" })} href="https://studiorouter.com/dashboard#keys" target="_blank" rel="noreferrer"><ArrowSquareOut size={17} />{copy.studioRouterGetKey}</a>
         <div className="plugin-secure-note"><ShieldCheck size={17} weight="duotone" /><span>{copy.studioRouterNote}</span></div>
         {connection.error ? <p className="plugin-error">{copy.connectionError}: {getStudioRouterError(copy, connection.errorCode, connection.error)}</p> : null}
       </div>
@@ -961,7 +962,7 @@ function HaryAIInspector({ copy, plugins }) {
         <PluginCapabilities copy={copy} provider={plugins.selectedPluginId} />
         <label className="plugin-field plugin-local-endpoint"><span>{copy.haryaiApiKey}</span><input type="password" value={apiKey} onChange={(event) => setApiKey(event.target.value)} autoComplete="off" spellCheck={false} /></label>
         <button type="button" className="plugin-button primary wide" disabled={busy || !apiKey.trim()} onClick={() => plugins.connectHaryAI(apiKey).catch(() => {})}>{busy ? <SpinnerGap className="spin" size={17} /> : <LinkSimple size={17} />}{copy.haryaiConnect}</button>
-        <a className="plugin-button secondary wide" style={{ marginTop: 8, textDecoration: "none" }} href="https://haryai.com/en/dashboard" target="_blank" rel="noreferrer"><ArrowSquareOut size={17} />{copy.haryaiGetKey}</a>
+        <a className="plugin-button secondary wide" style={{ marginTop: 8, textDecoration: "none" }} onClick={() => editorAnalytics.track("provider_key_click", { provider: "haryai" })} href="https://haryai.com/en/dashboard" target="_blank" rel="noreferrer"><ArrowSquareOut size={17} />{copy.haryaiGetKey}</a>
         <div className="plugin-secure-note"><ShieldCheck size={17} weight="duotone" /><span>{copy.haryaiNote}</span></div>
         {connection.error ? <p className="plugin-error">{copy.connectionError}: {getHaryAIError(copy, connection.errorCode, connection.error)}</p> : null}
       </div>
@@ -1019,7 +1020,7 @@ function WanInspector({ copy, plugins }) {
           <label className="plugin-field"><span>{copy.wanWorkspace}</span><input value={workspaceId} onChange={(event) => setWorkspaceId(event.target.value)} placeholder="ws-…" autoComplete="off" spellCheck={false} /></label>
         </div>
         <button type="button" className="plugin-button primary wide" disabled={busy || !apiKey.trim()} onClick={() => plugins.connectWan({ apiKey, region, workspaceId }).catch(() => {})}>{busy ? <SpinnerGap className="spin" size={17} /> : <LinkSimple size={17} />}{copy.wanConnect}</button>
-        <a className="plugin-button secondary wide" style={{ marginTop: 8, textDecoration: "none" }} href="https://modelstudio.console.alibabacloud.com/" target="_blank" rel="noreferrer"><ArrowSquareOut size={17} />{copy.wanGetKey}</a>
+        <a className="plugin-button secondary wide" style={{ marginTop: 8, textDecoration: "none" }} onClick={() => editorAnalytics.track("provider_key_click", { provider: "wan" })} href="https://modelstudio.console.alibabacloud.com/" target="_blank" rel="noreferrer"><ArrowSquareOut size={17} />{copy.wanGetKey}</a>
         <div className="plugin-secure-note"><ShieldCheck size={17} weight="duotone" /><span>{copy.wanNote}</span></div>
         {connection.error ? <p className="plugin-error">{copy.connectionError}: {getWanError(copy, connection.errorCode, connection.error)}</p> : null}
       </div>

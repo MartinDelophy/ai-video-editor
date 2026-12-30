@@ -1,3 +1,4 @@
+import { editorAnalytics } from "../lib/editorAnalytics.js";
 import { useCallback } from "react";
 import { MAX_TIMELINE_DURATION_SECONDS, SUPPORTED_MEDIA_TYPES } from "../config/editor.js";
 import { decodeWaveform, extractVideoTrackFrames, getVideoTrackImportFrameBudget, normalizeVideoForEditing } from "../lib/media.js";
@@ -39,10 +40,16 @@ export function useFileUpload(deps) {
       deps.onFirstVisualAutoAdded?.();
     }
     const update = (id, patch) => deps.setUserAssets((current) => current.map((item) => item.id === id ? { ...item, ...patch } : item));
+    let reported = false;
+    const reportImport = () => {
+      if (!reported) editorAnalytics.track("media_imported");
+      reported = true;
+    };
     assets.forEach((asset) => {
-      if (asset.blob === decodedMedia?.file && asset.type !== "video") return;
+      if (asset.blob === decodedMedia?.file && asset.type !== "video") return reportImport();
       if (asset.type === "audio") {
         decodeWaveform(asset.blob, 96).then((decoded) => update(asset.id, { meta: `音频 · ${formatTime(decoded.duration)}`, duration: decoded.duration, peaks: decoded.peaks }))
+          .then(reportImport)
           .catch(() => update(asset.id, { meta: "音频读取失败", mediaUnavailable: true }));
         return;
       }
@@ -97,6 +104,7 @@ export function useFileUpload(deps) {
               preparing: true, prepareProgress: 0.42,
               compatibilityAudioBlob: sourceAsset.compatibilityAudioBlob ?? null, mediaCompatibility: compatibility };
             update(asset.id, patch); deps.updateVisualAssetInTimeline(asset.id, patch);
+            reportImport();
             const extractingPatch = { preparing: true, prepareProgress: 0.68 };
             update(asset.id, extractingPatch); deps.updateVisualAssetInTimeline(asset.id, extractingPatch);
             const importFrameBudget = getVideoTrackImportFrameBudget(duration);
@@ -138,6 +146,7 @@ export function useFileUpload(deps) {
       }
       const image = new Image();
       image.onload = () => {
+        reportImport();
         const patch = { meta: `${image.naturalWidth || 0} x ${image.naturalHeight || 0}`, width: image.naturalWidth || 0, height: image.naturalHeight || 0, type: "image" };
         update(asset.id, patch); deps.updateVisualAssetInTimeline(asset.id, patch);
       };

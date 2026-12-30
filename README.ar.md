@@ -87,7 +87,7 @@
 
 Timeline Studio هو محرر فيديو بالذكاء الاصطناعي يعطي الأولوية للمعالجة المحلية ويعمل في المتصفح. يجمع بين خط زمني متعدد المسارات على طراز CapCut مع موسيقى وإصلاح بالذكاء الاصطناعي عبر WebGPU، وتعليقات صوتية متعددة اللغات، وترجمات تلقائية، وتوليد أفاتار ناطق، وتصدير غير آني (offline) حتمي.
 
-[افتح المحرر](https://video-editor.ai-creator.top/) · [شاهد على YouTube](https://youtu.be/bqKhpPPa-qo) · [مساحة Hugging Face](https://huggingface.co/spaces/haixin/timeline-studio)
+[افتح المحرر](https://video-editor.ai-creator.top/) · [شاهد على YouTube](https://youtu.be/LMbinQvsBzU) · [مساحة Hugging Face](https://huggingface.co/spaces/haixin/timeline-studio)
 
 ## عرض مرئي
 

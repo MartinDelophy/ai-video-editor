@@ -74,7 +74,7 @@ Entdecke reproduzierbare Vorher-Nachher-Beispiele und Schnittrezepte:
 
 Timeline Studio ist ein lokaler KI-Videoeditor für den Browser. Er verbindet eine mehrspurige Timeline im CapCut-Stil mit KI-Sprachausgabe, automatischen Untertiteln, Bildanalyse, sprechenden Avataren und deterministischem Offline-Export.
 
-[Editor öffnen](https://video-editor.ai-creator.top/) · [Demo ansehen](https://www.youtube.com/watch?v=chdRPG2ndMs) · [Hugging Face Space](https://huggingface.co/spaces/haixin/timeline-studio)
+[Editor öffnen](https://video-editor.ai-creator.top/) · [Demo ansehen](https://youtu.be/LMbinQvsBzU) · [Hugging Face Space](https://huggingface.co/spaces/haixin/timeline-studio)
 
 ![Timeline-Studio-Editor](docs/screenshots/editor-timeline.png)
 

@@ -9,7 +9,7 @@
 
 Timeline Studio adalah editor video yang mengutamakan pemrosesan lokal di peramban. Susun klip di linimasa multitrack, buat narasi dan takarir, lalu ekspor hasilnya tanpa memasang aplikasi desktop.
 
-[Buka editor](https://video-editor.ai-creator.top/) · [Tonton demo](https://www.youtube.com/watch?v=chdRPG2ndMs) · [Panduan lengkap dalam bahasa Inggris](README.md)
+[Buka editor](https://video-editor.ai-creator.top/) · [Tonton demo](https://youtu.be/LMbinQvsBzU) · [Panduan lengkap dalam bahasa Inggris](README.md)
 
 ![Antarmuka Timeline Studio](docs/screenshots/editor-timeline.png)
 

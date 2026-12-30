@@ -90,7 +90,28 @@ export function renderRelighting(target, source, depth, nextDepth, mix, settings
   gl.uniform2f(u.texel,1/512,(canvas.width/canvas.height)/512);
   gl.uniform3f(u.lightPosition,...getRelightPosition(settings));
   gl.uniform1f(u.depthMix,mix || 0); gl.uniform1f(u.strength,settings.strength); gl.uniform1f(u.radius,settings.range); gl.uniform1f(u.softness,settings.softness);
-  gl.uniform3f(u.lightColor,...[1,3,5].map((index) => parseInt(settings.color.slice(index,index+2),16)/255));
-  gl.drawArrays(gl.TRIANGLES,0,6);
+  drawWithColor(renderer, settings.color);
   return canvas;
+}
+
+export function relightColorRGB(color) {
+  return [1, 3, 5].map(index => parseInt(color.slice(index, index + 2), 16) / 255);
+}
+
+function drawWithColor({ gl, uniforms }, color) {
+  gl.uniform3f(uniforms.lightColor, ...relightColorRGB(color));
+  gl.drawArrays(gl.TRIANGLES, 0, 6);
+}
+
+// Only called while the last rendered preview frame is still current. The
+// renderer owns this GL context, so its three textures and other uniforms are
+// already bound. Never skip uploads on a new video frame or an export.
+export function repaintRelightColor(context, color) {
+  const target = context.canvas;
+  const renderer = renderers.get(target);
+  if (!renderer || renderer.gl.isContextLost() ||
+      renderer.canvas.width !== target.width || renderer.canvas.height !== target.height) return;
+  drawWithColor(renderer, color);
+  context.clearRect(0, 0, target.width, target.height);
+  context.drawImage(renderer.canvas, 0, 0);
 }

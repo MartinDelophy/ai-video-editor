@@ -152,17 +152,24 @@ function restoreSnapshot(snapshot, d) {
     if (!blobUrls.has(blob)) blobUrls.set(blob, createObjectUrl(blob));
     return blobUrls.get(blob);
   };
+  const visuals = [...(d.visualSegments || []), ...(d.visualOverlaySegments || [])];
+  const liveVisuals = new Map(visuals.map(clip => [clip.id, clip]));
+  const media = [...(d.userAssets || []), ...visuals];
   const restoreAsset = (saved) => {
     // Decode progress and filmstrip refinements belong to the media, not the
     // edit history. Reuse current preparation without replacing source trims.
-    const prepared = [...(d.userAssets || []), ...(d.visualSegments || []), ...(d.visualOverlaySegments || [])]
-      .find(asset => saved.blob && asset.blob === saved.blob);
+    const prepared = media.find(asset => saved.blob && asset.blob === saved.blob);
     const item = { ...saved };
     if (prepared) for (const key of ["preparing", "prepareProgress", "meta", "trackFrames", "trackFrameDuration", "trackFrameSampling", "trackFrameImportBudget", "thumbnail", "peaks"]) {
       if (Object.hasOwn(prepared, key)) item[key] = prepared[key];
     }
     if (!item.blob) return { ...item };
-    const nextUrl = getBlobUrl(item.blob);
+    // Analysis keys include the source URL. Keep it across parameter-only
+    // undo/redo, but never resurrect an old URL or reuse it for another blob.
+    const live = liveVisuals.get(item.id);
+    const sameSource = item.src && live?.blob === item.blob &&
+      live.src === item.src && d.imageUrlRefs.current.has(item.src);
+    const nextUrl = sameSource ? item.src : getBlobUrl(item.blob);
     if (nextUrl) d.imageUrlRefs.current.add(nextUrl);
     return { ...item, src: item.src ? nextUrl : item.src, url: item.url ? nextUrl : item.url };
   };

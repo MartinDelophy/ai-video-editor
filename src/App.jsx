@@ -14,7 +14,8 @@ import { applyProcessedSourceMedia, getSourceProcessingLane } from "./lib/source
 import { getAudioProcessingCopy } from "./i18nAudioProcessing.js";
 import { getAvailableAudioLane, isTimedSegmentLaneLocked } from "./lib/timeline.js";
 import { getMediaFileKind } from "./lib/mediaCompatibility.js";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { createRelightColorPreview, RelightColorContext } from "./lib/relightColorPreview.js";
 import { X } from "@phosphor-icons/react";
 
 import { LanguageIntro } from "./components/LanguageIntro.jsx";
@@ -133,6 +134,7 @@ import { MAX_TIMELINE_DURATION_SECONDS, MIN_VISUAL_SEGMENT_SECONDS, COMPACT_WORK
 import { arrangeSplitScreen, alignPreviewSegment, alignedOverlayStart, capturePreviewFrame, moveAlignedOverlay, previewTimingFingerprint } from "./lib/previewAlignment.js";
 
 export function App({ hostSession = null }) {
+  const [relightPreview] = useState(createRelightColorPreview);
   const [uiLanguage, setUiLanguage] = useState(() => getStoredLanguage());
   const [mobilePanel, setMobilePanel] = useState("");
   const [mobilePanelClosing, setMobilePanelClosing] = useState(false);
@@ -1508,9 +1510,19 @@ export function App({ hostSession = null }) {
     }));
   };
 
+  // An analysis may finish after a track was locked or its source replaced.
+  // Check the original target against the latest timeline, not the new selection.
+  const depthTargets = useRef(null);
+  useLayoutEffect(() => {
+    depthTargets.current = { image: visualSegments, overlay: visualOverlaySegments, trackLocks };
+  }, [visualSegments, visualOverlaySegments, trackLocks]);
   const updateSelectedCinematicDepth = (nextEffect) => {
+    const track = trackingOverlay ? "overlay" : "image";
+    const targets = depthTargets.current;
+    const live = targets[track].find(clip => clip.id === selectedEffectSegment?.id);
+    if (!live || targets.trackLocks[track] || getVisionKey(live) !== effectVisionKey) return;
     const cinematicDepth = normalizeCinematicDepth(nextEffect);
-    if (selectedTrack === "overlay" && selectedVisualOverlay) {
+    if (trackingOverlay) {
       updateSelectedVisualOverlayEffects({ cinematicDepth });
       return;
     }
@@ -2011,6 +2023,7 @@ export function App({ hostSession = null }) {
   })() : null;
 
   return (
+    <RelightColorContext.Provider value={relightPreview}>
     <main className={`app-shell ${isCompactViewport ? "is-compact-workspace" : ""} ${mobilePanel ? `mobile-panel-${mobilePanel}` : ""} ${isCompactViewport && mobileInspectorSection ? `mobile-section-${mobileInspectorSection}` : ""} ${isCompactViewport && mobileInspectorSection === "mask" && (selectedVisualOverlay || selectedVisualSegment)?.mask?.type && (selectedVisualOverlay || selectedVisualSegment).mask.type !== "none" ? "mobile-mask-active" : ""} ${mobilePanelClosing ? "is-mobile-panel-closing" : ""}`} lang={activeLanguage} onDragOver={(event) => {
       if (event.dataTransfer?.types?.includes("Files")) event.preventDefault();
     }} onDrop={async (event) => {
@@ -2578,7 +2591,8 @@ export function App({ hostSession = null }) {
           effectPhase={effectPhase}
           effectsPanelMode={effectsPanelMode}
           cinematicDepth={cinematicDepth}
-          updateSelectedCinematicDepth={updateSelectedCinematicDepth}
+          updateSelectedCinematicDepth={effectsPanelMode === "relight" && trackLocks[trackingOverlay ? "overlay" : "image"]
+            ? null : updateSelectedCinematicDepth}
           photoParallaxDepth={photoParallaxDepth}
           updateSelectedPhotoParallax={updateSelectedPhotoParallax}
           updateSelectedSubjectEffect={updateSelectedSubjectEffect}
@@ -2885,5 +2899,6 @@ export function App({ hostSession = null }) {
       ) : null}
       {toast ? <div className="toast">{toast}</div> : null}
     </main>
+    </RelightColorContext.Provider>
   );
 }

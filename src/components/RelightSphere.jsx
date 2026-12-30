@@ -1,5 +1,5 @@
-import { useEffect, useRef } from "react";
-import { getRelightPosition } from "../lib/videoRelighting.js";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { getRelightPosition, relightColorRGB } from "../lib/videoRelighting.js";
 
 const vertex = `attribute vec2 position; varying vec2 uv; void main(){uv=position;gl_Position=vec4(position,0.,1.);}`;
 const fragment = `precision highp float; varying vec2 uv; uniform vec3 light, tint; uniform float aspect;
@@ -80,7 +80,20 @@ void main(){
 export function RelightSphere({ light, label, hint, disabled, onChange }) {
   const ref = useRef(null);
   const renderer = useRef(null);
+  const [width, setWidth] = useState(640);
+  const [visible, setVisible] = useState(true);
   useEffect(() => {
+    const canvas = ref.current;
+    const size = new ResizeObserver(([entry]) => {
+      const pixels = Math.ceil(entry.contentRect.width * (window.devicePixelRatio || 1));
+      if (pixels) setWidth(Math.min(1280, Math.max(640, pixels)));
+    });
+    size.observe(canvas);
+    const visibility = new IntersectionObserver(([entry]) => setVisible(entry.isIntersecting));
+    visibility.observe(canvas);
+    return () => { size.disconnect(); visibility.disconnect(); };
+  }, []);
+  useLayoutEffect(() => {
     const canvas=ref.current;
     const gl=canvas.getContext("webgl",{alpha:false,antialias:true});
     if(!gl) return;
@@ -89,21 +102,30 @@ export function RelightSphere({ light, label, hint, disabled, onChange }) {
     shaders.forEach((shader)=>gl.attachShader(program,shader));gl.linkProgram(program);gl.useProgram(program);
     const buffer=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buffer);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,-1,1,1,-1,1,1]),gl.STATIC_DRAW);
     const position=gl.getAttribLocation(program,"position");gl.enableVertexAttribArray(position);gl.vertexAttribPointer(position,2,gl.FLOAT,false,0,0);
-    renderer.current={gl,program};
+    renderer.current = {
+      gl,
+      light: gl.getUniformLocation(program, "light"),
+      tint: gl.getUniformLocation(program, "tint"),
+      aspect: gl.getUniformLocation(program, "aspect"),
+    };
     return()=>{renderer.current=null;gl.deleteBuffer(buffer);shaders.forEach((shader)=>gl.deleteShader(shader));gl.deleteProgram(program);};
   },[]);
-  useEffect(()=>{
-    const current=renderer.current; if(!current)return;
-    const {gl,program}=current; const canvas=ref.current;
-    gl.viewport(0,0,canvas.width,canvas.height);gl.useProgram(program);
-    gl.uniform3f(gl.getUniformLocation(program,"light"),...getRelightPosition(light));
-    gl.uniform3f(gl.getUniformLocation(program,"tint"),...[1,3,5].map((index)=>parseInt(light.color.slice(index,index+2),16)/255));
-    gl.uniform1f(gl.getUniformLocation(program,"aspect"),canvas.width/canvas.height);gl.drawArrays(gl.TRIANGLES,0,6);
-  },[light]);
+  const { x, y, distance, color } = light;
+  useLayoutEffect(() => {
+    const current = renderer.current;
+    if (!current || !visible) return;
+    const { gl } = current;
+    const canvas = ref.current;
+    gl.viewport(0, 0, canvas.width, canvas.height);
+    gl.uniform3f(current.light, ...getRelightPosition({ x, y, distance }));
+    gl.uniform3f(current.tint, ...relightColorRGB(color));
+    gl.uniform1f(current.aspect, canvas.width / canvas.height);
+    gl.drawArrays(gl.TRIANGLES, 0, 6);
+  }, [x, y, distance, color, width, visible]);
   const move=(event)=>{
     if(disabled)return;
     const rect=event.currentTarget.getBoundingClientRect();
     onChange({x:Math.max(-1,Math.min(1,(event.clientX-rect.left)/rect.width*2-1)),y:Math.max(-1,Math.min(1,(event.clientY-rect.top)/rect.height*2-1))});
   };
-  return <canvas ref={ref} width={1280} height={768} className="relight-position" role="slider" tabIndex={disabled ? -1 : 0} aria-disabled={disabled} aria-label={`${label} · ${hint}`} aria-valuemin={-180} aria-valuemax={180} aria-valuenow={Math.round(light.x*180)} aria-valuetext={`${Math.round(light.x*180)}°, ${Math.round(-light.y*90)}°`} onPointerDown={(event)=>{if(!disabled){event.currentTarget.setPointerCapture(event.pointerId);move(event);}}} onPointerMove={(event)=>{if(event.currentTarget.hasPointerCapture(event.pointerId))move(event);}} onKeyDown={(event)=>{const deltas={ArrowLeft:[-.025,0],ArrowRight:[.025,0],ArrowUp:[0,-.025],ArrowDown:[0,.025]};const delta=deltas[event.key];if(delta&&!disabled){event.preventDefault();onChange({x:Math.max(-1,Math.min(1,light.x+delta[0])),y:Math.max(-1,Math.min(1,light.y+delta[1]))});}}} />;
+  return <canvas ref={ref} width={width} height={Math.round(width * 3 / 5)} className="relight-position" role="slider" tabIndex={disabled ? -1 : 0} aria-disabled={disabled} aria-label={`${label} · ${hint}`} aria-valuemin={-180} aria-valuemax={180} aria-valuenow={Math.round(light.x*180)} aria-valuetext={`${Math.round(light.x*180)}°, ${Math.round(-light.y*90)}°`} onPointerDown={(event)=>{if(!disabled){event.currentTarget.setPointerCapture(event.pointerId);move(event);}}} onPointerMove={(event)=>{if(event.currentTarget.hasPointerCapture(event.pointerId))move(event);}} onKeyDown={(event)=>{const deltas={ArrowLeft:[-.025,0],ArrowRight:[.025,0],ArrowUp:[0,-.025],ArrowDown:[0,.025]};const delta=deltas[event.key];if(delta&&!disabled){event.preventDefault();onChange({x:Math.max(-1,Math.min(1,light.x+delta[0])),y:Math.max(-1,Math.min(1,light.y+delta[1]))});}}} />;
 }

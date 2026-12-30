@@ -20,6 +20,9 @@ Questo strumento è destinato esclusivamente alla ricerca tecnica e all’appren
 
 ## Novità del progetto
 
+- **2026-12-30** — [v1.2.0](https://github.com/MartinDelophy/ai-video-editor/releases/tag/v1.2.0) permette di personalizzare lo spazio di lavoro sul computer. Trascina i divisori per regolare la larghezza dei pannelli o l’altezza della timeline. Fai doppio clic per ripristinare la posizione iniziale.
+  - Le categorie restano visibili mentre scorri gli adesivi. Puoi cambiare scheda con i tasti freccia. Se attivi la riduzione del movimento, le increspature sullo strumento attivo e sull’anteprima si disattivano.
+  - Collega il tuo proxy LiteLLM per generare immagini e video. Le voci Hojo mantengono gli intervalli numerici e gli apostrofi tipografici.
 - **2026-12-29** — Collega HaryAI con la tua chiave API per generare video da un testo o da un’immagine. Studio Router consente di generare sia immagini sia video. Otto plugin cloud accettano un [video di riferimento](docs/video-reference.md) per riprodurre i movimenti della telecamera o l’azione. Puter permette di modificare i video e ComfyUI di caricarli in un flusso di lavoro.
   - [Inquadratura smart](docs/smart-framing.md) offre profili per parlato, danza, interviste e sport. Segue la persona e allarga il campo per i gesti ampi. Gli avvisi portano ai fotogrammi chiave da regolare. L’anteprima dell’oscuramento resta visibile quando trascini il cursore.
   - In **Oscuramento smart**, rileva un volto o racchiudi una targa o un messaggio. Mosaico, sfocatura e tinta unita seguono il soggetto sul dispositivo. Se il tracciamento si interrompe, viene coperto tutto il fotogramma della clip. Seleziona di nuovo il soggetto e controlla il video esportato prima di condividerlo.

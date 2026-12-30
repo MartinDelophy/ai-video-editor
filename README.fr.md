@@ -32,6 +32,9 @@ L’utilisateur assume seul toute responsabilité juridique découlant du non-re
 
 ## Actualités du projet
 
+- **2026-12-30** — [v1.2.0](https://github.com/MartinDelophy/ai-video-editor/releases/tag/v1.2.0) permet de réorganiser l’espace de travail sur ordinateur. Faites glisser les séparateurs pour régler la largeur des panneaux et la hauteur de la timeline. Un double-clic rétablit la position initiale.
+  - Les catégories restent visibles quand vous faites défiler les autocollants. Les flèches du clavier permettent de changer d’onglet. La réduction des animations désactive les ondulations sur l’outil actif et le bouton d’aperçu.
+  - Connectez votre proxy LiteLLM pour générer des images et des vidéos. Les voix Hojo conservent les plages de nombres et les apostrophes typographiques.
 - **2026-12-29** — Connectez HaryAI avec votre propre clé API pour créer des vidéos à partir de texte ou d’une image. Studio Router permet de générer des images et des vidéos. Huit extensions cloud acceptent une [vidéo de référence](docs/video-reference.md) pour reprendre les mouvements de caméra ou l’action. Puter permet de modifier une vidéo et ComfyUI de la charger dans un flux de travail.
   - [Cadrage intelligent](docs/smart-framing.md) propose quatre préréglages pour les discours, la danse, les entretiens et le sport. La caméra suit la personne et élargit le plan lors des grands gestes. Les alertes mènent aux images clés à ajuster. L’aperçu du masquage reste visible pendant le défilement. Au relâchement du curseur, le masque s’affiche sur l’image exacte de la vidéo source.
   - Dans **Masquage suivi**, détectez un visage ou encadrez une plaque ou un message. La mosaïque, le flou ou l’aplat suit la cible sur votre appareil. En cas de perte du suivi, toute l’image du clip est masquée. Recadrez la cible et vérifiez la vidéo exportée avant de la partager.

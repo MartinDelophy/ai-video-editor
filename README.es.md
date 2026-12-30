@@ -32,6 +32,9 @@ El usuario será el único responsable de cualquier consecuencia legal derivada 
 
 ## Novedades del proyecto
 
+- **2026-12-30** — [v1.2.0](https://github.com/MartinDelophy/ai-video-editor/releases/tag/v1.2.0) permite ajustar el espacio de trabajo en el escritorio. Arrastra los separadores para cambiar el ancho de los paneles o la altura de la línea de tiempo. Haz doble clic para restablecer su posición.
+  - Las categorías siguen visibles al desplazarte por las pegatinas. Usa las flechas para cambiar de pestaña. Al reducir el movimiento se desactivan las ondas en la herramienta activa y en la vista previa.
+  - Conecta tu proxy LiteLLM para generar imágenes y vídeos. Las voces Hojo respetan los intervalos numéricos y los apóstrofos tipográficos.
 - **2026-12-29** — Conecta HaryAI con tu propia clave de API para generar vídeos a partir de texto o de una imagen. Studio Router permite generar imágenes y vídeos. Ocho plugins en la nube admiten [vídeos de referencia](docs/video-reference.md) para seguir la cámara o la acción. Puter permite editar clips y ComfyUI puede cargarlos en un flujo de trabajo.
   - [Encuadre inteligente](docs/smart-framing.md) incorpora ajustes para discurso, baile, entrevista y deporte. Sigue a la persona y amplía el plano cuando extiende los brazos. Los avisos permiten revisar el recorte y editar fotogramas clave. La vista previa de censura se mantiene visible al arrastrar el cursor.
   - En **Censura inteligente**, detecta una cara o encuadra una matrícula o un chat. El mosaico, el desenfoque o la máscara sólida siguen al objetivo en tu dispositivo. Si se pierde el seguimiento, se cubre todo el fotograma del clip hasta que corrijas la zona. Revisa el vídeo exportado antes de compartirlo.

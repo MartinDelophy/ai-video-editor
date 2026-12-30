@@ -1,3 +1,5 @@
+import { issueGroup } from "../lib/editorAnalyticsEvents.js";
+import { editorAnalytics } from "../lib/editorAnalytics.js";
 import { useCallback, useRef, useState } from "react";
 import { DEFAULT_SCRIPT, DEFAULT_TIMELINE_DURATION_SECONDS, normalizeVoiceId, RATIO_OPTIONS, VOICES } from "../config/editor.js";
 import { decodeWaveform, downloadBlob } from "../lib/media.js";
@@ -15,6 +17,11 @@ import { captureProjectState, loadProjectMediaBlob, restoreProjectSnapshot } fro
 const waitForProjectPaint = () => new Promise((resolve) => {
   requestAnimationFrame(() => requestAnimationFrame(resolve));
 });
+
+export function downloadProjectArchive(archive, fileName) {
+  downloadBlob(archive, fileName);
+  editorAnalytics.track("project_saved");
+}
 
 export function useProjectFiles(deps) {
   const [projectImportProgress, setProjectImportProgress] = useState(null);
@@ -122,9 +129,12 @@ export function useProjectFiles(deps) {
     try {
       deps.notify("正在打包工程与媒体素材…");
       const archive = await createCurrentArchive();
-      downloadBlob(archive, "AI-配音项目.timeline");
+      downloadProjectArchive(archive, "AI-配音项目.timeline");
       deps.notify("工程包已导出（含媒体素材）");
-    } catch (error) { deps.notify(error instanceof Error ? `工程导出失败：${error.message}` : "工程导出失败"); }
+    } catch (error) {
+      editorAnalytics.track("project_save_failed", { issue: issueGroup(error) });
+      deps.notify(error instanceof Error ? `工程导出失败：${error.message}` : "工程导出失败");
+    }
   }, [deps, createCurrentArchive]);
 
   const handleNewProject = useCallback((options = {}) => {
@@ -162,6 +172,7 @@ export function useProjectFiles(deps) {
     deps.pauseTimelineMedia?.();
     deps.setIsPlaying?.(false);
     deps.setShowFileMenu(false);
+    editorAnalytics.track("project_import_started");
     reportProgress("archive", 0, file.size);
     try {
       // Let the modal paint before starting any decoding or fallback work.
@@ -335,10 +346,12 @@ export function useProjectFiles(deps) {
       deps.setSourceAudioAssetId(data.sourceAudioAssetId || ""); deps.setSourceAudioLinked(data.sourceAudioLinked !== false);
       deps.setCurrentTime(0); deps.clearAllVisionState(); deps.setShowFileMenu(false);
       committed = true;
+      editorAnalytics.track("project_imported");
       // Dismiss loading in the same commit as the complete project, before
       // newly mounted clips start their background filmstrip refinement.
       deps.notify(archive.legacy ? "旧版工程已导入；请重新添加未嵌入的本地媒体，然后导出为 .timeline 工程包" : "工程包已导入，媒体素材已恢复");
     } catch (error) {
+      editorAnalytics.track("project_import_failed", { issue: issueGroup(error) });
       console.error("Project import failed", error);
       deps.notify((PROJECT_IMPORT_COPY[deps.language] || PROJECT_IMPORT_COPY.en).error);
     } finally {

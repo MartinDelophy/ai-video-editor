@@ -1,3 +1,4 @@
+import { editorAnalytics } from "../lib/editorAnalytics.js";
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import { RATIO_OPTIONS } from "../config/editor.js";
 import { CAMERA_PRESETS, largestCrop } from "../lib/cameraPath.js";
@@ -196,6 +197,7 @@ export function useSmartFrame({
     setJob({ running: true, progress: 0, error: "" });
     const started = performance.now();
     reveal();
+    const measurement = editorAnalytics.startTask("smart-frame", signal);
     try {
       const analyzeClip =
         source === "pose"
@@ -225,8 +227,10 @@ export function useSmartFrame({
         track: result,
         compareMode: "after",
       });
+      measurement.complete();
       setJob(idle);
     } catch (error) {
+      measurement.fail(error);
       if (signal.aborted) return;
       setJob({ ...idle, error: error?.message === "POSE_NOT_FOUND" ? "sfNoPose" : "sfFailure" });
     } finally {
@@ -254,6 +258,7 @@ export function useSmartFrame({
         return next ? { ...rest, smartFrame: next } : rest;
       }),
     );
+    if (next) editorAnalytics.track("ai_result_applied", { feature: "smart-frame" });
     notify(t(next ? "frameApplied" : "frameRemoved"));
   };
   return {

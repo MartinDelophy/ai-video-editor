@@ -1,3 +1,4 @@
+import { editorAnalytics } from "../lib/editorAnalytics.js";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { normalizeTimelineMarkers } from "../lib/timelineMarkers.js";
 
@@ -391,6 +392,7 @@ export function useEditorHistory(d) {
     restoredSignatureRef.current = createEditorSnapshotSignature(transition.value);
     restoreSnapshot(transition.value, d);
     d.notify("已撤销上一步编辑");
+    editorAnalytics.track("timeline_action", { feature: "undo" });
   }, [commitPending, d]);
 
   const redo = useCallback(() => {
@@ -401,6 +403,7 @@ export function useEditorHistory(d) {
     restoredSignatureRef.current = createEditorSnapshotSignature(transition.value);
     restoreSnapshot(transition.value, d);
     d.notify("已重做编辑");
+    editorAnalytics.track("timeline_action", { feature: "redo" });
   }, [commitPending, d]);
 
   useEffect(() => {

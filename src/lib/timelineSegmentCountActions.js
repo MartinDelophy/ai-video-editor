@@ -1,3 +1,4 @@
+import { editorAnalytics } from "./editorAnalytics.js";
 import { DEFAULT_STICKER_SEGMENT_SECONDS, IMAGE_SEGMENT_SECONDS, MAX_TIMELINE_DURATION_SECONDS, MIN_VISUAL_SEGMENT_SECONDS } from "../config/editor.js";
 import { createStickerSegment, createVisualSegment, getVisualSegmentTimeline, getVisualSegmentsTotal, makeId } from "./timeline.js";
 
@@ -28,6 +29,7 @@ export function createTimelineSegmentCountActions(d) {
       start, end: Math.min(MAX_TIMELINE_DURATION_SECONDS, start + 1.8, owner?.end ?? Infinity) };
     const next = [...d.captionSegments, segment].sort((a, b) => (Number(a.start) || 0) - (Number(b.start) || 0));
     d.commitCaptionSegments(next, Number.isFinite(requestedStart) ? "已在点击位置新增字幕片段" : "已在播放头位置新增字幕片段", next.findIndex((item) => item.id === segment.id));
+    editorAnalytics.track("timeline_action", { feature: "add-caption" });
   };
   const handleAddSegment = (requestedStart = null) => {
     if (d.selectedTrack === "sticker") {
@@ -37,6 +39,7 @@ export function createTimelineSegmentCountActions(d) {
       const segment = createStickerSegment(source, d.currentTime, DEFAULT_STICKER_SEGMENT_SECONDS);
       const owner = getVisualSegmentTimeline(d.visualSegments || []).find(range => d.currentTime >= range.start && d.currentTime < range.end && range.end - d.currentTime >= MIN_VISUAL_SEGMENT_SECONDS);
       if (owner) { segment.visualSegmentId = owner.id; segment.duration = Math.min(segment.duration, owner.end - d.currentTime); }
+      editorAnalytics.track("timeline_action", { feature: "add-sticker" });
       return void d.commitStickerSegments([...d.stickerSegments, segment], "已新增贴纸片段", segment.id);
     }
     if (d.selectedTrack === "image") {

@@ -1,3 +1,4 @@
+import { editorAnalytics } from "../lib/editorAnalytics.js";
 import { StudioTabs } from "./StudioTabs.jsx";
 import { EditorRange } from "./EditorRange.jsx";
 import { CanvasInspector } from "./CanvasInspector.jsx";
@@ -769,6 +770,7 @@ function CaptionContextPanel({
       ? new Blob([serializeVtt(captionSegments, captionTargetDuration)], { type: "text/vtt;charset=utf-8" })
       : new Blob(["\uFEFF", serializeSrt(captionSegments, captionTargetDuration)], { type: "application/x-subrip;charset=utf-8" });
     downloadBlob(blob, `captions.${format}`);
+    editorAnalytics.track("timeline_action", { feature: "export-subtitles" });
     setIsCaptionExportOpen(false);
   }
 
@@ -1876,7 +1878,7 @@ export function VoicePanel({
           className="tabs compact"
           label={t("aiVoice")}
           value={voiceTab}
-          onChange={setVoiceTab}
+          onChange={(id) => { editorAnalytics.track("panel_opened", { feature: "voice-" + id }); setVoiceTab(id); }}
           tabs={[
             ["synthesis", t("voiceSynthesis")],
             ["mine", t("myVoices")],
@@ -1891,7 +1893,7 @@ export function VoicePanel({
           className="tabs compact caption-context-tabs"
           label={t("captionTools", "字幕工具")}
           value={captionPanelTab}
-          onChange={setCaptionPanelTab}
+          onChange={(id) => { editorAnalytics.track("panel_opened", { feature: "caption-" + id }); setCaptionPanelTab(id); }}
           tabs={[["caption", t("caption", "字幕")], ["voice", t("aiVoice", "AI 配音")]]}
         />
       ) : null}
@@ -1969,7 +1971,11 @@ export function VoicePanel({
             onSeek={(time) => seekTo((selectedVisualOverlay.start || 0) + time)}
             selectedFilterId={selectedVisualOverlay.filterId || "none"}
             trOption={trOption}
-            onSelectFilter={(id) => updateVisualOverlayEffects?.({ filterId: id })}
+            onSelectFilter={(id) => {
+              if (!updateVisualOverlayEffects) return;
+              updateVisualOverlayEffects({ filterId: id });
+              editorAnalytics.track("timeline_action", { feature: "change-filter" });
+            }}
             onCanvasEditModeChange={setVisualCanvasEditMode}
             vectorEditor={isVectorOverlay ? <VectorControls t={t} segment={selectedVisualOverlay} onUpdate={updateVisualOverlaySegment} /> : null}
             onApplyPreset={applyVisualOverlayPreset}
@@ -1995,6 +2001,7 @@ export function VoicePanel({
             onSelectFilter={(id) => {
               setSelectedFilterId(id);
               updateSelectedVisualEffects?.({ filterId: id });
+              editorAnalytics.track("timeline_action", { feature: "change-filter" });
               notify(t("effectApplied"));
             }}
             onCanvasEditModeChange={setVisualCanvasEditMode}

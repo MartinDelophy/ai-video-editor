@@ -1,3 +1,5 @@
+import { compositionFeatures, issueGroup } from "../lib/editorAnalyticsEvents.js";
+import { editorAnalytics } from "../lib/editorAnalytics.js";
 import { isFaceEffect, faceAnalysisKey } from "../lib/faceAttachmentAnalysis.js";
 import { faceEffectCopy } from "../i18nFaceEffects.js";
 import { useCallback } from "react";
@@ -19,6 +21,16 @@ import {
   embedGeneratedMediaMetadata,
 } from "../lib/generatedMediaMetadata.js";
 import { EXPORT_FAILURE_COPY } from "../i18nExportFailure.js";
+
+// Only inspect settings on the composition that actually reached download.
+// A custom range may omit tracks elsewhere on the timeline, so it is excluded.
+function reportCompositionFeatures(composition) {
+  try {
+    for (const feature of compositionFeatures(composition)) {
+      editorAnalytics.track("export_feature_used", { feature });
+    }
+  } catch { /* Measurement must never affect a delivered download. */ }
+}
 
 function getExportFailureMessage(error, copy, localize) {
   const messages = [];
@@ -43,6 +55,7 @@ export function useVideoExport(d) {
     const requestedSettings = normalizeExportSettings(options.settings || d.exportSettings);
     const audioOnly = requestedSettings.mediaType === "audio";
     if (!audioOnly && !hasExportVisuals(d.imageSrc, d.visualOverlaySegments, d.trackVisibility)) {
+      editorAnalytics.track("video_export_blocked", { issue: "missing_media" });
       d.notify(d.t("exportVisualRequired"));
       return { status: "blocked", error: d.t("exportVisualRequired") };
     }
@@ -72,6 +85,7 @@ export function useVideoExport(d) {
       (!clip.faceAnalysis?.complete ||
         clip.faceAnalysis.key !== faceAnalysisKey(clip, d.renderedVisualSegments))
     )) {
+      editorAnalytics.track("video_export_blocked", { issue: "analysis_pending" });
       const error = faceEffectCopy(d.language).waitExport;
       notify(error);
       return { status: "blocked", error };
@@ -109,6 +123,17 @@ export function useVideoExport(d) {
       await new Promise((resolve) => setTimeout(resolve, 450));
     };
     let actualPipeline = "";
+    let delivered = false;
+    const startedAt = Date.now();
+    const reportExport = (outcome, format, issue) => {
+      if (delivered) return;
+      editorAnalytics.track((audioOnly ? "audio_export_" : "video_export_") + outcome, {
+        entry: options.entry === "agent" ? "agent" : "editor",
+        size: exportSettings.resolution, format, issue, range: exportSettings.range, engine: actualPipeline,
+        ratio: audioOnly ? undefined : d.ratio?.id, ms: outcome === "start" ? undefined : Date.now() - startedAt,
+      });
+    };
+    reportExport("start");
     try {
       const exportAudio = exportSettings.audio !== "none";
       const captionDelivery = exportSettings.captions || "burned";
@@ -150,12 +175,20 @@ export function useVideoExport(d) {
         throwIfExportAborted(signal);
         const fileName = `${exportBaseName}.${extension}`;
         downloadBlob(blob, fileName);
+        if (!delivered) {
+          reportExport("success", extension);
+          delivered = true;
+          if (exportSettings.range === "full" && editorAnalytics.getSnapshot() === "granted") {
+            reportCompositionFeatures(exportOptions);
+          }
+        }
         const sidecars = [];
         if (srt) {
           progress({ progress: 99, phaseKey: "exportSaveSrt" });
           const subtitle = new Blob(["\uFEFF", srt], { type: "application/x-subrip;charset=utf-8" });
           downloadBlob(subtitle, `${exportBaseName}.srt`);
           sidecars.push({ fileName: `${exportBaseName}.srt`, extension: "srt", byteSize: subtitle.size });
+          if (exportSettings.range === "full") editorAnalytics.track("export_feature_used", { feature: "subtitles" });
         }
         return { fileName, extension, byteSize: blob.size, mimeType: blob.type, sidecars };
       };
@@ -176,6 +209,8 @@ export function useVideoExport(d) {
         const fileName = `${exportBaseName}.${audio.extension}`;
         progress({ progress: 99, phaseKey: "exportSaveFile", phaseParams: { format: audio.extension.toUpperCase() } });
         downloadBlob(audio.blob, fileName);
+        reportExport("success", audio.extension);
+        delivered = true;
         d.setStatus("done"); d.setStatusText(localize("exportComplete"));
         await finish(localize("exportComplete")); notify(localize("exportComplete"));
         return { status: "success", fileName, extension: audio.extension, byteSize: audio.blob.size, mimeType: audio.blob.type, sidecars: [], actualPipeline };
@@ -260,10 +295,12 @@ export function useVideoExport(d) {
       }
     } catch (error) {
       if (isExportAbortError(error)) {
+        reportExport("cancelled");
         const canceled = localize("exportCanceled");
         d.setStatus("ready"); d.setStatusText(canceled); d.setExportPhase(canceled); notify(canceled);
         return { status: "canceled", actualPipeline };
       } else {
+        reportExport("failed", undefined, issueGroup(error?.cause || error));
         const message = error instanceof Error ? error.message : localize("exportFailed");
         const copy = EXPORT_FAILURE_COPY[d.language] || EXPORT_FAILURE_COPY.en;
         const displayMessage = getExportFailureMessage(error, audioOnly ? { ...copy, generic: localize("audioExportFailed") } : copy, localize);

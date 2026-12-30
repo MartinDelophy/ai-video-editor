@@ -1,3 +1,5 @@
+import { editorAnalytics } from "../lib/editorAnalytics.js";
+import { AnalyticsConsent } from "./AnalyticsConsent.jsx";
 import { GlassRipples } from "./GlassRipples.jsx";
 import { DesktopMenus } from "./DesktopMenus.jsx";
 import { cancelVideoProxy, clearVideoProxyCache, getVideoProxyMode, getVideoProxyRecord, getVideoProxyRevision, subscribeVideoProxy, setVideoProxyMode } from "../lib/videoProxy.js";
@@ -501,6 +503,7 @@ export function Topbar({
                     onChange={(event) => {
                       const nextLanguage = event.target.value;
                       saveLanguagePreference(nextLanguage);
+                      editorAnalytics.track("language_changed", { language: nextLanguage });
                       setUiLanguage(nextLanguage);
                     }}
                   >
@@ -511,6 +514,7 @@ export function Topbar({
                     ))}
                   </select>
                 </label>
+                {!hostService && <AnalyticsConsent language={activeLanguage} settings />}
                 <label>
                   <input
                     type="checkbox"

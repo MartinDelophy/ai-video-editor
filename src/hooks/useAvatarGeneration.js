@@ -1,3 +1,4 @@
+import { editorAnalytics } from "../lib/editorAnalytics.js";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { avatarAudioKey } from "../lib/avatarAudio.js";
 import {
@@ -77,6 +78,7 @@ export function useAvatarGeneration(d) {
         });
       };
       report({ phaseKey: "avatarPreparing" }, 1);
+      const measurement = editorAnalytics.startTask("avatar", signal);
       try {
         const support = await probeLivePortraitWebEnvironment();
         signal.throwIfAborted();
@@ -123,18 +125,21 @@ export function useAvatarGeneration(d) {
             d.imageUrlRefs.current.add(src);
             d.setUserAssets((assets) => [asset, ...assets]);
             const applied = applyAvatar(d, latest.current, asset);
+            if (applied) editorAnalytics.track("ai_result_applied", { feature: "avatar" });
             if (applied)
               setLastResult({ portrait, asset, quality, audioBlob: d.audioBlob, audioKey });
             let phase = d.t(applied ? "avatarTrackReplaced" : "avatarSavedToAssets");
             if (result.diagnostics.fallback || result.diagnostics.dropped)
               phase += " · " + d.t("avatarReducedMotion");
             d.setAvatarJob({ running: false, progress: 100, phase, quality });
+            measurement.complete();
             d.notify(phase);
             const ref = d.avatarRenderWorkerRef;
             idle.current = setTimeout(() => stopAvatarWorker(ref), 180_000);
           },
         );
       } catch (error) {
+        measurement.fail(error);
         stopAvatarWorker(d.avatarRenderWorkerRef);
         stopAvatarWorker(d.avatarMotionWorkerRef);
         if (!active.current) return;

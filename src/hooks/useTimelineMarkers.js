@@ -1,3 +1,4 @@
+import { editorAnalytics } from "../lib/editorAnalytics.js";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { normalizeTimelineMarkers } from "../lib/timelineMarkers.js";
 import { isEditorInteractiveTarget, isEditorShortcutBlockedByModal, isEditorTextEntryTarget } from "../lib/editorShortcuts.js";
@@ -18,6 +19,7 @@ export function useTimelineMarkers({ timelineMarkers, setTimelineMarkers, curren
       notes: "", color: TYPE_COLORS[type] || "cyan",
     }])[0];
     setTimelineMarkers((items) => [...items, marker]);
+    editorAnalytics.track("timeline_action", { feature: "add-marker" });
     setSelectedId(marker.id);
     if (edit) setOpen(true);
     else notify(t("markersAdded"));

@@ -1,3 +1,4 @@
+import { editorAnalytics } from "./editorAnalytics.js";
 import { MAX_TIMELINE_DURATION_SECONDS } from "../config/editor.js";
 import { getAudioSegmentPreviewVolume, getTimelineTrackLocalTime, isAudioSegmentAudible, isTimelineTimeInsideTrack, requestTimelineMediaPlay, setTimelineAudioGain } from "./editorRuntime.js";
 import { filterTimedSegmentsByLaneVisibility, getVisualTimelineIndexAtTime } from "./timeline.js";
@@ -269,6 +270,7 @@ export function createPlaybackControls(deps) {
       playIf(video, true);
     }
     deps.setIsPlaying(true);
+    editorAnalytics.once("preview_started");
   };
   return { getTimelineTimeFromClientX, handlePlayToggle, pauseTimelineMedia, seekTo, startTimelineSeek };
 }

@@ -1,3 +1,5 @@
+import { editorAnalytics } from "./editorAnalytics.js";
+import { issueGroup } from "./editorAnalyticsEvents.js";
 import { buildBrowserTemplateReview, inspectBrowserTemplates, WEB_MCP_TEMPLATE_SCHEMA } from "./webMcpTemplates.js";
 import { getDepthAnalysisSignature, normalizeCinematicDepth } from "./depthOfField.js";
 import { getVisionKey } from "./vision.js";
@@ -467,9 +469,13 @@ export function createWebMcpEditorSession(getEditor, { publish = () => {}, publi
         }
         default: fail("INVALID_ARGUMENT");
       }
+      if (!result?.alreadyStarted && !result?.alreadyApplied) {
+        editorAnalytics.track("agent_action_completed", { feature: name });
+      }
       return { ok: true, ...result };
     } catch (error) {
       const code = error?.name === "AbortError" ? "CANCELLED" : error?.code || "FAILED";
+      editorAnalytics.track("agent_action_failed", { feature: name, issue: issueGroup(error) });
       const message = getEditor().t(ERROR_KEYS[code] || "failed");
       return { ok: false, error: { code, message } };
     } finally { busy = false; }

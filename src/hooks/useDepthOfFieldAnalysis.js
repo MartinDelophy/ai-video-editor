@@ -1,3 +1,4 @@
+import { editorAnalytics } from "../lib/editorAnalytics.js";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { getDepthAnalysisSignature } from "../lib/depthOfField.js";
 import { createDepthSampleStream } from "../lib/depthSampleStream.js";
@@ -231,6 +232,7 @@ export function useDepthOfFieldAnalysis({
       if (analysisRunning) return;
       publishJob({ running: true, key: targetKey, stage: "encoding", progress: pipelineResult ? Math.round((100 + progress) / 2) : progress, phase: t(phase), error: "" });
     };
+    const measurement = editorAnalytics.startTask(["depth-map", "relight"].includes(effect.output) ? effect.output : "depth-analysis", controller.signal);
     try {
       if (execution?.signal?.aborted) throw new DOMException("Canceled", "AbortError");
       let analysis = reuseAnalysis ? targetRecord : null;
@@ -361,11 +363,13 @@ export function useDepthOfFieldAnalysis({
       }
       if (!execution && (effect.output !== "depth-map" || !onAssetReady)) updateEffect?.({ ...effect, enabled: true });
 
+      measurement.complete();
       publishJob({ running: false, key: targetKey, stage: "complete", progress: 100, phase: t("depthAnalysisComplete"), error: "" });
       if (!execution) notify(t(effect.output === "depth-map" ? "depthMapAssetReady" : readyToastKey));
       return { analysis: { complete: true, quality: qualityId, samples: analysis.samples.length, fps: analysis.fps,
         sourceSize: analysis.sourceSize, model: analysis.model }, asset: assetReceipt };
     } catch (error) {
+      measurement.fail(error);
       sampleStream?.fail(error);
       if (pipelineResult) {
         controller.abort();

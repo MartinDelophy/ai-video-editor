@@ -1,3 +1,4 @@
+import { editorAnalytics } from "../lib/editorAnalytics.js";
 import { useCallback, useLayoutEffect, useRef, useState } from "react";
 import { CaretDown, CaretUp } from "@phosphor-icons/react";
 import { COMPACT_WORKSPACE_QUERY, TOOL_RAIL } from "../config/editor.js";
@@ -169,6 +170,7 @@ export function EditorSidebar({ model: d }) {
               if (d.trackLocks?.effects) return;
               const clip = createEffectClip(effect, d.currentTime);
               d.setEffectClips((items) => [...items, clip]);
+              editorAnalytics.track("timeline_action", { feature: "add-effect" });
               d.setSelectedEffectClipId(clip.id);
               d.setSelectedTrack("effects");
               d.setMobilePanel?.("inspector");

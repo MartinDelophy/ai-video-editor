@@ -1,3 +1,4 @@
+import { editorAnalytics } from "../lib/editorAnalytics.js";
 import { EditorRange } from "./EditorRange.jsx";
 import {
   ArrowCounterClockwise,
@@ -313,6 +314,7 @@ export function OpticalFlowTrackingPanel({ t, segment, localTime = 0, onAssetRea
     controllerRef.current?.abort();
     const controller = new AbortController();
     controllerRef.current = controller;
+    const measurement = editorAnalytics.startTask("motion-tracking", controller.signal);
     setStatus("running");
     setProgress(0);
     setPhase("decoding");
@@ -375,8 +377,10 @@ export function OpticalFlowTrackingPanel({ t, segment, localTime = 0, onAssetRea
       });
       setProgress(100);
       setPhase("encoding");
+      measurement.complete();
       setStatus("complete");
     } catch (analysisError) {
+      measurement.fail(analysisError);
       if (analysisError?.name === "AbortError") {
         setStatus("idle");
         setProgress(0);

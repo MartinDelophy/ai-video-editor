@@ -1,3 +1,4 @@
+import { editorAnalytics } from "./editorAnalytics.js";
 import { MIN_VISUAL_SEGMENT_SECONDS } from "../config/editor.js";
 import { cloneVisualSegment, createVisualSegment, getVisualSegmentTimeline, getVisualSegmentsTotal, isTimedSegmentLaneLocked, makeId, materializeCaptionTimings } from "./timeline.js";
 import { splitVisualSpeedCurve } from "./visualSpeedCurve.js";
@@ -62,6 +63,7 @@ export function createTimelineCutActions(d) {
     const [first, second] = splitVisualSegmentState(source, firstDuration, secondDuration);
     const next = [...segments]; next.splice(index, 1, first, second);
     d.commitVisualSegments(next, "已在播放头位置切开视觉片段", index + 1);
+    editorAnalytics.track("timeline_action", { feature: "split-visual" });
   };
   const handleCutCaption = () => {
     if (d.trackLocks.caption) return void d.notify("字幕轨已锁定，无法剪切");
@@ -81,6 +83,7 @@ export function createTimelineCutActions(d) {
       { ...source, id: makeId("caption"), end: splitTime },
       { ...source, id: makeId("caption"), start: splitTime });
     d.commitCaptionSegments(next, "已在播放头位置切开字幕片段", index + 1);
+    editorAnalytics.track("timeline_action", { feature: "split-caption" });
   };
   const handleCutAudioSegment = () => {
     const index = d.audioSegments.findIndex((segment) => segment.id === d.selectedAudioSegmentId);
@@ -130,6 +133,7 @@ export function createTimelineCutActions(d) {
       : caption));
     d.setSelectedAudioSegmentId(secondId);
     d.notify("已在播放头位置切开配音片段");
+    editorAnalytics.track("timeline_action", { feature: "split-voice" });
   };
   const handleCutMusicSegment = () => {
     if (d.trackLocks.music) return void d.notify("音乐轨已锁定，无法剪切");
@@ -162,6 +166,7 @@ export function createTimelineCutActions(d) {
     d.setMusicSegments(next);
     d.setSelectedMusicSegmentId?.(second.id);
     d.notify("已在播放头位置切开音乐片段");
+    editorAnalytics.track("timeline_action", { feature: "split-music" });
   };
   const handleCutOverlaySegment = () => {
     if (d.trackLocks.overlay) return void d.notify(d.t("effectClipLocked"));
@@ -187,6 +192,7 @@ export function createTimelineCutActions(d) {
     d.setVisualOverlaySegments(next);
     d.setSelectedVisualOverlayId(secondId);
     d.notify("已在播放头位置切开视觉片段");
+    editorAnalytics.track("timeline_action", { feature: "split-overlay" });
   };
   const handleCutTrack = () => {
     if (d.selectedTrack === "effects") {
@@ -197,6 +203,7 @@ export function createTimelineCutActions(d) {
       const second = { ...structuredClone(source), id: makeId("effect"), start: d.currentTime, duration: source.duration - firstDuration, sourceOffset: (source.sourceOffset || 0) + firstDuration };
       d.setEffectClips(items => items.flatMap(item => item.id === source.id ? [{ ...item, duration: firstDuration }, second] : [item]));
       d.setSelectedEffectClipId(second.id);
+      editorAnalytics.track("timeline_action", { feature: "split-effect" });
       return;
     }
     if (d.selectedTrack === "image") return void handleCutVisualSegment();
@@ -214,6 +221,7 @@ export function createTimelineCutActions(d) {
       const first = { ...source, id: makeId("sticker"), duration: time - source.start };
       const second = { ...source, id: makeId("sticker"), start: time, duration: source.start + source.duration - time };
       const next = [...d.stickerSegments]; next.splice(index, 1, first, second);
+      editorAnalytics.track("timeline_action", { feature: "split-sticker" });
       return void d.commitStickerSegments(next, "已在播放头位置切开贴纸片段", second.id);
     }
     // The toolbar split action should remain useful even after the user clicks a

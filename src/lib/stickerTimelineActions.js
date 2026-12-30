@@ -1,3 +1,4 @@
+import { editorAnalytics } from "./editorAnalytics.js";
 import {
   DEFAULT_STICKER_SEGMENT_SECONDS,
   MAX_TIMELINE_DURATION_SECONDS,
@@ -73,6 +74,7 @@ export function createStickerTimelineActions(d) {
       nextSegment.id,
     );
     d.seekTo(startTime);
+    editorAnalytics.track("timeline_action", { feature: "add-sticker" });
   }
 
   return {

@@ -1,3 +1,4 @@
+import { editorAnalytics } from "../lib/editorAnalytics.js";
 import { useCallback, useState } from "react";
 import { decodeWaveform, extractAudioFromVideo, sliceAudioBlob } from "../lib/media.js";
 import { loadProjectMediaBlob } from "../lib/projectSnapshot.js";
@@ -11,6 +12,7 @@ export function useVocalSeparation({ replaceAudio, replaceMusic, notify, t }) {
     const renderClip = video || track === "source";
     if ((!blob && !video) || job.running) return;
     setJob({ running: true, progress: 1, phase: t("vocalSeparationPreparing") });
+    const measurement = editorAnalytics.startTask("vocal-separation");
     try {
       let clipBlob = blob;
       if (renderClip) {
@@ -53,9 +55,15 @@ export function useVocalSeparation({ replaceAudio, replaceMusic, notify, t }) {
       } else {
         replaceMusic(result.accompaniment, musicMeta.duration, musicMeta.peaks, instrumentalName, t("instrumentalStemPlaced"), { start });
       }
+      measurement.complete();
       setJob({ running: false, progress: 100, phase: t("vocalSeparationComplete") });
       notify(t("vocalSeparationComplete"));
     } catch (error) {
+      if (error?.message === "VOCAL_WORKER_DISPOSED") {
+        measurement.cancel();
+        return;
+      }
+      measurement.fail(error);
       console.error(error); setJob({ running: false, progress: 0, phase: "" });
       const reason = error.message === "VOCAL_RUNTIME_DOWNLOAD_FAILED"
         ? t("vocalSeparationRuntimeFailed")

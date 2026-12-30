@@ -1,3 +1,4 @@
+import { editorAnalytics } from "../lib/editorAnalytics.js";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { browserProjectFingerprint } from "../lib/browserEditPlan.js";
 import { buildSentenceCutReview, buildSilenceRemovalReview, canRemovePauses, findPauseCandidates, planCaptionCuts } from "../lib/silenceRemoval.js";
@@ -41,6 +42,7 @@ export function useSilenceRemoval(options) {
     const runtime = options.getRuntime();
     const fingerprint = browserProjectFingerprint(snapshot, false, runtime.visualSegments, runtime);
     setError(""); setDraft(null); setJob({ running: true, progress: 0, phase: "pauseDownloading" });
+    const measurement = editorAnalytics.startTask("remove-pauses", controller.signal);
     try {
       const probabilities = await analyzeVideoPauses(captured, {
         language: options.language, signal: controller.signal,
@@ -49,10 +51,12 @@ export function useSilenceRemoval(options) {
         },
       });
       controller.signal.throwIfAborted();
+      measurement.complete();
       setDraft({ clip: captured, fingerprint, probabilities, version: projectVersion,
         start: runtime.visualSegments.slice(0, index).reduce((sum, clip) => sum + clip.duration, 0),
         candidates: findPauseCandidates(probabilities, captured, settings) });
     } catch (failure) {
+      measurement.fail(failure);
       if (!controller.signal.aborted) setError(failure.code || "pauseFailed");
     } finally {
       if (abortRef.current === controller) {
@@ -80,6 +84,7 @@ export function useSilenceRemoval(options) {
     try {
       const review = buildSilenceRemovalReview(now, live, draft.clip.id, draft.candidates, current.rippleEditing, { syncCaptions });
       current.applyReview(review, current.t("pauseApplied"));
+      editorAnalytics.track("ai_result_applied", { feature: "remove-pauses" });
       setDraft(null); setError("");
     } catch (failure) {
       setError(failure.code === "INVALID_RANGE" ? "cutShortCaption" :

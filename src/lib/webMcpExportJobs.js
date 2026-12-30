@@ -183,6 +183,7 @@ export function createWebMcpExportJobs(getEditor, { makeId = () => crypto.random
     let completion;
     try {
       completion = editor.exportVideo({
+        entry: "agent",
         settings: clone(plan.resolvedSettings),
         signal: controller.signal,
         onProgress: (update = {}) => {

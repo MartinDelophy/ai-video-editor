@@ -1,5 +1,6 @@
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
+import vibegarden from "vibegarden/vite";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { agentDiscoveryLinkHeader, agentDiscoveryPlugin } from "./scripts/agent-discovery.mjs";
@@ -55,5 +56,5 @@ export default defineConfig({
     headers: isolationHeaders,
   },
   // wanProxyPlugin: same-origin relay for the Wan (Alibaba Model Studio) generation plugin.
-  plugins: [agentDiscoveryPlugin(), wanProxyPlugin(), react()],
+  plugins: [agentDiscoveryPlugin(), wanProxyPlugin(), react(), vibegarden()],
 });

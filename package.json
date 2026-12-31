@@ -60,7 +60,7 @@
     "protobufjs": "7.6.5",
     "react": "19.2.0",
     "react-dom": "19.2.0",
-    "zod": "^4.4.3"
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

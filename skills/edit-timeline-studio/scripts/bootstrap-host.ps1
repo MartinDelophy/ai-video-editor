@@ -4,6 +4,10 @@ param(
 )
 
 $ErrorActionPreference = "Stop"
+# Keep this file ASCII. Windows PowerShell 5.1 reads it in the ANSI code page,
+# where the last byte of a check mark becomes a quote and ends the string.
+$Pass = [char]0x2713
+$Fail = [char]0x2717
 $MinimumNode = [version]"22.20.0"
 $MinimumPython = [version]"3.10.0"
 
@@ -22,8 +26,8 @@ $NodeOk = $NodeVersion -and $NodeVersion -ge $MinimumNode
 $PythonOk = $PythonVersion -and $PythonVersion -ge $MinimumPython
 
 Write-Host "Timeline Studio language runtimes"
-Write-Host ($(if ($NodeOk) { "✓ Node.js $NodeVersion" } else { "✗ Node.js $NodeVersion (requires >= $MinimumNode)" }))
-Write-Host ($(if ($PythonOk) { "✓ Python $PythonVersion" } else { "✗ Python $PythonVersion (requires >= $MinimumPython)" }))
+Write-Host ($(if ($NodeOk) { "$Pass Node.js $NodeVersion" } else { "$Fail Node.js $NodeVersion (requires >= $MinimumNode)" }))
+Write-Host ($(if ($PythonOk) { "$Pass Python $PythonVersion" } else { "$Fail Python $PythonVersion (requires >= $MinimumPython)" }))
 if ($NodeOk -and $PythonOk) { exit 0 }
 if (-not $Install) { exit 1 }
 if (-not (Get-Command winget -ErrorAction SilentlyContinue)) {

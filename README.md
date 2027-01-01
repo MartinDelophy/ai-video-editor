@@ -11,6 +11,8 @@
   <img src="https://toolindex.net/badge/timeline-studio/small.svg?theme=dark" alt="Timeline Studio - Listed on Tool Index" width="130" height="30" />
 </a>
 
+❤️ [Sponsor Timeline Studio](SPONSORS.md)
+
 ## Create with Anna
 
 Try the Anna edition for AI-assisted editing and project continuity:

@@ -6,6 +6,8 @@
 [![ดูผู้ร่วมพัฒนาทั้งหมด](https://img.shields.io/github/contributors/MartinDelophy/ai-video-editor?style=flat-square)](https://github.com/MartinDelophy/ai-video-editor/graphs/contributors)
 [![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg?style=flat-square)](CONTRIBUTING.md) [![LINUX DO](https://shorturl.at/ggSqS)](https://linux.do)
 
+❤️ [สนับสนุน Timeline Studio](SPONSORS.md)
+
 ## สร้างวิดีโอร่วมกับ Anna
 
 รุ่น Anna รวมการช่วยตัดต่อด้วย AI และการกลับมาทำโปรเจกต์ต่อไว้ด้วยกัน:

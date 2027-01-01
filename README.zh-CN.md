@@ -9,6 +9,8 @@
 [![查看所有贡献者](https://img.shields.io/github/contributors/MartinDelophy/ai-video-editor?style=flat-square)](https://github.com/MartinDelophy/ai-video-editor/graphs/contributors)
 [![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg?style=flat-square)](CONTRIBUTING.md) [![LINUX DO](https://shorturl.at/ggSqS)](https://linux.do)
 
+❤️ [赞助 Timeline Studio](SPONSORS.md#赞助-timeline-studio)
+
 ## 在 Anna 中体验更进一步的创作
 
 Anna 版将 AI 辅助剪辑与工程续作接入同一体验：

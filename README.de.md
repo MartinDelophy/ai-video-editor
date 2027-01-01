@@ -6,6 +6,8 @@
 [![Alle Mitwirkenden anzeigen](https://img.shields.io/github/contributors/MartinDelophy/ai-video-editor?style=flat-square)](https://github.com/MartinDelophy/ai-video-editor/graphs/contributors)
 [![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg?style=flat-square)](CONTRIBUTING.md) [![LINUX DO](https://shorturl.at/ggSqS)](https://linux.do)
 
+❤️ [Timeline Studio unterstützen](SPONSORS.md)
+
 ## Mit Anna gestalten
 
 Die Anna-Version verbindet KI-gestützten Schnitt mit der Fortsetzung Ihrer Projekte:

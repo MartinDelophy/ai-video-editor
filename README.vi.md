@@ -6,6 +6,8 @@
 [![Xem tất cả những người đóng góp](https://img.shields.io/github/contributors/MartinDelophy/ai-video-editor?style=flat-square)](https://github.com/MartinDelophy/ai-video-editor/graphs/contributors)
 [![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg?style=flat-square)](CONTRIBUTING.vi.md) [![LINUX DO](https://shorturl.at/ggSqS)](https://linux.do)
 
+❤️ [Tài trợ cho Timeline Studio](SPONSORS.md)
+
 ## Sáng tạo cùng Anna
 
 Phiên bản Anna kết hợp hỗ trợ dựng bằng AI và khả năng tiếp tục dự án:

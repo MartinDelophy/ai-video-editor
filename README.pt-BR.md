@@ -6,6 +6,8 @@
 [![Ver todas as pessoas que contribuíram](https://img.shields.io/github/contributors/MartinDelophy/ai-video-editor?style=flat-square)](https://github.com/MartinDelophy/ai-video-editor/graphs/contributors)
 [![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg?style=flat-square)](CONTRIBUTING.md) [![LINUX DO](https://shorturl.at/ggSqS)](https://linux.do)
 
+❤️ [Patrocine o Timeline Studio](SPONSORS.md)
+
 ## Crie com Anna
 
 A edição Anna combina edição assistida por IA e continuidade dos projetos:

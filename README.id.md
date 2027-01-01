@@ -7,6 +7,8 @@
 [![Lihat semua kontributor](https://img.shields.io/github/contributors/MartinDelophy/ai-video-editor?style=flat-square)](https://github.com/MartinDelophy/ai-video-editor/graphs/contributors)
 [![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg?style=flat-square)](CONTRIBUTING.md)
 
+❤️ [Dukung Timeline Studio](SPONSORS.md)
+
 Timeline Studio adalah editor video yang mengutamakan pemrosesan lokal di peramban. Susun klip di linimasa multitrack, buat narasi dan takarir, lalu ekspor hasilnya tanpa memasang aplikasi desktop.
 
 [Buka editor](https://video-editor.ai-creator.top/) · [Tonton demo](https://youtu.be/LMbinQvsBzU) · [Panduan lengkap dalam bahasa Inggris](README.md)

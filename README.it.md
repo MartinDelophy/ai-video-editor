@@ -8,6 +8,8 @@
 [![Tutte le persone che hanno contribuito](https://img.shields.io/github/contributors/MartinDelophy/ai-video-editor?style=flat-square)](https://github.com/MartinDelophy/ai-video-editor/graphs/contributors)
 [![Le pull request sono benvenute](https://img.shields.io/badge/PRs-welcome-brightgreen.svg?style=flat-square)](CONTRIBUTING.md)
 
+❤️ [Sostieni Timeline Studio](SPONSORS.md)
+
 Timeline Studio è un editor video che privilegia l’elaborazione locale nel browser. Disponi le clip su una timeline multitraccia, crea la voce narrante e i sottotitoli, quindi esporta il video senza installare un’applicazione desktop.
 
 [Apri l’editor](https://video-editor.ai-creator.top/) · [Guarda la demo](https://youtu.be/LMbinQvsBzU) · [Guida completa in inglese](README.md)

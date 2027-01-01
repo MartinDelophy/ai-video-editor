@@ -13,6 +13,8 @@
   <img src="https://toolindex.net/badge/timeline-studio/small.svg?theme=dark" alt="Timeline Studio - Listed on Tool Index" width="130" height="30" />
 </a>
 
+❤️ [ادعم Timeline Studio](SPONSORS.md)
+
 ## إنشاء المحتوى مع Anna
 
 جرّب إصدار Anna للمساعدة في التحرير بالذكاء الاصطناعي واستمرارية المشاريع:

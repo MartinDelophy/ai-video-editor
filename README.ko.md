@@ -6,6 +6,8 @@
 [![전체 기여자 보기](https://img.shields.io/github/contributors/MartinDelophy/ai-video-editor?style=flat-square)](https://github.com/MartinDelophy/ai-video-editor/graphs/contributors)
 [![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg?style=flat-square)](CONTRIBUTING.md) [![LINUX DO](https://shorturl.at/ggSqS)](https://linux.do)
 
+❤️ [Timeline Studio 후원하기](SPONSORS.md)
+
 ## Anna에서 확장되는 영상 제작
 
 Anna 버전에서 AI 편집 지원과 프로젝트 이어 작업을 경험하세요.
